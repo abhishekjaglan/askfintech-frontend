@@ -1,0 +1,40 @@
+export interface DisplayMessage {
+    id: string;
+    role: 'user' | 'assistant';
+    content: string;
+    timestamp: string;
+    sessionId?: string;
+}
+
+export interface SourceReference {
+    fileId: string;
+    fileName: string;
+    quote: string;
+    startIndex?: number;
+    endIndex?: number;
+}
+
+export interface BackendChatResponse {
+    assistantResponse: string;
+    updatedConversation: DisplayMessage[];
+    sources?: SourceReference[];
+    threadId?: string;
+}
+
+export interface User {
+    id: string;
+    username: string;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    role: string;
+}
+
+export interface AuthResponse {
+    success: boolean;
+    message?: string;
+    data?: {
+        user: User;
+        token: string;
+    };
+}
