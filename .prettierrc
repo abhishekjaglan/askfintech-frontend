@@ -1,0 +1,9 @@
+{
+    "trailingComma": "es5",
+    "tabWidth": 5,
+    "semi": true,
+    "singleQuote": true,
+    "printWidth": 1200,
+    "bracketSpacing": true,
+    "jsxBracketSameLine": true
+}
