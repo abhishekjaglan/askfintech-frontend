@@ -1,4 +1,5 @@
 import type { BackendChatResponse, DisplayMessage, SourceReference, User, AuthResponse } from '../types';
+import type { AgentType } from '../types/agent.types';
 
 const API_BASE_URL = 'http://localhost:3001';
 
@@ -72,6 +73,9 @@ export const getCurrentUser = async (token: string): Promise<User> => {
 
 export const sendMessageToBackend = async (
     newMessageText: string,
+    agentType: AgentType,
+    temperature: number = 0.7,
+    maxTokens?: number
 ): Promise<BackendChatResponse> => {
     const response = await fetch(`${API_BASE_URL}/api/chat`, {
         method: 'POST',
@@ -80,7 +84,9 @@ export const sendMessageToBackend = async (
         },
         body: JSON.stringify({
             prompt: newMessageText,
-            temperature: 0.7
+            agentType,
+            temperature,
+            maxTokens
         }),
     });
 
@@ -114,7 +120,33 @@ export const sendMessageToBackend = async (
     return transformedResponse;
 };
 
-export const fetchChatHistory = async (threadId: string): Promise<DisplayMessage[]> => {
+export const fetchAvailableAgents = async (): Promise<any[]> => {
+    const response = await fetch(`${API_BASE_URL}/api/chat/agents`, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ 
+            message: 'Failed to fetch agents.' 
+        }));
+        console.error('Error fetching agents from backend:', errorData);
+        throw new Error(errorData.message || 'Failed to fetch agents');
+    }
+
+    const responseData = await response.json();
+    
+    if (!responseData.success || !responseData.data) {
+        console.error("Invalid agents response from backend:", responseData);
+        throw new Error("Invalid agents response structure");
+    }
+    
+    return responseData.data.agents;
+};
+
+async function fetchChatHistory(threadId: string): Promise<DisplayMessage[]> {
     const response = await fetch(`${API_BASE_URL}/api/chat/history/${threadId}`);
     if (!response.ok) {
         const errorData = await response.json().catch(() => ({ 
@@ -142,4 +174,6 @@ export const fetchChatHistory = async (threadId: string): Promise<DisplayMessage
     
     console.log("Fetched history from backend: ", messages);
     return messages;
-};
+}
+
+export { fetchChatHistory };
