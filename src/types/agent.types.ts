@@ -1,0 +1,82 @@
+/**
+ * Frontend Agent Types
+ * Defines available RAG agents and their configurations for the UI
+ */
+
+/**
+ * Available agent types (must match backend AgentType enum)
+ */
+export const AgentType = {
+    CONFLUENCE_VECTORSTORE: 'confluence_vectorstore',
+    MONTH_END_CLOSE: 'month_end_close',
+    GITHUB_ACTIVITY: 'github_activity'
+} as const;
+
+export type AgentType = typeof AgentType[keyof typeof AgentType];
+
+/**
+ * Agent configuration for UI display
+ */
+export interface Agent {
+    type: AgentType;
+    name: string;
+    description: string;
+    icon: string;
+    category: 'documentation' | 'finance' | 'development';
+    enabled: boolean;
+    color: string; // For UI theming
+}
+
+/**
+ * Agent configurations for the frontend
+ */
+export const AGENTS: Agent[] = [
+    {
+        type: AgentType.CONFLUENCE_VECTORSTORE,
+        name: 'Confluence Docs',
+        description: 'Search through Confluence documentation and knowledge base',
+        icon: '📚',
+        category: 'documentation',
+        enabled: true,
+        color: 'blue'
+    },
+    {
+        type: AgentType.MONTH_END_CLOSE,
+        name: 'Month-End Close',
+        description: 'Query month-end close tasks, schedules, and status',
+        icon: '📊',
+        category: 'finance',
+        enabled: true,
+        color: 'green'
+    },
+    {
+        type: AgentType.GITHUB_ACTIVITY,
+        name: 'GitHub Activity',
+        description: 'Analyze GitHub commits, PRs, and activity (Coming soon)',
+        icon: '💻',
+        category: 'development',
+        enabled: false,
+        color: 'purple'
+    }
+];
+
+/**
+ * Get agent configuration by type
+ */
+export function getAgentByType(type: AgentType): Agent | undefined {
+    return AGENTS.find(agent => agent.type === type);
+}
+
+/**
+ * Get enabled agents only
+ */
+export function getEnabledAgents(): Agent[] {
+    return AGENTS.filter(agent => agent.enabled);
+}
+
+/**
+ * Get default agent
+ */
+export function getDefaultAgent(): Agent {
+    return AGENTS.find(agent => agent.type === AgentType.CONFLUENCE_VECTORSTORE)!;
+}

@@ -4,6 +4,7 @@ export interface DisplayMessage {
     content: string;
     timestamp: string;
     sessionId?: string;
+    agentType?: string; // Which agent handled this message
 }
 
 export interface SourceReference {

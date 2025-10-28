@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
+import { AgentSelector } from './AgentSelector';
+import type { Agent } from '../types/agent.types';
 
 interface LeftSidebarProps {
     isCollapsed: boolean;
+    selectedAgent: Agent;
+    onAgentChange: (agent: Agent) => void;
 }
 
-const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed }) => {
+const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, selectedAgent, onAgentChange }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const navigate = useNavigate();
     const { user, logout } = useAuthStore();
@@ -58,12 +62,20 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed }) => {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
+                        
+                        {/* Agent Selector */}
+                        <div className="mt-4 px-2">
+                            <AgentSelector 
+                                selectedAgent={selectedAgent}
+                                onAgentChange={onAgentChange}
+                            />
+                        </div>
                     </>
                 )}
 
                 {!isCollapsed && (
                     <>
-                        <nav className="chat-history-nav">
+                        <nav className="chat-history-nav mt-4">
                             <ul className="chat-list">
                                 {filteredChats.map(chat => (
                                     <li key={chat.id} className="chat-item">
