@@ -9,7 +9,8 @@
 export const AgentType = {
     CONFLUENCE_VECTORSTORE: 'confluence_vectorstore',
     MONTH_END_CLOSE: 'month_end_close',
-    GITHUB_ACTIVITY: 'github_activity'
+    GITHUB_ACTIVITY: 'github_activity',
+    MISC_MCP: 'misc_mcp'
 } as const;
 
 export type AgentType = typeof AgentType[keyof typeof AgentType];
@@ -57,6 +58,15 @@ export const AGENTS: Agent[] = [
         category: 'development',
         enabled: false,
         color: 'purple'
+    },
+    {
+        type: AgentType.MISC_MCP,
+        name: 'MCP Tools',
+        description: 'Execute MCP server tools for GitHub code analysis and repository insights',
+        icon: '🔧',
+        category: 'development',
+        enabled: true,
+        color: 'orange'
     }
 ];
 

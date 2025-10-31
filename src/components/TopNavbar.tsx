@@ -62,7 +62,7 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                               </svg>
                          </button>
                     )}
-                    <h1 className="navbar-title">Fin-Bot</h1>
+                    <h1 className="navbar-title">FinTech-Bot</h1>
                </div>
 
                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
