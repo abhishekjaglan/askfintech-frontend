@@ -24,14 +24,14 @@ jobs:
       
     - name: Build Docker Image
       run: |
-        docker build -t ncratleos.jfrog.io/pfa-docker-snapshots/fin-rag-be-dev:${{ github.run_number }} .
+        docker build -t ncratleos.jfrog.io/pfa-docker-snapshots/fin-rag-fe-dev:${{ github.run_number }} .
     
     - name: Login to JFrog
       run: |
         echo "${{ secrets.JFROG_PASSWORD }}" | docker login -u "${{ secrets.JFROG_USERNAME }}" ncratleos.jfrog.io --password-stdin
 
     - name: Push Docker Image
-      run: docker push ncratleos.jfrog.io/pfa-docker-snapshots/fin-rag-be-dev:${{ github.run_number }}
+      run: docker push ncratleos.jfrog.io/pfa-docker-snapshots/fin-rag-fe-dev:${{ github.run_number }}
 
 #   deploy:
 #     name: Deploy
