@@ -39,3 +39,8 @@ export interface AuthResponse {
         token: string;
     };
 }
+
+export interface InputAreaProps {
+    onSendMessage: (message: string) => void;
+    disabled?: boolean;
+}
