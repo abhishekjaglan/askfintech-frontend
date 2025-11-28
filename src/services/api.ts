@@ -1,8 +1,7 @@
 import type { BackendChatResponse, DisplayMessage, User, AuthResponse } from '../types';
 import type { AgentType } from '../types/agent.types';
 
-// const API_BASE_URL = 'http://localhost:3001';
-const API_BASE_URL = 'web-rag-fin-be-fin-eus-dev-0273d2.azurewebsites.net';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 // Auth API Functions
 export const loginUser = async (email: string, password: string): Promise<AuthResponse> => {
