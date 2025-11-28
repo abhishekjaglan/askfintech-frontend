@@ -1,4 +1,4 @@
-import type { BackendChatResponse, DisplayMessage, SourceReference, User, AuthResponse } from '../types';
+import type { BackendChatResponse, DisplayMessage, User, AuthResponse } from '../types';
 import type { AgentType } from '../types/agent.types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';

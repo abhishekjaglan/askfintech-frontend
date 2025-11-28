@@ -1,0 +1,66 @@
+name: Build and Push to JFrog Dev
+
+on:
+  pull_request:
+    branches:
+      - dev
+    types:     
+      - closed
+
+permissions:
+  id-token: write   # Required for Azure OIDC authentication
+  contents: read    # Required for actions/checkout
+
+jobs:
+  build:
+    name: Build and Push to JFrog
+    runs-on: cpet-defined-gh-runner-ubuntu-20.04-16core
+    environment: dev
+    if: github.event.pull_request.merged == true || github.event_name == 'push'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Build Docker Image
+      run: |
+        docker build -t ncratleos.jfrog.io/pfa-docker-snapshots/fin-rag-fe-dev:${{ github.run_number }} .
+    
+    - name: Login to JFrog
+      run: |
+        echo "${{ secrets.JFROG_PASSWORD }}" | docker login -u "${{ secrets.JFROG_USERNAME }}" ncratleos.jfrog.io --password-stdin
+
+    - name: Push Docker Image
+      run: docker push ncratleos.jfrog.io/pfa-docker-snapshots/fin-rag-fe-dev:${{ github.run_number }}
+
+#   deploy:
+#     name: Deploy
+#     runs-on: cpet-defined-gh-runner-ubuntu-20.04-16core
+#     needs: build
+#     environment: dev
+    
+#     steps:
+#     - name: Checkout code
+#       uses: actions/checkout@v4
+    
+#     - name: Log in to JFrog Artifactory
+#       run: |
+#         echo "${{ secrets.JFROG_PASSWORD }}" | docker login -u "${{ secrets.JFROG_USERNAME }}" ncratleos.jfrog.io --password-stdin
+
+#     - name: Pull Docker Image from JFrog
+#       run: |
+#         docker pull ncratleos.jfrog.io/pfa-docker-snapshots/srv-acc-pwd-reset-dev:${{ github.run_number }}
+
+#     - name: Log in to Azure
+#       uses: azure/login@v2
+#       with:
+#         client-id: ${{ secrets.AZURE_MI_CLIENT_ID }}
+#         tenant-id: ${{ secrets.AZURE_MI_TENANT_ID }}
+#         subscription-id: ${{ secrets.AZURE_MI_SUBSCRIPTION_ID }}
+    
+#     - name: Deploy to Azure Container Apps
+#       run: |
+#         az containerapp update \
+#           --name ${{ secrets.AZURE_CONTAINER_APP_NAME }} \
+#           --resource-group ${{ secrets.AZURE_RESOURCE_GROUP }} \
+#           --image ncratleos.jfrog.io/pfa-docker-snapshots/srv-acc-pwd-reset-dev:${{ github.run_number }}
