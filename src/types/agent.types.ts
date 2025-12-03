@@ -7,7 +7,7 @@
  * Available agent types (must match backend AgentType enum)
  */
 export const AgentType = {
-    CONFLUENCE_VECTORSTORE: 'confluence_vectorstore',
+    CONFLUENCE: 'confluence',
     MONTH_END_CLOSE: 'month_end_close',
     GITHUB_ACTIVITY: 'github_activity',
     MISC_MCP: 'misc_mcp'
@@ -33,7 +33,7 @@ export interface Agent {
  */
 export const AGENTS: Agent[] = [
     {
-        type: AgentType.CONFLUENCE_VECTORSTORE,
+        type: AgentType.CONFLUENCE,
         name: 'Confluence Docs',
         description: 'Search through Confluence documentation and knowledge base',
         icon: '📚',
@@ -88,5 +88,5 @@ export function getEnabledAgents(): Agent[] {
  * Get default agent
  */
 export function getDefaultAgent(): Agent {
-    return AGENTS.find(agent => agent.type === AgentType.CONFLUENCE_VECTORSTORE)!;
+    return AGENTS.find(agent => agent.type === AgentType.CONFLUENCE)!;
 }
