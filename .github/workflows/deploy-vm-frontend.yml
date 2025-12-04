@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 jobs:
-  deploy-backend:
-    name: Deploy Backend
+  deploy-frontend:
+    name: Deploy Frontend
     runs-on: self-hosted  # Uses self-hosted runner on VM
     if: github.event.pull_request.merged == true || github.event_name == 'workflow_dispatch'
     
@@ -64,8 +64,8 @@ jobs:
         
         echo "🔍 Verifying build output..."
         
-        if [ ! -d "$WORK_DIR/build" ]; then
-          echo "❌ Build directory not found at $WORK_DIR/build"
+        if [ ! -d "$WORK_DIR/dist" ]; then
+          echo "❌ Build directory not found at $WORK_DIR/dist"
           exit 1
         fi
         
@@ -77,8 +77,8 @@ jobs:
         
         echo "🗑️ Removing old build directory from target..."
         
-        if [ -d "$TARGET_DIR/build" ]; then
-          rm -rf "$TARGET_DIR/build"
+        if [ -d "$TARGET_DIR/dist" ]; then
+          rm -rf "$TARGET_DIR/dist"
           echo "✅ Old build removed"
         else
           echo "ℹ️ No existing build directory found"
@@ -90,7 +90,7 @@ jobs:
         WORK_DIR="${GITHUB_WORKSPACE}"
         
         echo "📂 Copying new build to target directory..."
-        cp -r "$WORK_DIR/build" "$TARGET_DIR/"
+        cp -r "$WORK_DIR/dist" "$TARGET_DIR/"
         echo "✅ Build copied successfully"
     
     # - name: Copy package files to target
@@ -138,7 +138,7 @@ jobs:
         echo "🔍 Verifying deployment..."
         
         # Check build directory
-        if [ ! -d "$TARGET_DIR/build" ]; then
+        if [ ! -d "$TARGET_DIR/dist" ]; then
           echo "❌ Build directory missing in target"
           exit 1
         fi
