@@ -49,20 +49,14 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, selectedAgent, o
             <div className="sidebar-content">
                 {!isCollapsed && (
                     <>
-                        <div className="sidebar-branding">
-                            <span className="sidebar-brand-text">NCR ATLEOS</span>
-                        </div>
+                        {/* <div className="sidebar-branding flex items-center justify-center">
+                            <div className="user-name text-lg font-medium text-gray-900 dark:text-white">
+                                {user?.firstName && user?.lastName 
+                                    ? `${user.firstName} ${user.lastName}` 
+                                    : user?.username || 'User'}
+                            </div>
+                        </div> */}
 
-                        <div className="search-container">
-                            <input
-                                type="text"
-                                placeholder="Search chats..."
-                                className="search-input"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                        </div>
-                        
                         {/* Agent Selector */}
                         <div className="mt-4 px-2">
                             <AgentSelector 
@@ -75,7 +69,8 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, selectedAgent, o
 
                 {!isCollapsed && (
                     <>
-                        <nav className="chat-history-nav mt-4">
+                        {/* Chat History - Commented out for now */}
+                        {/* <nav className="chat-history-nav mt-4">
                             <ul className="chat-list">
                                 {filteredChats.map(chat => (
                                     <li key={chat.id} className="chat-item">
@@ -85,20 +80,17 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, selectedAgent, o
                                     </li>
                                 ))}
                             </ul>
-                        </nav>
+                        </nav> */}
 
                         <div className="sidebar-footer">
                             <div className="user-profile">
-                                <div className="profile-avatar">
-                                    {getInitials()}
-                                </div>
                                 <div className="user-info">
-                                    <div className="user-name text-sm font-medium text-gray-900 dark:text-white">
+                                    <div className="user-name text-lg font-medium text-gray-900 dark:text-white mb-0">
                                         {user?.firstName && user?.lastName 
                                             ? `${user.firstName} ${user.lastName}` 
                                             : user?.username || 'User'}
                                     </div>
-                                    <span className="user-email">{user?.email}</span>
+                                    <span className="user-email mt-0">{user?.email}</span>
                                 </div>
                                 <button 
                                     className="settings-btn" 
