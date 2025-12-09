@@ -20,20 +20,20 @@ export const AgentSelector: React.FC<AgentSelectorProps> = ({
 
     return (
         <div className="agent-selector">
-            <div className="agent-selector-header">
+            {/* <div className="agent-selector-header">
                 <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                     🤖 Select Agent
                 </h3>
-            </div>
+            </div> */}
             
-            <div className="agent-list space-y-1">
+            <div className="agent-list space-y-3">
                 {enabledAgents.map((agent) => (
                     <button
                         key={agent.type}
                         onClick={() => onAgentChange(agent)}
                         className={`
-                            w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200
-                            flex items-start gap-3
+                            w-full px-3 py-2.5 rounded-2xl transition-all duration-200
+                            flex items-center gap-3 relative
                             ${selectedAgent.type === agent.type
                                 ? 'bg-blue-50 dark:bg-blue-900/30 border-2 border-blue-500 shadow-sm'
                                 : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
@@ -41,42 +41,35 @@ export const AgentSelector: React.FC<AgentSelectorProps> = ({
                         `}
                         disabled={!agent.enabled}
                     >
-                        <span className="text-2xl flex-shrink-0">{agent.icon}</span>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                                <span className={`
-                                    font-medium text-sm
-                                    ${selectedAgent.type === agent.type
-                                        ? 'text-blue-700 dark:text-blue-300'
-                                        : 'text-gray-900 dark:text-gray-100'
-                                    }
-                                `}>
-                                    {agent.name}
-                                </span>
-                                {selectedAgent.type === agent.type && (
-                                    <span className="text-blue-500 text-xs">✓</span>
-                                )}
-                            </div>
-                            <p className={`
-                                text-xs mt-0.5 line-clamp-2
+                        {/* <span className="text-2xl flex-shrink-0">{agent.icon}</span> */}
+                        <div className="flex-1 flex items-center justify-center gap-2">
+                            <span className={`
+                                font-medium text-sm
                                 ${selectedAgent.type === agent.type
-                                    ? 'text-blue-600 dark:text-blue-400'
-                                    : 'text-gray-500 dark:text-gray-400'
+                                    ? 'text-blue-700 dark:text-blue-300'
+                                    : 'text-gray-900 dark:text-gray-100'
                                 }
                             `}>
-                                {agent.description}
-                            </p>
+                                {agent.name}
+                            </span>
+                            {selectedAgent.type === agent.type && (
+                                <span className="text-blue-500 text-xs">✓</span>
+                            )}
                         </div>
                     </button>
                 ))}
-            </div>
-            
-            {/* Info about disabled agents */}
-            <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-                <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-2">
-                    <span>💻</span>
-                    <span>GitHub Activity - Coming Soon</span>
-                </div>
+                
+                {/* GitHub Activity - Coming Soon */}
+                <button
+                    className="w-full px-3 py-2.5 rounded-2xl transition-all duration-200 flex items-center gap-3 relative bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 opacity-60 cursor-not-allowed"
+                    disabled={true}
+                >
+                    <div className="flex-1 flex items-center justify-center gap-2">
+                        <span className="font-medium text-sm text-gray-600 dark:text-gray-300">
+                            GitHub Activity - Coming Soon
+                        </span>
+                    </div>
+                </button>
             </div>
         </div>
     );

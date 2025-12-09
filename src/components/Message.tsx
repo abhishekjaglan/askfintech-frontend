@@ -14,15 +14,16 @@ const Message: React.FC<MessageProps> = ({ message }) => {
     return (
         <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
             <div
-                className={`max-w-[70%] rounded-lg p-4 ${
-                    isUser
-                        ? 'bg-blue-500 text-white'
-                        : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100'
-                }`}
+                className={`max-w-[70%] rounded-lg pl-3 py-1 text-gray-900 dark:text-gray-100`}
+                style={{
+                    backgroundColor: isUser 
+                        ? 'rgba(243, 244, 246, 0.3)' // Light mode user - 70% opacity
+                        : 'rgba(243, 244, 246, 0.3)'  // Light mode system - 20% opacity
+                }}
             >
                 {/* Agent badge for assistant messages */}
                 {!isUser && agent && (
-                    <div className="mb-2 flex items-center gap-2 text-xs opacity-80">
+                    <div className="flex items-center gap-1 text-xs opacity-60">
                         <span>{agent.icon}</span>
                         <span className="font-medium">{agent.name}</span>
                     </div>
@@ -30,7 +31,7 @@ const Message: React.FC<MessageProps> = ({ message }) => {
                 
                 <FormattedChatMessage content={message.content} />
                 
-                <div className="mt-2 text-xs opacity-70 flex items-center justify-between">
+                <div className="text-xs opacity-70 flex items-center justify-between">
                     <span>{new Date(message.timestamp).toLocaleTimeString()}</span>
                 </div>
             </div>
