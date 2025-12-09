@@ -15,28 +15,6 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
           }
      };
 
-     const handleMicClick = () => {
-          console.log('Microphone clicked - Start voice recording');
-          // Add voice recording functionality here
-     };
-
-     const handleFileAttach = () => {
-          console.log('File attach clicked - Open file picker');
-          // Add file attachment functionality here
-          const input = document.createElement('input');
-          input.type = 'file';
-          input.multiple = true;
-          input.accept = 'image/*,audio/*,video/*,.pdf,.doc,.docx,.txt';
-          input.onchange = (e) => {
-               const files = (e.target as HTMLInputElement).files;
-               if (files) {
-                    console.log('Selected files:', Array.from(files));
-                    // Handle file upload here
-               }
-          };
-          input.click();
-     };
-
      const handleInput = () => {
           const textarea = textareaRef.current;
           if (textarea) {

@@ -1,4 +1,3 @@
-import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { AgentSelector } from './AgentSelector';
@@ -11,38 +10,13 @@ interface LeftSidebarProps {
 }
 
 const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, selectedAgent, onAgentChange }) => {
-    const [searchQuery, setSearchQuery] = useState('');
     const navigate = useNavigate();
     const { user, logout } = useAuthStore();
-
-    // Get user initials
-    const getInitials = () => {
-        if (user?.firstName && user?.lastName) {
-            return `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
-        } else if (user?.username) {
-            return user.username.substring(0, 2).toUpperCase();
-        } else if (user?.email) {
-            return user.email.substring(0, 2).toUpperCase();
-        }
-        return 'U';
-    };
 
     const handleLogout = () => {
         logout();
         navigate('/login');
     };
-
-    const previousChats = [
-        { id: 'chat1', title: 'Introduction to AI' },
-        { id: 'chat2', title: 'History of NCR Atleos' },
-        { id: 'chat3', title: 'React Best Practices' },
-        { id: 'chat4', title: 'Tailwind CSS Guide' },
-        { id: 'chat5', title: 'Vite Configuration' },
-    ];
-
-    const filteredChats = previousChats.filter(chat =>
-        chat.title.toLowerCase().includes(searchQuery.toLowerCase())
-    );
 
     return (
         <aside className={`left-sidebar ${isCollapsed ? 'collapsed' : ''}`}>
