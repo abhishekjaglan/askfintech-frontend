@@ -1,7 +1,43 @@
+import axios from 'axios';
 import type { BackendChatResponse, DisplayMessage, User, AuthResponse } from '../types';
 import type { AgentType } from '../types/agent.types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+// Create axios instance with default config
+const apiClient = axios.create({
+    baseURL: `${API_BASE_URL}/api`,
+    headers: {
+        'Content-Type': 'application/json',
+    },
+});
+
+// Add request interceptor to include auth token
+apiClient.interceptors.request.use(
+    (config) => {
+        const token = sessionStorage.getItem('token');
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
+
+// Add response interceptor for error handling
+apiClient.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response?.status === 401) {
+            // Token expired or invalid
+            sessionStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+        return Promise.reject(error);
+    }
+);
+
+export default apiClient;
 
 // Auth API Functions
 export const loginUser = async (email: string, password: string): Promise<AuthResponse> => {
@@ -74,17 +110,20 @@ export const getCurrentUser = async (token: string): Promise<User> => {
 export const sendMessageToBackend = async (
     newMessageText: string,
     agentType: AgentType,
+    conversationId?: string,
     temperature: number = 0.7,
     maxTokens?: number
-): Promise<BackendChatResponse> => {
+): Promise<BackendChatResponse & { conversationId?: string }> => {
     const response = await fetch(`${API_BASE_URL}/api/chat`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${sessionStorage.getItem('token')}`,
         },
         body: JSON.stringify({
             prompt: newMessageText,
             agentType,
+            conversationId,
             temperature,
             maxTokens
         }),
@@ -106,14 +145,15 @@ export const sendMessageToBackend = async (
         throw new Error("Invalid response structure from backend /chat.");
     }
 
-    const { answer, sources, threadId } = responseData.data;
+    const { answer, sources, threadId, conversationId: returnedConversationId } = responseData.data;
     
     // Transform backend response to match frontend structure
-    const transformedResponse: BackendChatResponse = {
+    const transformedResponse: BackendChatResponse & { conversationId?: string } = {
         assistantResponse: answer,
         updatedConversation: [], // Frontend will manage conversation
         sources: sources || [],
-        threadId: threadId
+        threadId: threadId,
+        conversationId: returnedConversationId
     };
     
     console.log("Transformed response for frontend:", transformedResponse);

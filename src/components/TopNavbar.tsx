@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
+import { useConversationStore } from '../stores/conversationStore';
 
 interface TopNavbarProps {
      onNewChat?: () => void;
@@ -13,6 +14,7 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
      const profileMenuRef = useRef<HTMLDivElement>(null);
      const navigate = useNavigate();
      const { user, logout } = useAuthStore();
+     const { clearActiveConversation, reset: resetConversations } = useConversationStore();
 
      // Get user initials
      const getInitials = () => {
@@ -24,6 +26,10 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                return user.email.substring(0, 2).toUpperCase();
           }
           return 'U';
+     };
+
+     const handleNewChat = () => {
+          clearActiveConversation();
      };
 
      // Add click outside handler for profile menu
@@ -45,6 +51,7 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
 
      const handleLogout = () => {
           logout();
+          resetConversations();
           navigate('/login');
      };
 
@@ -70,6 +77,38 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                <h1 className="text-2xl font-medium text-white" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>FinTech-Bot</h1>
 
                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    {/* New Chat Button */}
+                    <button 
+                         onClick={handleNewChat}
+                         className="new-chat-btn"
+                         style={{
+                              padding: '8px 16px',
+                              backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                              color: 'white',
+                              border: '1px solid rgba(255, 255, 255, 0.2)',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              fontSize: '14px',
+                              fontWeight: '500',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              transition: 'all 0.2s ease'
+                         }}
+                         onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+                         }}
+                         onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+                         }}
+                         title="Start a new conversation"
+                    >
+                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                         </svg>
+                         New Chat
+                    </button>
+
                     <div className="relative" ref={profileMenuRef}>
                          <div 
                               className="profile-circle cursor-pointer" 
