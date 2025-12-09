@@ -61,10 +61,6 @@ interface ConversationStore {
 const MESSAGES_PER_PAGE = 50;
 
 // Helper to persist active conversation ID
-const getStoredConversationId = (): string | null => {
-  return sessionStorage.getItem('activeConversationId');
-};
-
 const setStoredConversationId = (id: string | null): void => {
   if (id) {
     sessionStorage.setItem('activeConversationId', id);
