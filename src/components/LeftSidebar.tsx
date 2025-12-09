@@ -1,6 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
+import { useConversationStore } from '../stores/conversationStore';
 import { AgentSelector } from './AgentSelector';
+import ConversationList from './ConversationList';
 import type { Agent } from '../types/agent.types';
 
 interface LeftSidebarProps {
@@ -12,9 +14,11 @@ interface LeftSidebarProps {
 const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, selectedAgent, onAgentChange }) => {
     const navigate = useNavigate();
     const { user, logout } = useAuthStore();
+    const { reset: resetConversations } = useConversationStore();
 
     const handleLogout = () => {
         logout();
+        resetConversations(); // Clear conversation state on logout
         navigate('/login');
     };
 
@@ -43,18 +47,15 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, selectedAgent, o
 
                 {!isCollapsed && (
                     <>
-                        {/* Chat History - Commented out for now */}
-                        {/* <nav className="chat-history-nav mt-4">
-                            <ul className="chat-list">
-                                {filteredChats.map(chat => (
-                                    <li key={chat.id} className="chat-item">
-                                        <a href="#" className="chat-link">
-                                            <span className="chat-title">{chat.title}</span>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </nav> */}
+                        {/* Conversation History */}
+                        <div className="conversation-history mt-4" style={{ 
+                            flex: 1, 
+                            display: 'flex', 
+                            flexDirection: 'column',
+                            overflow: 'hidden'
+                        }}>
+                            <ConversationList />
+                        </div>
 
                         <div className="sidebar-footer">
                             <div className="user-profile">
