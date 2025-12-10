@@ -2550,7 +2550,27 @@ button {
      counter-reset: list-counter;
 }
 
-.formatted-ordered-list .formatted-list-item {
+/* Nested ordered lists should reset their own counter */
+.formatted-ordered-list .formatted-ordered-list {
+     counter-reset: list-counter;
+     margin-left: 1rem;
+}
+
+/* Nested unordered lists inside ordered lists */
+.formatted-ordered-list .formatted-unordered-list {
+     margin-left: 0.5rem;
+     margin-top: 0.25rem;
+     margin-bottom: 0.25rem;
+}
+
+/* Nested lists inside list items */
+.formatted-list-item > .formatted-unordered-list,
+.formatted-list-item > .formatted-ordered-list {
+     margin-top: 0.25rem;
+     margin-bottom: 0.25rem;
+}
+
+.formatted-ordered-list > .formatted-list-item {
      position: relative;
      padding-left: 2rem;
      margin: 0.5rem 0;
@@ -2560,7 +2580,7 @@ button {
      counter-increment: list-counter;
 }
 
-.formatted-ordered-list .formatted-list-item::before {
+.formatted-ordered-list > .formatted-list-item::before {
      content: counter(list-counter) '.';
      position: absolute;
      left: 0;
@@ -2571,11 +2591,11 @@ button {
      min-width: 1.5rem;
 }
 
-.dark .formatted-ordered-list .formatted-list-item {
+.dark .formatted-ordered-list > .formatted-list-item {
      color: #cbd5e0;
 }
 
-.dark .formatted-ordered-list .formatted-list-item::before {
+.dark .formatted-ordered-list > .formatted-list-item::before {
      color: #63b3ed;
 }
 
