@@ -136,7 +136,7 @@ export const useConversationStore = create<ConversationStore>((set, get) => ({
 
       if (response.data.success) {
         set({
-          messages: response.data.data.messages.reverse(), // Reverse to show oldest first
+          messages: response.data.data.messages, // Already sorted oldest first from backend
           hasMore: response.data.data.pagination.hasMore,
           currentOffset: MESSAGES_PER_PAGE,
           isLoadingMessages: false
@@ -232,9 +232,9 @@ export const useConversationStore = create<ConversationStore>((set, get) => ({
       });
 
       if (response.data.success) {
-        const olderMessages = response.data.data.messages.reverse();
+        const olderMessages = response.data.data.messages;
         set((state) => ({
-          messages: [...olderMessages, ...state.messages], // Prepend older messages
+          messages: [...state.messages, ...olderMessages], // Append older messages (already sorted oldest first)
           hasMore: response.data.data.pagination.hasMore,
           currentOffset: state.currentOffset + MESSAGES_PER_PAGE,
           isLoadingMessages: false
