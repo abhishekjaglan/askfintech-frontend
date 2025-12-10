@@ -2,7 +2,7 @@ import './App.css'
 import { useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import Home from './pages/Home'
-// import ProtectedRoute from './components/ProtectedRoute'
+import ProtectedRoute from './components/ProtectedRoute'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { useAuthStore } from './stores/authStore'
 import { getCurrentUser } from './services/api'
@@ -38,15 +38,15 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
-            {/* <Route 
+            <Route 
               path="/" 
               element={
                 <ProtectedRoute>
                   <Home />
                 </ProtectedRoute>
               } 
-            /> */}
-            <Route path="/" element={<Home />}/>
+            />
+            {/* <Route path="/" element={<Home />}/> */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
