@@ -74,7 +74,7 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                     />
                </div>
 
-               <h1 className="text-2xl font-medium text-white" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>FinTech-Bot</h1>
+               <h1 className="text-2xl font-medium text-white" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>AskFinanceTech</h1>
 
                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     {/* New Chat Button */}
