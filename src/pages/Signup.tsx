@@ -105,9 +105,9 @@ const Signup = () => {
                     <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
                         Fin-Bot
                     </h1>
-                    <p className="text-gray-600 dark:text-gray-400 text-sm">
+                    {/* <p className="text-gray-600 dark:text-gray-400 text-sm">
                         Start your financial AI journey
-                    </p>
+                    </p> */}
                 </div>
 
                 {/* Signup Card */}
@@ -116,9 +116,9 @@ const Signup = () => {
                         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
                             Create your account
                         </h2>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                        {/* <p className="text-sm text-gray-600 dark:text-gray-400">
                             Join thousands of users leveraging AI for finance
-                        </p>
+                        </p> */}
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
