@@ -44,7 +44,7 @@ export const AGENTS: Agent[] = [
     {
         type: AgentType.MONTH_END_CLOSE,
         name: 'Month-End Close',
-        description: 'Query month-end close tasks, schedules, and status',
+        description: 'Query month-end close tasks using natural language - converts questions to SQL',
         icon: '📊',
         category: 'finance',
         enabled: true,
