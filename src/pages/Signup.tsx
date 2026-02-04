@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import type { FormEvent, ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
-import { signupUser } from '../services/api';
+import { signupUser } from '../services/api' ;
 
 const Signup = () => {
     const [formData, setFormData] = useState({

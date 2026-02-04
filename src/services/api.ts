@@ -145,7 +145,7 @@ export const sendMessageToBackend = async (
         throw new Error("Invalid response structure from backend /chat.");
     }
 
-    const { answer, sources, threadId, conversationId: returnedConversationId } = responseData.data;
+    const { answer, sources, threadId, conversationId: returnedConversationId, visualization } = responseData.data;
     
     // Transform backend response to match frontend structure
     const transformedResponse: BackendChatResponse & { conversationId?: string } = {
@@ -153,7 +153,8 @@ export const sendMessageToBackend = async (
         updatedConversation: [], // Frontend will manage conversation
         sources: sources || [],
         threadId: threadId,
-        conversationId: returnedConversationId
+        conversationId: returnedConversationId,
+        visualization: visualization
     };
     
     console.log("Transformed response for frontend:", transformedResponse);
