@@ -34,7 +34,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed, selecte
         content: msg.content,
         timestamp: new Date(msg.timestamp).toISOString(),
         agentType: msg.agentType,
-        sources: msg.sources
+        sources: msg.sources,
+        visualization: msg.visualization
     }));
 
     const scrollToBottom = () => {
@@ -88,7 +89,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed, selecte
                 content: response.assistantResponse,
                 sources: response.sources,
                 agentType: selectedAgent.type,
-                timestamp: new Date()
+                timestamp: new Date(),
+                visualization: response.visualization
             };
 
             // Add assistant message

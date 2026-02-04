@@ -1,9 +1,12 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
+import DataVisualization from './DataVisualization';
+import type { VisualizationConfig } from '../types';
 
 interface FormattedChatMessageProps {
      content: string;
+     visualization?: VisualizationConfig;
 }
 
 interface NodeChild {
@@ -18,7 +21,7 @@ interface NodeData {
      children?: NodeChild[];
 }
 
-const UniqueFormattedChatMessage: React.FC<FormattedChatMessageProps> = ({ content }) => {
+const UniqueFormattedChatMessage: React.FC<FormattedChatMessageProps> = ({ content, visualization }) => {
      const customRenderers: Components = {
           p: ({ node, children }) => {
                const nodeData = node as NodeData;
@@ -75,6 +78,7 @@ const UniqueFormattedChatMessage: React.FC<FormattedChatMessageProps> = ({ conte
      return (
           <div className="formatted-chat-message-wrapper">
                <ReactMarkdown components={customRenderers}>{content}</ReactMarkdown>
+               {visualization && <DataVisualization config={visualization} />}
           </div>
      );
 };

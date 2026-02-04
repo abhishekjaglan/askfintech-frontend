@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import api from '../services/api';
+import type { VisualizationConfig } from '../types';
 
 export interface Message {
   _id: string;
@@ -19,6 +20,7 @@ export interface Message {
     tokens?: number;
     temperature?: number;
   };
+  visualization?: VisualizationConfig;
 }
 
 export interface Conversation {

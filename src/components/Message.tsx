@@ -29,7 +29,7 @@ const Message: React.FC<MessageProps> = ({ message }) => {
                     </div>
                 )}
                 
-                <FormattedChatMessage content={message.content} />
+                <FormattedChatMessage content={message.content} visualization={message.visualization} />
                 
                 <div className="text-xs opacity-70 flex items-center justify-between">
                     <span>{new Date(message.timestamp).toLocaleTimeString()}</span>
