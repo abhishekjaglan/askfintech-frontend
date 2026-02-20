@@ -38,7 +38,7 @@ export const AGENTS: Agent[] = [
         description: 'Search through Confluence documentation and knowledge base',
         icon: '📚',
         category: 'documentation',
-        enabled: true,
+        enabled: false,
         color: 'blue'
     },
     {
