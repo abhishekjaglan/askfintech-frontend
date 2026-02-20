@@ -17,6 +17,7 @@ jobs:
     runs-on:
       - self-hosted
       - prod
+    environment: production
     if: github.event.pull_request.merged == true || github.event_name == 'workflow_dispatch'
     
     steps:
