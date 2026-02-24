@@ -9,6 +9,7 @@
 export const AgentType = {
     CONFLUENCE: 'confluence',
     MONTH_END_CLOSE: 'month_end_close',
+    MANUAL_JOURNAL_ENTRIES: 'manual_journal_entries',
     GITHUB_ACTIVITY: 'github_activity',
     MISC_MCP: 'misc_mcp'
 } as const;
@@ -38,7 +39,7 @@ export const AGENTS: Agent[] = [
         description: 'Search through Confluence documentation and knowledge base',
         icon: '📚',
         category: 'documentation',
-        enabled: false,
+        enabled: true,
         color: 'blue'
     },
     {
@@ -49,6 +50,15 @@ export const AGENTS: Agent[] = [
         category: 'finance',
         enabled: true,
         color: 'green'
+    },
+    {
+        type: AgentType.MANUAL_JOURNAL_ENTRIES,
+        name: 'Manual Journal Entries',
+        description: 'Query manual journal entries using natural language - financial analysis via SQL',
+        icon: '🏦',
+        category: 'finance',
+        enabled: true,
+        color: 'teal'
     },
     {
         type: AgentType.GITHUB_ACTIVITY,
