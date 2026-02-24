@@ -14,7 +14,9 @@ permissions:
 jobs:
   deploy-frontend:
     name: Deploy Frontend
-    runs-on: self-hosted  # Uses self-hosted runner on VM
+    runs-on:
+      - self-hosted
+      - dev
     if: github.event.pull_request.merged == true || github.event_name == 'workflow_dispatch'
     
     steps:
