@@ -535,38 +535,38 @@ const MJEDashboard: React.FC = () => {
     }, [regionData]);
 
     /** Top 10 Users — full-width horizontal bar */
-    const topUsersFullOption = useMemo(() => {
-        if (!userActivity.length) return null;
-        const top10 = userActivity.slice(0, 10).reverse(); // ascending for horizontal
-        return {
-            tooltip: { trigger: 'axis' as const, axisPointer: { type: 'shadow' as const }, backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
-            grid: { left: 130, right: 80, top: 20, bottom: 20 },
-            xAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
-            yAxis: {
-                type: 'category' as const,
-                data: top10.map(r => r.user_id),
-                axisLabel: { fontSize: 13, color: '#334155', fontWeight: 600 as const },
-            },
-            series: [{
-                type: 'bar' as const,
-                data: top10.map((r, i) => ({
-                    value: r.entry_count,
-                    itemStyle: {
-                        color: {
-                            type: 'linear' as const, x: 0, y: 0, x2: 1, y2: 0,
-                            colorStops: [
-                                { offset: 0, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][0] },
-                                { offset: 1, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][1] },
-                            ],
-                        },
-                        borderRadius: [0, 6, 6, 0],
-                    },
-                })),
-                barMaxWidth: 24,
-                label: { show: true, position: 'right' as const, formatter: '{c}', fontSize: 12, color: '#334155', fontWeight: 600 },
-            }],
-        };
-    }, [userActivity]);
+    // const topUsersFullOption = useMemo(() => {
+    //     if (!userActivity.length) return null;
+    //     const top10 = userActivity.slice(0, 10).reverse(); // ascending for horizontal
+    //     return {
+    //         tooltip: { trigger: 'axis' as const, axisPointer: { type: 'shadow' as const }, backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
+    //         grid: { left: 130, right: 80, top: 20, bottom: 20 },
+    //         xAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+    //         yAxis: {
+    //             type: 'category' as const,
+    //             data: top10.map(r => r.user_id),
+    //             axisLabel: { fontSize: 13, color: '#334155', fontWeight: 600 as const },
+    //         },
+    //         series: [{
+    //             type: 'bar' as const,
+    //             data: top10.map((r, i) => ({
+    //                 value: r.entry_count,
+    //                 itemStyle: {
+    //                     color: {
+    //                         type: 'linear' as const, x: 0, y: 0, x2: 1, y2: 0,
+    //                         colorStops: [
+    //                             { offset: 0, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][0] },
+    //                             { offset: 1, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][1] },
+    //                         ],
+    //                     },
+    //                     borderRadius: [0, 6, 6, 0],
+    //                 },
+    //             })),
+    //             barMaxWidth: 24,
+    //             label: { show: true, position: 'right' as const, formatter: '{c}', fontSize: 12, color: '#334155', fontWeight: 600 },
+    //         }],
+    //     };
+    // }, [userActivity]);
 
     /** User × Company Trend — heatmap-style line chart */
     const userCompanyTrendOption = useMemo(() => {
