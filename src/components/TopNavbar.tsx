@@ -77,6 +77,40 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                <h1 className="text-2xl font-medium text-white" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>AskFinanceTech</h1>
 
                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    {/* MJE Dashboard Button */}
+                    <button 
+                         onClick={() => navigate('/dashboard/mje')}
+                         style={{
+                              padding: '8px 16px',
+                              backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                              color: 'white',
+                              border: '1px solid rgba(255, 255, 255, 0.2)',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              fontSize: '14px',
+                              fontWeight: '500',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              transition: 'all 0.2s ease'
+                         }}
+                         onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+                         }}
+                         onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+                         }}
+                         title="MJE Analytics Dashboard"
+                    >
+                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="3" y="3" width="7" height="7"></rect>
+                              <rect x="14" y="3" width="7" height="7"></rect>
+                              <rect x="3" y="14" width="7" height="7"></rect>
+                              <rect x="14" y="14" width="7" height="7"></rect>
+                         </svg>
+                         MJE Dashboard
+                    </button>
+
                     {/* New Chat Button */}
                     <button 
                          onClick={handleNewChat}

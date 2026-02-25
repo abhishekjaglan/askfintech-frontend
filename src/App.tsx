@@ -8,6 +8,7 @@ import { useAuthStore } from './stores/authStore'
 import { getCurrentUser } from './services/api'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import MJEDashboard from './pages/MJEDashboard'
 
 function App() {
   const { token, setUser, setLoading, logout, isAuthenticated } = useAuthStore();
@@ -45,6 +46,14 @@ function App() {
                   <Home />
                 </ProtectedRoute>
               } 
+            />
+            <Route
+              path="/dashboard/mje"
+              element={
+                <ProtectedRoute>
+                  <MJEDashboard />
+                </ProtectedRoute>
+              }
             />
             {/* <Route path="/" element={<Home />}/> */}
             <Route path="*" element={<Navigate to="/" replace />} />
