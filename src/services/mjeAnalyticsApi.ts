@@ -125,6 +125,28 @@ export interface FilterOptions {
     hfmProducts: string[];
     periods: number[];
     dateRange: { min_date: string | null; max_date: string | null };
+    departments: string[];
+}
+
+export interface DepartmentRow {
+    department: string;
+    entry_count: number;
+    usd_volume: number;
+    unique_users: number;
+    unique_regions: number;
+}
+
+export interface UserCompanyTrendRow {
+    period: string;
+    user_id: string;
+    company_name: string;
+    entry_count: number;
+}
+
+export interface DollarThresholdRow {
+    region: string;
+    dollar_bucket: string;
+    entry_count: number;
 }
 
 // -------------------------------------------------------------------
@@ -236,6 +258,36 @@ export async function fetchMatrix(
 ): Promise<MatrixResult> {
     const res = await apiClient.get('/mje/matrix', {
         params: buildParams(filters, { dimensions: dimensions.join(','), limit }),
+    });
+    return res.data.data;
+}
+
+export async function fetchDepartmentBreakdown(
+    filters: MJEFilters,
+    limit = 30
+): Promise<DepartmentRow[]> {
+    const res = await apiClient.get('/mje/departments', {
+        params: buildParams(filters, { limit }),
+    });
+    return res.data.data;
+}
+
+export async function fetchUserCompanyTrend(
+    filters: MJEFilters,
+    groupBy: 'day' | 'week' | 'month' = 'week',
+    limit = 10
+): Promise<UserCompanyTrendRow[]> {
+    const res = await apiClient.get('/mje/user-company-trends', {
+        params: buildParams(filters, { groupBy, limit }),
+    });
+    return res.data.data;
+}
+
+export async function fetchDollarThresholdByRegion(
+    filters: MJEFilters
+): Promise<DollarThresholdRow[]> {
+    const res = await apiClient.get('/mje/dollar-thresholds', {
+        params: buildParams(filters),
     });
     return res.data.data;
 }
