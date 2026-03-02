@@ -206,18 +206,41 @@ const MJEDashboard: React.FC = () => {
                     </h1>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    {/* Granularity toggle */}
-                    <div style={{ display: 'flex', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.25)' }}>
-                        {(['header', 'line'] as Granularity[]).map(g => (
-                            <button key={g} onClick={() => setGranularity(g)} style={{
-                                padding: '5px 14px', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 700,
-                                background: granularity === g ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.08)',
-                                color: granularity === g ? '#312e81' : 'rgba(255,255,255,0.7)',
-                                transition: 'all 0.15s',
-                            }}>
-                                {g === 'header' ? '📄 Header Level' : '📑 Line Level'}
-                            </button>
-                        ))}
+                    {/* Modern granularity toggle */}
+                    <div style={{
+                        display: 'flex', alignItems: 'center', gap: 10,
+                        background: 'rgba(255,255,255,0.1)', borderRadius: 24, padding: '4px 6px',
+                    }}>
+                        <span style={{
+                            fontSize: 12, fontWeight: 600, color: granularity === 'header' ? '#fff' : 'rgba(255,255,255,0.5)',
+                            transition: 'color 0.2s',
+                        }}>📄 Header</span>
+                        <button
+                            onClick={() => setGranularity(g => g === 'header' ? 'line' : 'header')}
+                            aria-label={`Switch to ${granularity === 'header' ? 'line' : 'header'} level`}
+                            style={{
+                                position: 'relative', width: 44, height: 24, borderRadius: 12,
+                                border: 'none', cursor: 'pointer', padding: 0,
+                                background: granularity === 'line'
+                                    ? 'linear-gradient(135deg, #22d3ee, #6366f1)'
+                                    : 'rgba(255,255,255,0.3)',
+                                transition: 'background 0.3s ease',
+                                boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.2)',
+                            }}
+                        >
+                            <div style={{
+                                position: 'absolute', top: 2,
+                                left: granularity === 'line' ? 22 : 2,
+                                width: 20, height: 20, borderRadius: '50%',
+                                background: '#fff',
+                                boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
+                                transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                            }} />
+                        </button>
+                        <span style={{
+                            fontSize: 12, fontWeight: 600, color: granularity === 'line' ? '#fff' : 'rgba(255,255,255,0.5)',
+                            transition: 'color 0.2s',
+                        }}>📑 Line</span>
                     </div>
                     <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
                         Manual Journal Entry Trend Analysis
@@ -225,14 +248,15 @@ const MJEDashboard: React.FC = () => {
                 </div>
             </div>
 
-            <div style={{ width: '100%', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
-
-                {/* ---- Filters bar ---- */}
-                <div style={{
-                    background: '#ffffff', borderRadius: 16, padding: '18px 24px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.05)', border: '1px solid #e5e7eb',
-                    display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center',
-                }}>
+            {/* ---- Sticky Filters bar ---- */}
+            <div style={{
+                position: 'sticky', top: 52, zIndex: 45,
+                background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(12px)',
+                padding: '12px 28px',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                borderBottom: '1px solid #e5e7eb',
+                display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center',
+            }}>
                     <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span style={{ fontSize: 16 }}>🔍</span> Filters
                         {activeFilterCount > 0 && (
@@ -313,7 +337,9 @@ const MJEDashboard: React.FC = () => {
                     onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#e2e8f0'; }}
                     onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#f8fafc'; }}
                     >✕ Clear</button>
-                </div>
+            </div>
+
+            <div style={{ width: '100%', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
 
                 {/* ---- KPI Summary ---- */}
                 <KPISummaryCard filters={filters} granularity={granularity} />

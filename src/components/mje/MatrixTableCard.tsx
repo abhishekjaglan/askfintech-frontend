@@ -12,6 +12,34 @@ import {
 import { fetchMatrix, type MJEFilters, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, fmtUSD, fmtNum, pageBtnStyle } from './shared';
 
+/** Convert array of objects to CSV and trigger browser download */
+function exportToCSV(rows: Record<string, any>[], filename: string) {
+    if (!rows.length) return;
+    const headers = Object.keys(rows[0]);
+    const csvRows = [
+        headers.join(','),
+        ...rows.map(row =>
+            headers.map(h => {
+                const val = row[h] ?? '';
+                // Escape values that contain commas, quotes, or newlines
+                const str = String(val);
+                return str.includes(',') || str.includes('"') || str.includes('\n')
+                    ? `"${str.replace(/"/g, '""')}"`
+                    : str;
+            }).join(',')
+        ),
+    ];
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
 interface Props { filters: MJEFilters; granularity: Granularity; }
 
 const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
@@ -68,6 +96,23 @@ const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
         <Section title="📋 Cross-Attribute Matrix (Region × Entry Type × Account × Period)" full>
             {loading ? <Spinner /> : data.length > 0 ? (
                 <>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+                        <button
+                            onClick={() => exportToCSV(data, `mje-matrix-${new Date().toISOString().slice(0, 10)}.csv`)}
+                            style={{
+                                padding: '7px 18px', borderRadius: 8,
+                                border: '1px solid #6366f1', background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
+                                color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                                display: 'flex', alignItems: 'center', gap: 6,
+                                boxShadow: '0 2px 6px rgba(99,102,241,0.3)',
+                                transition: 'all 0.15s',
+                            }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 12px rgba(99,102,241,0.45)'; (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)'; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 2px 6px rgba(99,102,241,0.3)'; (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)'; }}
+                        >
+                            ⬇️ Export CSV ({data.length} rows)
+                        </button>
+                    </div>
                     <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                             <thead>
