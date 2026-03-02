@@ -49,7 +49,7 @@ const DollarThresholdCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [data]);
 
     return (
-        <Section title="💵 Dollar Threshold Buckets by Region" subtitle="Distribution of journal entry USD amounts across threshold tiers, broken down by region" full>
+        <Section title="Dollar Threshold Buckets by Region" subtitle="Distribution of journal entry USD amounts across threshold tiers, broken down by region" full>
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 420 }} /> : <NoData />}
         </Section>
     );

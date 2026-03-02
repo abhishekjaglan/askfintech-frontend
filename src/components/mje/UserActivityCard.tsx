@@ -45,7 +45,7 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [data]);
 
     return (
-        <Section title="👥 User Activity — Top 20" full>
+        <Section title="User Activity — Top 20" full>
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
         </Section>
     );

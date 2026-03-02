@@ -51,7 +51,7 @@ const DepartmentCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [data]);
 
     return (
-        <Section title="🏢 Journal Entries by Department" subtitle="Department Level 5 breakdown — top departments by distinct journal entry count" full>
+        <Section title="Journal Entries by Department" subtitle="Department Level 5 breakdown — top departments by distinct journal entry count" full>
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: Math.max(400, data.length * 25) }} /> : <NoData />}
         </Section>
     );

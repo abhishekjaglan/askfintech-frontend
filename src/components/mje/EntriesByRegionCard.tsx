@@ -32,8 +32,8 @@ const EntriesByRegionCard: React.FC<Props> = ({ filters, granularity }) => {
         return {
             tooltip: { trigger: 'axis' as const, axisPointer: { type: 'shadow' as const }, backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
             legend: { data: types, bottom: 0, textStyle: { fontSize: 12, color: '#475569', fontWeight: 500 } },
-            grid: { left: 70, right: 30, top: 20, bottom: 70 },
-            xAxis: { type: 'category' as const, data: sortedRegions, axisLabel: { rotate: 15, fontSize: 13, color: '#334155', fontWeight: 600 as const, margin: 20 }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
+            grid: { left: 70, right: 30, top: 20, bottom: 120 },
+            xAxis: { type: 'category' as const, data: sortedRegions, axisLabel: { rotate: 15, fontSize: 13, color: '#334155', fontWeight: 600 as const, margin: 40 }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
             yAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             series: types.map((t, i) => ({
                 name: t, type: 'bar' as const, stack: 'entries', emphasis: { focus: 'series' as const },
@@ -47,8 +47,8 @@ const EntriesByRegionCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [byEntryType]);
 
     return (
-        <Section title="📍 Journal Entries by Region" subtitle="Stacked by GL account type — each bar shows total distinct journal entries per region" full>
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
+        <Section title="Journal Entries by Region" subtitle="Stacked by GL account type — each bar shows total distinct journal entries per region" full>
+            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 420 }} /> : <NoData />}
         </Section>
     );
 };

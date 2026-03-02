@@ -106,7 +106,7 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [processedData]);
 
     return (
-        <Section title="📦 HFM Product Breakdown" full>
+        <Section title="HFM Product Breakdown" full>
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: Math.max(300, processedData.length * 32) }} /> : <NoData />}
         </Section>
     );

@@ -40,7 +40,7 @@ const RegionDonutCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [data]);
 
     return (
-        <Section title="🌍 Region Distribution">
+        <Section title="Region Distribution">
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 340 }} /> : <NoData />}
         </Section>
     );

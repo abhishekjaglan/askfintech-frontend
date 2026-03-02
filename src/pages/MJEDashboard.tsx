@@ -14,7 +14,7 @@
  *  • All chart/table logic moved to src/components/mje/*
  */
 
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     fetchFilterOptions,
@@ -176,6 +176,41 @@ const MJEDashboard: React.FC = () => {
         });
     }, []);
 
+    // When year changes, auto-fill ONLY the periods (YYYYMM) that belong to
+    // the selected year(s).  e.g. year 2026 → keep only 202601, 202602, …
+    // When years are cleared, periods are cleared too.
+    const handleYearChange = useCallback((years: string[]) => {
+        setFilters(prev => {
+            const next = { ...prev };
+            if (years.length > 0) {
+                (next as any).year = years;
+                const yearNums = years.map(Number);
+                const matching = (filterOptions?.periods ?? [])
+                    .filter(p => yearNums.includes(Math.floor(p / 100)))
+                    .map(String);
+                if (matching.length > 0) {
+                    (next as any).period = matching;
+                } else {
+                    // No periods found for selected year(s) — don't restrict
+                    delete (next as any).period;
+                }
+            } else {
+                delete (next as any).year;
+                delete (next as any).period;
+            }
+            return next;
+        });
+    }, [filterOptions?.periods]);
+
+    // When year(s) are selected, narrow the Period dropdown to only those years
+    const availablePeriods = useMemo(() => {
+        const allPeriods = (filterOptions?.periods ?? []).map(String);
+        const selectedYears = (filters.year as string[]) ?? [];
+        if (selectedYears.length === 0) return allPeriods;
+        const yearNums = selectedYears.map(Number);
+        return allPeriods.filter(p => yearNums.includes(Math.floor(Number(p) / 100)));
+    }, [filterOptions?.periods, filters.year]);
+
     // Active filter badge count
     const activeFilterCount = Object.values(filters).filter(v =>
         Array.isArray(v) ? v.length > 0 : Boolean(v),
@@ -202,7 +237,7 @@ const MJEDashboard: React.FC = () => {
                     onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
                     >←</button>
                     <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#ffffff', letterSpacing: -0.3 }}>
-                        📊 MJE Analytics Dashboard
+                        MJE Analytics Dashboard
                     </h1>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -214,7 +249,7 @@ const MJEDashboard: React.FC = () => {
                         <span style={{
                             fontSize: 12, fontWeight: 600, color: granularity === 'header' ? '#fff' : 'rgba(255,255,255,0.5)',
                             transition: 'color 0.2s',
-                        }}>📄 Header</span>
+                        }}>Header</span>
                         <button
                             onClick={() => setGranularity(g => g === 'header' ? 'line' : 'header')}
                             aria-label={`Switch to ${granularity === 'header' ? 'line' : 'header'} level`}
@@ -240,7 +275,7 @@ const MJEDashboard: React.FC = () => {
                         <span style={{
                             fontSize: 12, fontWeight: 600, color: granularity === 'line' ? '#fff' : 'rgba(255,255,255,0.5)',
                             transition: 'color 0.2s',
-                        }}>📑 Line</span>
+                        }}>Line</span>
                     </div>
                     <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
                         Manual Journal Entry Trend Analysis
@@ -258,7 +293,7 @@ const MJEDashboard: React.FC = () => {
                 display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center',
             }}>
                     <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 16 }}>🔍</span> Filters
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#6366f1', display: 'inline-block' }} /> Filters
                         {activeFilterCount > 0 && (
                             <span style={{
                                 background: '#6366f1', color: '#fff', borderRadius: 10,
@@ -266,6 +301,22 @@ const MJEDashboard: React.FC = () => {
                             }}>{activeFilterCount} active</span>
                         )}
                     </span>
+
+                    {/* Multi-select: Period */}
+                    <MultiSelect
+                        label="Accounting Period"
+                        options={availablePeriods}
+                        selected={(filters.period as string[]) ?? []}
+                        onChange={v => updateArrayFilter('period', v)}
+                    />
+
+                    {/* Multi-select: Year */}
+                    <MultiSelect
+                        label="Financial Year"
+                        options={(filterOptions?.years ?? []).map(String)}
+                        selected={(filters.year as string[]) ?? []}
+                        onChange={handleYearChange}
+                    />
 
                     {/* Date range */}
                     <input type="date" value={filters.dateFrom || ''} onChange={e => updateFilter('dateFrom', e.target.value)}
@@ -282,9 +333,9 @@ const MJEDashboard: React.FC = () => {
                         onChange={v => updateArrayFilter('region', v)}
                     />
 
-                    {/* Multi-select: Entry Type */}
+                    {/* Multi-select: Account Type */}
                     <MultiSelect
-                        label="Entry Type"
+                        label="Account Type"
                         options={filterOptions?.entryTypes ?? []}
                         selected={(filters.entryType as string[]) ?? []}
                         onChange={v => updateArrayFilter('entryType', v)}
@@ -305,29 +356,6 @@ const MJEDashboard: React.FC = () => {
                         selected={(filters.hfmProduct as string[]) ?? []}
                         onChange={v => updateArrayFilter('hfmProduct', v)}
                     />
-
-                    {/* Multi-select: Period */}
-                    <MultiSelect
-                        label="Period"
-                        options={(filterOptions?.periods ?? []).map(String)}
-                        selected={(filters.period as string[]) ?? []}
-                        onChange={v => updateArrayFilter('period', v)}
-                    />
-
-                    {/* Multi-select: Year */}
-                    <MultiSelect
-                        label="Year"
-                        options={(filterOptions?.years ?? []).map(String)}
-                        selected={(filters.year as string[]) ?? []}
-                        onChange={v => updateArrayFilter('year', v)}
-                    />
-
-                    {/* Group By */}
-                    {/* <select value={groupBy} onChange={e => setGroupBy(e.target.value as any)} style={inputStyle}>
-                        <option value="day">Daily</option>
-                        <option value="week">Weekly</option>
-                        <option value="month">Monthly</option>
-                    </select> */}
 
                     {/* Clear filters */}
                     <button onClick={() => setFilters({})} style={{

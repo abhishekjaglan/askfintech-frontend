@@ -93,7 +93,7 @@ const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
     });
 
     return (
-        <Section title="📋 Cross-Attribute Matrix (Region × Entry Type × Account × Period)" full>
+        <Section title="Cross-Attribute Matrix (Region × Entry Type × Account × Period)" full>
             {loading ? <Spinner /> : data.length > 0 ? (
                 <>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
@@ -110,7 +110,7 @@ const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
                             onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 12px rgba(99,102,241,0.45)'; (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)'; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 2px 6px rgba(99,102,241,0.3)'; (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)'; }}
                         >
-                            ⬇️ Export CSV ({data.length} rows)
+                            ⬇️ Export CSV
                         </button>
                     </div>
                     <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>

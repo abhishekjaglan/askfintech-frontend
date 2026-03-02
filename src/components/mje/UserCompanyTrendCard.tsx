@@ -77,7 +77,7 @@ const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity }
     }, [data]);
 
     return (
-        <Section title="🔗 Top User × Company Combinations Over Time" subtitle="Trend analysis of the most active user-company pairs — useful for detecting concentration risk" full>
+        <Section title="Top User × Company Combinations Over Time" subtitle="Trend analysis of the most active user-company pairs — useful for detecting concentration risk" full>
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 400 }} /> : <NoData />}
         </Section>
     );
