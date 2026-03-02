@@ -147,7 +147,7 @@ const MJEDashboard: React.FC = () => {
     // --- Shared state ---
     const [filterOptions, setFilterOptions] = useState<FilterOptions | null>(null);
     const [filters, setFilters] = useState<MJEFilters>({});
-    const [groupBy, setGroupBy] = useState<'day' | 'week' | 'month'>('week');
+    const [groupBy] = useState<'day' | 'week' | 'month'>('week');
     const [granularity, setGranularity] = useState<Granularity>('header');
 
     // Load filter options once

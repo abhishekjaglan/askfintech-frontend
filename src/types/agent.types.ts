@@ -57,7 +57,7 @@ export const AGENTS: Agent[] = [
         description: 'Query manual journal entries using natural language - financial analysis via SQL',
         icon: '🏦',
         category: 'finance',
-        enabled: true,
+        enabled: false,
         color: 'teal'
     },
     {
