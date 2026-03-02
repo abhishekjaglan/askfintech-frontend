@@ -323,11 +323,11 @@ const MJEDashboard: React.FC = () => {
                     />
 
                     {/* Group By */}
-                    <select value={groupBy} onChange={e => setGroupBy(e.target.value as any)} style={inputStyle}>
+                    {/* <select value={groupBy} onChange={e => setGroupBy(e.target.value as any)} style={inputStyle}>
                         <option value="day">Daily</option>
                         <option value="week">Weekly</option>
                         <option value="month">Monthly</option>
-                    </select>
+                    </select> */}
 
                     {/* Clear filters */}
                     <button onClick={() => setFilters({})} style={{
