@@ -1,0 +1,146 @@
+/**
+ * Shared constants, helpers, and UI primitives for MJE dashboard cards.
+ */
+import React from 'react';
+
+// -------------------------------------------------------------------
+// Color palettes
+// -------------------------------------------------------------------
+
+export const PALETTE_VIVID = [
+    '#1e3a5f', '#0d9488', '#2563eb', '#b45309', '#0284c7',
+    '#7c3aed', '#0f766e', '#be185d', '#1d4ed8', '#a16207',
+    '#0891b2', '#6d28d9', '#047857', '#dc2626', '#0369a1',
+    '#4338ca', '#15803d', '#9333ea', '#c2410c', '#0e7490',
+    '#1e40af', '#059669', '#7e22ce', '#b91c1c', '#155e75',
+];
+
+export const PALETTE_GRADIENT: [string, string][] = [
+    ['#1e3a5f', '#3b82f6'], ['#0d9488', '#2dd4bf'], ['#2563eb', '#93c5fd'],
+    ['#b45309', '#fbbf24'], ['#0284c7', '#7dd3fc'], ['#7c3aed', '#c4b5fd'],
+    ['#0f766e', '#5eead4'], ['#be185d', '#f9a8d4'], ['#1d4ed8', '#93c5fd'],
+    ['#a16207', '#fde68a'], ['#0891b2', '#67e8f9'], ['#6d28d9', '#c4b5fd'],
+    ['#047857', '#6ee7b7'], ['#dc2626', '#fca5a5'], ['#0369a1', '#7dd3fc'],
+    ['#4338ca', '#a5b4fc'], ['#15803d', '#86efac'], ['#9333ea', '#d8b4fe'],
+    ['#c2410c', '#fdba74'], ['#0e7490', '#67e8f9'], ['#1e40af', '#93c5fd'],
+    ['#059669', '#6ee7b7'], ['#7e22ce', '#d8b4fe'], ['#b91c1c', '#fca5a5'],
+    ['#155e75', '#67e8f9'],
+];
+
+// -------------------------------------------------------------------
+// Formatters
+// -------------------------------------------------------------------
+
+export const fmtUSD = (n: number) => {
+    if (n == null || isNaN(n)) return '$0';
+    const abs = Math.abs(n);
+    if (abs >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
+    if (abs >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
+    if (abs >= 1_000) return `$${(n / 1_000).toFixed(1)}K`;
+    return `$${n.toFixed(0)}`;
+};
+
+export const fmtNum = (n: number) => (n == null || isNaN(n) ? '0' : n.toLocaleString());
+
+/**
+ * Format a period string (could be ISO date or datetime) to date-only.
+ * Strips time components and returns YYYY-MM-DD.
+ */
+export const fmtDate = (p: string): string => {
+    if (!p) return p;
+    // If it's already just a date, return as-is
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p)) return p;
+    // If it contains "T" or space (datetime), take date part
+    const dateOnly = p.split('T')[0].split(' ')[0];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) return dateOnly;
+    return p;
+};
+
+// -------------------------------------------------------------------
+// Shared UI primitives
+// -------------------------------------------------------------------
+
+/** KPI Card with gradient accent and tinted background */
+export const KPICard: React.FC<{
+    label: string; value: string; sub?: string; icon: string; accent?: string;
+}> = ({ label, value, sub, icon, accent = '#1e3a5f' }) => (
+    <div style={{
+        background: `linear-gradient(135deg, ${accent}08 0%, ${accent}03 100%)`,
+        borderRadius: 16, padding: '22px 24px', flex: '1 1 180px',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.06)', border: '1px solid #e5e7eb',
+        display: 'flex', flexDirection: 'column', gap: 6, minWidth: 170,
+        borderLeft: `4px solid ${accent}`, transition: 'transform 0.2s, box-shadow 0.2s',
+        position: 'relative' as const, overflow: 'hidden',
+    }}
+    onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-3px)'; (e.currentTarget as HTMLDivElement).style.boxShadow = '0 8px 24px rgba(0,0,0,0.12)'; }}
+    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)'; }}
+    >
+        <div style={{ position: 'absolute', top: -20, right: -20, width: 80, height: 80, borderRadius: '50%', background: `${accent}08` }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ fontSize: 28, lineHeight: 1, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.1))' }}>{icon}</div>
+            <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 }}>{label}</div>
+        </div>
+        <div style={{ fontSize: 30, fontWeight: 800, color: '#111827', lineHeight: 1.1, letterSpacing: -0.5 }}>{value}</div>
+        {sub && <div style={{ fontSize: 11, color: '#94a3b8', lineHeight: 1.4, marginTop: 2 }}>{sub}</div>}
+    </div>
+);
+
+/** Section wrapper with subtle card design and optional subtitle */
+export const Section: React.FC<{
+    title: string; subtitle?: string; children: React.ReactNode;
+    style?: React.CSSProperties; full?: boolean;
+}> = ({ title, subtitle, children, style, full }) => (
+    <div style={{
+        background: '#ffffff', borderRadius: 16, padding: '24px 28px',
+        boxShadow: '0 1px 4px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03)',
+        border: '1px solid #e8eaed', gridColumn: full ? '1 / -1' : undefined,
+        transition: 'box-shadow 0.2s', ...style,
+    }}>
+        <div style={{ marginBottom: 18 }}>
+            <h3 style={{
+                margin: 0, fontSize: 15, fontWeight: 700, color: '#1e293b',
+                display: 'flex', alignItems: 'center', gap: 8,
+            }}>
+                <span style={{ width: 4, height: 20, borderRadius: 3, background: 'linear-gradient(180deg, #1e3a5f, #0d9488)', display: 'inline-block' }} />
+                {title}
+            </h3>
+            {subtitle && <p style={{ margin: '4px 0 0 12px', fontSize: 12, color: '#94a3b8', fontWeight: 400 }}>{subtitle}</p>}
+        </div>
+        {children}
+    </div>
+);
+
+/** Loading spinner */
+export const Spinner: React.FC = () => (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 60 }}>
+        <div style={{
+            width: 40, height: 40, border: '3px solid #e5e7eb', borderTopColor: '#1e3a5f',
+            borderRadius: '50%', animation: 'spin 0.8s linear infinite',
+        }} />
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+);
+
+/** No-data placeholder */
+export const NoData: React.FC = () => (
+    <div style={{ color: '#94a3b8', padding: 48, textAlign: 'center', fontSize: 14, fontStyle: 'italic' }}>No data available</div>
+);
+
+// -------------------------------------------------------------------
+// Shared inline styles
+// -------------------------------------------------------------------
+
+export const pillStyle: React.CSSProperties = {
+    padding: '5px 14px', borderRadius: 20, border: '1px solid #d1d5db', background: '#f8fafc',
+    fontSize: 12, cursor: 'pointer', marginRight: 6, color: '#64748b', fontWeight: 600,
+    transition: 'all 0.15s',
+};
+
+export const pillActive: React.CSSProperties = {
+    background: '#1e3a5f', color: '#fff', borderColor: '#1e3a5f',
+};
+
+export const pageBtnStyle: React.CSSProperties = {
+    padding: '5px 14px', borderRadius: 8, border: '1px solid #d1d5db', background: '#ffffff',
+    fontSize: 12, cursor: 'pointer', color: '#374151', fontWeight: 500, transition: 'all 0.15s',
+};

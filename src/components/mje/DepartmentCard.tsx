@@ -1,0 +1,60 @@
+/**
+ * Department Breakdown — horizontal bar chart.
+ */
+import React, { useEffect, useState, useMemo } from 'react';
+import ReactECharts from 'echarts-for-react';
+import { fetchDepartmentBreakdown, type MJEFilters, type DepartmentRow, type Granularity } from '../../services/mjeAnalyticsApi';
+import { Section, Spinner, NoData, PALETTE_GRADIENT } from './shared';
+
+interface Props { filters: MJEFilters; granularity: Granularity; }
+
+const DepartmentCard: React.FC<Props> = ({ filters, granularity }) => {
+    const [data, setData] = useState<DepartmentRow[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        let cancelled = false;
+        setLoading(true);
+        fetchDepartmentBreakdown(filters, 30, granularity)
+            .then(d => { if (!cancelled) setData(d); })
+            .catch(console.warn)
+            .finally(() => { if (!cancelled) setLoading(false); });
+        return () => { cancelled = true; };
+    }, [filters, granularity]);
+
+    const option = useMemo(() => {
+        if (!data.length) return null;
+        const sorted = [...data].sort((a, b) => a.entry_count - b.entry_count);
+        const top = sorted.slice(-20);
+        return {
+            tooltip: { trigger: 'axis' as const, axisPointer: { type: 'shadow' as const }, backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
+            grid: { left: 240, right: 80, top: 20, bottom: 20 },
+            xAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            yAxis: {
+                type: 'category' as const,
+                data: top.map(r => r.department?.length > 35 ? r.department.slice(0, 35) + '…' : r.department),
+                axisLabel: { fontSize: 12, color: '#334155', fontWeight: 500 as const },
+            },
+            series: [{
+                type: 'bar' as const,
+                data: top.map((r, i) => ({
+                    value: r.entry_count,
+                    itemStyle: {
+                        color: { type: 'linear' as const, x: 0, y: 0, x2: 1, y2: 0, colorStops: [{ offset: 0, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][0] }, { offset: 1, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][1] }] },
+                        borderRadius: [0, 6, 6, 0],
+                    },
+                })),
+                barMaxWidth: 22,
+                label: { show: true, position: 'right' as const, formatter: '{c}', fontSize: 11, color: '#475569' },
+            }],
+        };
+    }, [data]);
+
+    return (
+        <Section title="🏢 Journal Entries by Department" subtitle="Department Level 5 breakdown — top departments by distinct journal entry count" full>
+            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: Math.max(400, data.length * 25) }} /> : <NoData />}
+        </Section>
+    );
+};
+
+export default DepartmentCard;

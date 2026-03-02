@@ -1,6 +1,8 @@
 /**
  * MJE Analytics API Service
  * Typed Axios calls for the MJE analytics dashboard endpoints.
+ * Supports multi-select filters (string arrays joined with commas)
+ * and line/header granularity toggle.
  */
 
 import apiClient from './api';
@@ -9,15 +11,19 @@ import apiClient from './api';
 // Types
 // -------------------------------------------------------------------
 
+export type Granularity = 'header' | 'line';
+
 export interface MJEFilters {
     dateFrom?: string;
     dateTo?: string;
-    region?: string;
-    entryType?: string;
-    userId?: string;
-    currency?: string;
-    account?: string;
-    hfmProduct?: string;
+    region?: string[];
+    entryType?: string[];
+    userId?: string[];
+    currency?: string[];
+    account?: string[];
+    hfmProduct?: string[];
+    period?: string[];
+    year?: string[];
 }
 
 export interface KPISummary {
@@ -124,6 +130,7 @@ export interface FilterOptions {
     accounts: string[];
     hfmProducts: string[];
     periods: number[];
+    years: number[];
     dateRange: { min_date: string | null; max_date: string | null };
     departments: string[];
 }
@@ -153,16 +160,30 @@ export interface DollarThresholdRow {
 // Helpers
 // -------------------------------------------------------------------
 
-function buildParams(filters: MJEFilters, extra?: Record<string, any>): Record<string, string> {
+/**
+ * Builds query params from filters.
+ * Array filters are joined with commas for the backend to parse.
+ */
+function buildParams(
+    filters: MJEFilters,
+    extra?: Record<string, any>,
+    granularity?: Granularity
+): Record<string, string> {
     const params: Record<string, string> = {};
+
     if (filters.dateFrom) params.dateFrom = filters.dateFrom;
     if (filters.dateTo) params.dateTo = filters.dateTo;
-    if (filters.region) params.region = filters.region;
-    if (filters.entryType) params.entryType = filters.entryType;
-    if (filters.userId) params.userId = filters.userId;
-    if (filters.currency) params.currency = filters.currency;
-    if (filters.account) params.account = filters.account;
-    if (filters.hfmProduct) params.hfmProduct = filters.hfmProduct;
+    if (filters.region?.length) params.region = filters.region.join(',');
+    if (filters.entryType?.length) params.entryType = filters.entryType.join(',');
+    if (filters.userId?.length) params.userId = filters.userId.join(',');
+    if (filters.currency?.length) params.currency = filters.currency.join(',');
+    if (filters.account?.length) params.account = filters.account.join(',');
+    if (filters.hfmProduct?.length) params.hfmProduct = filters.hfmProduct.join(',');
+    if (filters.period?.length) params.period = filters.period.join(',');
+    if (filters.year?.length) params.year = filters.year.join(',');
+
+    if (granularity) params.granularity = granularity;
+
     if (extra) {
         for (const [k, v] of Object.entries(extra)) {
             if (v !== undefined && v !== null) params[k] = String(v);
@@ -180,42 +201,52 @@ export async function fetchFilterOptions(): Promise<FilterOptions> {
     return res.data.data;
 }
 
-export async function fetchKPIs(filters: MJEFilters): Promise<{ summary: KPISummary; byPeriod: PeriodKPI[] }> {
-    const res = await apiClient.get('/mje/kpis', { params: buildParams(filters) });
+export async function fetchKPIs(
+    filters: MJEFilters,
+    granularity: Granularity = 'header'
+): Promise<{ summary: KPISummary; byPeriod: PeriodKPI[] }> {
+    const res = await apiClient.get('/mje/kpis', { params: buildParams(filters, {}, granularity) });
     return res.data.data;
 }
 
 export async function fetchTopAccounts(
     filters: MJEFilters,
     limit = 20,
-    metric: 'count' | 'volume' = 'count'
+    metric: 'count' | 'volume' = 'count',
+    granularity: Granularity = 'header'
 ): Promise<TopAccountRow[]> {
     const res = await apiClient.get('/mje/top-accounts', {
-        params: buildParams(filters, { limit, metric }),
+        params: buildParams(filters, { limit, metric }, granularity),
     });
     return res.data.data;
 }
 
 export async function fetchAccountTrends(
     filters: MJEFilters,
-    groupBy: 'day' | 'week' | 'month' = 'week'
+    groupBy: 'day' | 'week' | 'month' = 'week',
+    granularity: Granularity = 'header'
 ): Promise<AccountTrendRow[]> {
     const res = await apiClient.get('/mje/account-trends', {
-        params: buildParams(filters, { groupBy }),
+        params: buildParams(filters, { groupBy }, granularity),
     });
     return res.data.data;
 }
 
 export async function fetchRegionBreakdown(
-    filters: MJEFilters
+    filters: MJEFilters,
+    granularity: Granularity = 'header'
 ): Promise<{ breakdown: RegionRow[]; byEntryType: RegionByEntryTypeRow[] }> {
-    const res = await apiClient.get('/mje/region-breakdown', { params: buildParams(filters) });
+    const res = await apiClient.get('/mje/region-breakdown', { params: buildParams(filters, {}, granularity) });
     return res.data.data;
 }
 
-export async function fetchUserActivity(filters: MJEFilters, limit = 20): Promise<UserActivityRow[]> {
+export async function fetchUserActivity(
+    filters: MJEFilters,
+    limit = 20,
+    granularity: Granularity = 'header'
+): Promise<UserActivityRow[]> {
     const res = await apiClient.get('/mje/user-activity', {
-        params: buildParams(filters, { limit }),
+        params: buildParams(filters, { limit }, granularity),
     });
     return res.data.data;
 }
@@ -223,51 +254,61 @@ export async function fetchUserActivity(filters: MJEFilters, limit = 20): Promis
 export async function fetchUserTrends(
     filters: MJEFilters,
     groupBy: 'day' | 'week' | 'month' = 'week',
-    limit = 10
+    limit = 10,
+    granularity: Granularity = 'header'
 ): Promise<UserTrendRow[]> {
     const res = await apiClient.get('/mje/user-trends', {
-        params: buildParams(filters, { groupBy, limit }),
+        params: buildParams(filters, { groupBy, limit }, granularity),
     });
     return res.data.data;
 }
 
 export async function fetchEntryTypeTrends(
     filters: MJEFilters,
-    groupBy: 'day' | 'week' | 'month' = 'week'
+    groupBy: 'day' | 'week' | 'month' = 'week',
+    granularity: Granularity = 'header'
 ): Promise<EntryTypeTrendRow[]> {
     const res = await apiClient.get('/mje/entry-type-trends', {
-        params: buildParams(filters, { groupBy }),
+        params: buildParams(filters, { groupBy }, granularity),
     });
     return res.data.data;
 }
 
-export async function fetchHFMProducts(filters: MJEFilters): Promise<HFMProductRow[]> {
-    const res = await apiClient.get('/mje/hfm-products', { params: buildParams(filters) });
+export async function fetchHFMProducts(
+    filters: MJEFilters,
+    granularity: Granularity = 'header'
+): Promise<HFMProductRow[]> {
+    const res = await apiClient.get('/mje/hfm-products', { params: buildParams(filters, {}, granularity) });
     return res.data.data;
 }
 
-export async function fetchCurrencyDistribution(filters: MJEFilters): Promise<CurrencyRow[]> {
-    const res = await apiClient.get('/mje/currency-distribution', { params: buildParams(filters) });
+export async function fetchCurrencyDistribution(
+    filters: MJEFilters,
+    granularity: Granularity = 'header'
+): Promise<CurrencyRow[]> {
+    const res = await apiClient.get('/mje/currency-distribution', { params: buildParams(filters, {}, granularity) });
     return res.data.data;
 }
 
 export async function fetchMatrix(
     filters: MJEFilters,
     dimensions: string[] = ['region', 'entryType'],
-    limit = 200
+    limit = 200,
+    granularity: Granularity = 'header'
 ): Promise<MatrixResult> {
     const res = await apiClient.get('/mje/matrix', {
-        params: buildParams(filters, { dimensions: dimensions.join(','), limit }),
+        params: buildParams(filters, { dimensions: dimensions.join(','), limit }, granularity),
     });
     return res.data.data;
 }
 
 export async function fetchDepartmentBreakdown(
     filters: MJEFilters,
-    limit = 30
+    limit = 30,
+    granularity: Granularity = 'header'
 ): Promise<DepartmentRow[]> {
     const res = await apiClient.get('/mje/departments', {
-        params: buildParams(filters, { limit }),
+        params: buildParams(filters, { limit }, granularity),
     });
     return res.data.data;
 }
@@ -275,19 +316,21 @@ export async function fetchDepartmentBreakdown(
 export async function fetchUserCompanyTrend(
     filters: MJEFilters,
     groupBy: 'day' | 'week' | 'month' = 'week',
-    limit = 10
+    limit = 10,
+    granularity: Granularity = 'header'
 ): Promise<UserCompanyTrendRow[]> {
     const res = await apiClient.get('/mje/user-company-trends', {
-        params: buildParams(filters, { groupBy, limit }),
+        params: buildParams(filters, { groupBy, limit }, granularity),
     });
     return res.data.data;
 }
 
 export async function fetchDollarThresholdByRegion(
-    filters: MJEFilters
+    filters: MJEFilters,
+    granularity: Granularity = 'header'
 ): Promise<DollarThresholdRow[]> {
     const res = await apiClient.get('/mje/dollar-thresholds', {
-        params: buildParams(filters),
+        params: buildParams(filters, {}, granularity),
     });
     return res.data.data;
 }
