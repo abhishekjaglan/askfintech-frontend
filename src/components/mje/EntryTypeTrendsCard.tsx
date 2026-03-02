@@ -49,7 +49,7 @@ const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity })
     }, [data]);
 
     return (
-        <Section title="📈 Entry Type Trends Over Time" full>
+        <Section title="Entry Type Trends Over Time" full>
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
         </Section>
     );

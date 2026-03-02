@@ -51,7 +51,7 @@ const AccountTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity }) =
     }, [data]);
 
     return (
-        <Section title="💹 Account Trends — Top 5 by USD Volume" full>
+        <Section title="Account Trends — Top 5 by USD Volume" full>
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
         </Section>
     );

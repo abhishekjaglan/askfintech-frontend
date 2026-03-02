@@ -31,7 +31,26 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
         return {
             tooltip: { trigger: 'axis' as const, axisPointer: { type: 'shadow' as const }, backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
             grid: { left: 220, right: 60, top: 10, bottom: 20 },
-            xAxis: { type: 'value' as const, name: metric === 'volume' ? 'USD Volume' : 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            xAxis: {
+                type: 'value' as const,
+                name: metric === 'volume' ? 'USD Volume' : 'Journal Entries',
+                nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 },
+                axisLabel: {
+                    color: '#475569', fontSize: 12,
+                    formatter: (v: number) => {
+                        if (metric === 'volume') {
+                            if (Math.abs(v) >= 1_000_000_000) return `$${(v / 1_000_000_000).toFixed(1)}B`;
+                            if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
+                            if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(1)}K`;
+                            return `$${v}`;
+                        }
+                        if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
+                        if (Math.abs(v) >= 1_000) return `${(v / 1_000).toFixed(1)}K`;
+                        return String(v);
+                    },
+                },
+                splitLine: { lineStyle: { color: '#f1f5f9' } },
+            },
             yAxis: {
                 type: 'category' as const,
                 data: sorted.map(r => r.account?.length > 30 ? r.account.slice(0, 30) + '…' : r.account),
@@ -53,7 +72,7 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [data, metric]);
 
     return (
-        <Section title={`🏦 Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'}`}>
+        <Section title={`Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'}`}>
             <div style={{ marginBottom: 10 }}>
                 <button onClick={() => setMetric('count')} style={{ ...pillStyle, ...(metric === 'count' ? pillActive : {}) }}>By Count</button>
                 <button onClick={() => setMetric('volume')} style={{ ...pillStyle, ...(metric === 'volume' ? pillActive : {}) }}>Dollar Value</button>

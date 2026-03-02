@@ -60,26 +60,23 @@ export const fmtDate = (p: string): string => {
 // Shared UI primitives
 // -------------------------------------------------------------------
 
-/** KPI Card with gradient accent and tinted background */
+/** KPI Card with gradient accent — centered layout */
 export const KPICard: React.FC<{
-    label: string; value: string; sub?: string; icon: string; accent?: string;
-}> = ({ label, value, sub, icon, accent = '#1e3a5f' }) => (
+    label: string; value: string; sub?: string; accent?: string;
+}> = ({ label, value, sub, accent = '#1e3a5f' }) => (
     <div style={{
-        background: `linear-gradient(135deg, ${accent}08 0%, ${accent}03 100%)`,
-        borderRadius: 16, padding: '22px 24px', flex: '1 1 180px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.06)', border: '1px solid #e5e7eb',
-        display: 'flex', flexDirection: 'column', gap: 6, minWidth: 170,
-        borderLeft: `4px solid ${accent}`, transition: 'transform 0.2s, box-shadow 0.2s',
-        position: 'relative' as const, overflow: 'hidden',
+        background: `linear-gradient(135deg, ${accent}08 0%, ${accent}04 100%)`,
+        borderRadius: 16, padding: '20px 24px', flex: '1 1 170px',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.05)', border: '1px solid #e5e7eb',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: 155,
+        borderTop: `3px solid ${accent}`, transition: 'transform 0.2s, box-shadow 0.2s',
+        position: 'relative' as const, overflow: 'hidden', textAlign: 'center',
     }}
     onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-3px)'; (e.currentTarget as HTMLDivElement).style.boxShadow = '0 8px 24px rgba(0,0,0,0.12)'; }}
-    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)'; }}
+    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.05)'; }}
     >
-        <div style={{ position: 'absolute', top: -20, right: -20, width: 80, height: 80, borderRadius: '50%', background: `${accent}08` }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ fontSize: 28, lineHeight: 1, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.1))' }}>{icon}</div>
-            <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 }}>{label}</div>
-        </div>
+        <div style={{ position: 'absolute', top: -30, right: -30, width: 80, height: 80, borderRadius: '50%', background: `${accent}08` }} />
+        <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 }}>{label}</div>
         <div style={{ fontSize: 30, fontWeight: 800, color: '#111827', lineHeight: 1.1, letterSpacing: -0.5 }}>{value}</div>
         {sub && <div style={{ fontSize: 11, color: '#94a3b8', lineHeight: 1.4, marginTop: 2 }}>{sub}</div>}
     </div>
