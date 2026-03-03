@@ -213,10 +213,11 @@ export async function fetchTopAccounts(
     filters: MJEFilters,
     limit = 20,
     metric: 'count' | 'volume' = 'count',
-    granularity: Granularity = 'header'
+    granularity: Granularity = 'header',
+    accountLevel: 3 | 4 | 5 = 4
 ): Promise<TopAccountRow[]> {
     const res = await apiClient.get('/mje/top-accounts', {
-        params: buildParams(filters, { limit, metric }, granularity),
+        params: buildParams(filters, { limit, metric, accountLevel }, granularity),
     });
     return res.data.data;
 }
@@ -305,10 +306,11 @@ export async function fetchMatrix(
 export async function fetchDepartmentBreakdown(
     filters: MJEFilters,
     limit = 30,
-    granularity: Granularity = 'header'
+    granularity: Granularity = 'header',
+    departmentLevel: 3 | 4 | 5 = 5
 ): Promise<DepartmentRow[]> {
     const res = await apiClient.get('/mje/departments', {
-        params: buildParams(filters, { limit }, granularity),
+        params: buildParams(filters, { limit, departmentLevel }, granularity),
     });
     return res.data.data;
 }

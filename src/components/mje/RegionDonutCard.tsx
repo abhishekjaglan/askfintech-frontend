@@ -26,13 +26,13 @@ const RegionDonutCard: React.FC<Props> = ({ filters, granularity }) => {
         if (!data.length) return null;
         return {
             tooltip: { trigger: 'item' as const, formatter: '{b}: {c} entries ({d}%)', backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
-            legend: { orient: 'vertical' as const, right: 10, top: 'center' as const, textStyle: { fontSize: 12, color: '#475569', fontWeight: 500 } },
+            legend: { show: false },
             series: [{
-                type: 'pie' as const, radius: ['42%', '72%'], center: ['38%', '50%'],
+                type: 'pie' as const, radius: ['42%', '68%'], center: ['50%', '50%'],
                 avoidLabelOverlap: true,
                 itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 3 },
-                label: { show: true, fontSize: 11, color: '#475569', formatter: '{b}\n{d}%' },
-                labelLine: { length: 15, length2: 10 },
+                label: { show: true, fontSize: 11, color: '#475569', formatter: '{b}\n{c}', overflow: 'break', width: 90 },
+                labelLine: { length: 12, length2: 8, smooth: true },
                 emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' as const }, scaleSize: 8 },
                 data: data.map((r, i) => ({ name: r.region, value: r.entry_count, itemStyle: { color: PALETTE_VIVID[i % PALETTE_VIVID.length] } })),
             }],

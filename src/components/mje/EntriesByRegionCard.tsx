@@ -47,7 +47,7 @@ const EntriesByRegionCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [byEntryType]);
 
     return (
-        <Section title="Journal Entries by Region" subtitle="Stacked by GL account type — each bar shows total distinct journal entries per region" full>
+        <Section title="Journal Entries by Region" subtitle="Stacked by GL account type — each bar shows total distinct journal entries per region">
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 420 }} /> : <NoData />}
         </Section>
     );
