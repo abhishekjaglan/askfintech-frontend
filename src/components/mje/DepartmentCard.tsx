@@ -1,26 +1,36 @@
 /**
  * Department Breakdown — horizontal bar chart.
+ * Supports switching between department hierarchy levels 3, 4, and 5.
  */
 import React, { useEffect, useState, useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchDepartmentBreakdown, type MJEFilters, type DepartmentRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_GRADIENT } from './shared';
+import { Section, Spinner, NoData, PALETTE_GRADIENT, pillStyle, pillActive } from './shared';
 
 interface Props { filters: MJEFilters; granularity: Granularity; }
+
+type DeptLevel = 3 | 4 | 5;
+
+const LEVEL_LABELS: Record<DeptLevel, string> = {
+    3: 'Level 3',
+    4: 'Level 4',
+    5: 'Level 5',
+};
 
 const DepartmentCard: React.FC<Props> = ({ filters, granularity }) => {
     const [data, setData] = useState<DepartmentRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const [deptLevel, setDeptLevel] = useState<DeptLevel>(5);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchDepartmentBreakdown(filters, 30, granularity)
+        fetchDepartmentBreakdown(filters, 30, granularity, deptLevel)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, granularity]);
+    }, [filters, granularity, deptLevel]);
 
     const option = useMemo(() => {
         if (!data.length) return null;
@@ -51,7 +61,14 @@ const DepartmentCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [data]);
 
     return (
-        <Section title="Journal Entries by Department" subtitle="Department Level 5 breakdown — top departments by distinct journal entry count" full>
+        <Section title="Journal Entries by Department" subtitle={`Department ${LEVEL_LABELS[deptLevel]} breakdown — top departments by distinct journal entry count`} full>
+            <div style={{ marginBottom: 10 }}>
+                {([3, 4, 5] as DeptLevel[]).map(lvl => (
+                    <button key={lvl} onClick={() => setDeptLevel(lvl)} style={{ ...pillStyle, ...(deptLevel === lvl ? pillActive : {}) }}>
+                        {LEVEL_LABELS[lvl]}
+                    </button>
+                ))}
+            </div>
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: Math.max(400, data.length * 25) }} /> : <NoData />}
         </Section>
     );

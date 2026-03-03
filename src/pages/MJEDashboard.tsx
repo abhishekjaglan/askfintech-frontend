@@ -372,8 +372,11 @@ const MJEDashboard: React.FC = () => {
                 {/* ---- KPI Summary ---- */}
                 <KPISummaryCard filters={filters} granularity={granularity} />
 
-                {/* ---- Entries by Region (full-width stacked bar) ---- */}
-                <EntriesByRegionCard filters={filters} granularity={granularity} />
+                {/* ---- Row: Entries by Region (2/3) + Region Donut (1/3) ---- */}
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 22 }}>
+                    <EntriesByRegionCard filters={filters} granularity={granularity} />
+                    <RegionDonutCard filters={filters} granularity={granularity} />
+                </div>
 
                 {/* ---- Dollar Threshold × Region ---- */}
                 <DollarThresholdCard filters={filters} granularity={granularity} />
@@ -381,11 +384,8 @@ const MJEDashboard: React.FC = () => {
                 {/* ---- Department Breakdown (full-width) ---- */}
                 <DepartmentCard filters={filters} granularity={granularity} />
 
-                {/* ---- Row: Region Donut + Top Accounts ---- */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
-                    <RegionDonutCard filters={filters} granularity={granularity} />
-                    <TopAccountsCard filters={filters} granularity={granularity} />
-                </div>
+                {/* ---- Top Accounts (full-width) ---- */}
+                <TopAccountsCard filters={filters} granularity={granularity} />
 
                 {/* ---- Entry Type Trends (full-width) ---- */}
                 <EntryTypeTrendsCard filters={filters} groupBy={groupBy} granularity={granularity} />

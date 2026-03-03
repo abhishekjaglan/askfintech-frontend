@@ -1,5 +1,6 @@
 /**
- * Top Accounts — horizontal bar chart with count/dollar value toggle.
+ * Top Accounts — horizontal bar chart with count/dollar value toggle
+ * and account hierarchy level selector (3, 4, 5).
  * "By Volume" button renamed to "Dollar Value".
  */
 import React, { useEffect, useState, useMemo } from 'react';
@@ -9,20 +10,29 @@ import { Section, Spinner, NoData, PALETTE_GRADIENT, fmtUSD, fmtNum, pillStyle, 
 
 interface Props { filters: MJEFilters; granularity: Granularity; }
 
+type AcctLevel = 3 | 4 | 5;
+
+const LEVEL_LABELS: Record<AcctLevel, string> = {
+    3: 'Level 3',
+    4: 'Level 4',
+    5: 'Level 5',
+};
+
 const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
     const [data, setData] = useState<TopAccountRow[]>([]);
     const [metric, setMetric] = useState<'count' | 'volume'>('count');
+    const [acctLevel, setAcctLevel] = useState<AcctLevel>(4);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchTopAccounts(filters, 20, metric, granularity)
+        fetchTopAccounts(filters, 20, metric, granularity, acctLevel)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, metric, granularity]);
+    }, [filters, metric, granularity, acctLevel]);
 
     const option = useMemo(() => {
         if (!data.length) return null;
@@ -72,10 +82,20 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [data, metric]);
 
     return (
-        <Section title={`Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'}`}>
-            <div style={{ marginBottom: 10 }}>
-                <button onClick={() => setMetric('count')} style={{ ...pillStyle, ...(metric === 'count' ? pillActive : {}) }}>By Count</button>
-                <button onClick={() => setMetric('volume')} style={{ ...pillStyle, ...(metric === 'volume' ? pillActive : {}) }}>Dollar Value</button>
+        <Section title={`Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'}`} subtitle={`Account ${LEVEL_LABELS[acctLevel]} hierarchy`} full>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 10, flexWrap: 'wrap' }}>
+                <div>
+                    <button onClick={() => setMetric('count')} style={{ ...pillStyle, ...(metric === 'count' ? pillActive : {}) }}>By Count</button>
+                    <button onClick={() => setMetric('volume')} style={{ ...pillStyle, ...(metric === 'volume' ? pillActive : {}) }}>Dollar Value</button>
+                </div>
+                <div style={{ width: 1, height: 20, background: '#e5e7eb' }} />
+                <div>
+                    {([3, 4, 5] as AcctLevel[]).map(lvl => (
+                        <button key={lvl} onClick={() => setAcctLevel(lvl)} style={{ ...pillStyle, ...(acctLevel === lvl ? pillActive : {}) }}>
+                            {LEVEL_LABELS[lvl]}
+                        </button>
+                    ))}
+                </div>
             </div>
             {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 400 }} /> : <NoData />}
         </Section>
