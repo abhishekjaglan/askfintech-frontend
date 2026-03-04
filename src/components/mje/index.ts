@@ -10,3 +10,4 @@ export { default as AccountTrendsCard } from './AccountTrendsCard';
 export { default as DepartmentCard } from './DepartmentCard';
 export { default as UserCompanyTrendCard } from './UserCompanyTrendCard';
 export { default as MatrixTableCard } from './MatrixTableCard';
+export { default as MJEChatPanel } from './MJEChatPanel';

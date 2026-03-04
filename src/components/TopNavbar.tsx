@@ -77,9 +77,9 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                <h1 className="text-2xl font-medium text-white" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>AskFinanceTech</h1>
 
                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    {/* MJE Dashboard Button */}
+                    {/* Reconciliation Button */}
                     <button 
-                         onClick={() => navigate('/dashboard/mje')}
+                         onClick={() => navigate('/reconciliation')}
                          style={{
                               padding: '8px 16px',
                               backgroundColor: 'rgba(255, 255, 255, 0.1)',
@@ -100,15 +100,14 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                          onMouseLeave={(e) => {
                               e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
                          }}
-                         title="MJE Analytics Dashboard"
+                         title="Reconciliation Hub"
                     >
                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="3" y="3" width="7" height="7"></rect>
-                              <rect x="14" y="3" width="7" height="7"></rect>
-                              <rect x="3" y="14" width="7" height="7"></rect>
-                              <rect x="14" y="14" width="7" height="7"></rect>
+                              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                              <path d="M9 14l2 2 4-4"></path>
                          </svg>
-                         MJE Dashboard
+                         Reconciliation
                     </button>
 
                     {/* New Chat Button */}

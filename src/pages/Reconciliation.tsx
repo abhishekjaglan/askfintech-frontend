@@ -1,0 +1,221 @@
+/**
+ * Reconciliation Hub Page
+ *
+ * Landing page for all reconciliation sources (MJE, ARCS, etc.)
+ * Displays modular cards for each data source. Active sources navigate
+ * to their dashboards; upcoming sources show "Coming Soon" badges.
+ */
+
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+
+/* ------------------------------------------------------------------ */
+/*  Source card definitions                                            */
+/* ------------------------------------------------------------------ */
+
+interface ReconSource {
+    id: string;
+    name: string;
+    description: string;
+    icon: string;
+    route: string;
+    active: boolean;
+    gradient: string;
+    accentColor: string;
+}
+
+const RECON_SOURCES: ReconSource[] = [
+    {
+        id: 'mje',
+        name: 'Manual Journal Entries',
+        description:
+            'Analyse MJE data across regions, departments, accounts and users. Includes KPI summaries, trend analysis, and an integrated AI chat for natural-language queries.',
+        icon: '🏦',
+        route: '/reconciliation/mje',
+        active: true,
+        gradient: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+        accentColor: '#6366f1',
+    },
+    {
+        id: 'arcs',
+        name: 'ARCS Reconciliation',
+        description:
+            'Automated account reconciliation powered by ARCS. Track balance sheet reconciliations, ageing, and exceptions across entities.',
+        icon: '📋',
+        route: '/reconciliation/arcs',
+        active: false,
+        gradient: 'linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%)',
+        accentColor: '#94a3b8',
+    },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Component                                                          */
+/* ------------------------------------------------------------------ */
+
+const Reconciliation: React.FC = () => {
+    const navigate = useNavigate();
+
+    return (
+        <div style={{ minHeight: '100vh', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
+            {/* ---- Top bar ---- */}
+            <div
+                style={{
+                    background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
+                    padding: '14px 28px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                }}
+            >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <button
+                        onClick={() => navigate('/')}
+                        style={{
+                            background: 'rgba(255,255,255,0.15)',
+                            border: 'none',
+                            cursor: 'pointer',
+                            fontSize: 18,
+                            padding: '6px 10px',
+                            borderRadius: 8,
+                            color: '#fff',
+                            transition: 'background 0.15s',
+                        }}
+                        title="Back to Chat"
+                        onMouseEnter={(e) => {
+                            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)';
+                        }}
+                        onMouseLeave={(e) => {
+                            (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)';
+                        }}
+                    >
+                        ←
+                    </button>
+                    <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#fff', letterSpacing: -0.3 }}>
+                        Reconciliation
+                    </h1>
+                </div>
+                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
+                    Select a reconciliation source
+                </div>
+            </div>
+
+            {/* ---- Source cards ---- */}
+            <div
+                style={{
+                    maxWidth: 960,
+                    margin: '48px auto 0',
+                    padding: '0 28px',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
+                    gap: 28,
+                }}
+            >
+                {RECON_SOURCES.map((src) => (
+                    <SourceCard key={src.id} source={src} onClick={() => src.active && navigate(src.route)} />
+                ))}
+            </div>
+        </div>
+    );
+};
+
+/* ------------------------------------------------------------------ */
+/*  SourceCard                                                         */
+/* ------------------------------------------------------------------ */
+
+const SourceCard: React.FC<{ source: ReconSource; onClick: () => void }> = ({ source, onClick }) => {
+    const [hovered, setHovered] = React.useState(false);
+
+    return (
+        <div
+            role={source.active ? 'button' : undefined}
+            tabIndex={source.active ? 0 : undefined}
+            onClick={onClick}
+            onKeyDown={(e) => e.key === 'Enter' && onClick()}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            style={{
+                position: 'relative',
+                borderRadius: 16,
+                background: '#ffffff',
+                border: `1.5px solid ${hovered && source.active ? source.accentColor : '#e5e7eb'}`,
+                boxShadow: hovered && source.active
+                    ? `0 8px 32px ${source.accentColor}25`
+                    : '0 2px 8px rgba(0,0,0,0.04)',
+                cursor: source.active ? 'pointer' : 'default',
+                transition: 'all 0.25s ease',
+                transform: hovered && source.active ? 'translateY(-4px)' : 'none',
+                overflow: 'hidden',
+                opacity: source.active ? 1 : 0.75,
+            }}
+        >
+            {/* Gradient header strip */}
+            <div style={{ height: 6, background: source.gradient }} />
+
+            <div style={{ padding: '24px 28px 28px' }}>
+                {/* Badge row */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                    <span style={{ fontSize: 36 }}>{source.icon}</span>
+                    {source.active ? (
+                        <span
+                            style={{
+                                background: '#ecfdf5',
+                                color: '#059669',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '3px 10px',
+                                borderRadius: 20,
+                                letterSpacing: 0.3,
+                                textTransform: 'uppercase',
+                            }}
+                        >
+                            Active
+                        </span>
+                    ) : (
+                        <span
+                            style={{
+                                background: '#f1f5f9',
+                                color: '#64748b',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '3px 10px',
+                                borderRadius: 20,
+                                letterSpacing: 0.3,
+                                textTransform: 'uppercase',
+                            }}
+                        >
+                            Coming Soon
+                        </span>
+                    )}
+                </div>
+
+                <h2 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 700, color: '#1e293b' }}>{source.name}</h2>
+                <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: '#64748b' }}>{source.description}</p>
+
+                {/* CTA */}
+                {source.active && (
+                    <div
+                        style={{
+                            marginTop: 20,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            fontSize: 13,
+                            fontWeight: 600,
+                            color: source.accentColor,
+                        }}
+                    >
+                        Open Dashboard
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M5 12h14" />
+                            <path d="M12 5l7 7-7 7" />
+                        </svg>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default Reconciliation;
