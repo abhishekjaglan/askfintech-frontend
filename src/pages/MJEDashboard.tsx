@@ -32,7 +32,7 @@ import {
     EntryTypeTrendsCard,
     UserActivityCard,
     HFMProductCard,
-    AccountTrendsCard,
+    // AccountTrendsCard,
     DepartmentCard,
     UserCompanyTrendCard,
     MatrixTableCard,
@@ -398,7 +398,7 @@ const MJEDashboard: React.FC = () => {
                 <HFMProductCard filters={filters} granularity={granularity} />
 
                 {/* ---- Account Trends (full-width) ---- */}
-                <AccountTrendsCard filters={filters} groupBy={groupBy} granularity={granularity} />
+                {/* <AccountTrendsCard filters={filters} groupBy={groupBy} granularity={granularity} /> */}
 
                 {/* ---- User × Company Trend (full-width) ---- */}
                 <UserCompanyTrendCard filters={filters} groupBy={groupBy} granularity={granularity} />
