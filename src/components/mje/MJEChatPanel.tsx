@@ -13,6 +13,22 @@ import { sendMessageToBackend } from '../../services/api';
 import { AgentType } from '../../types/agent.types';
 import FormattedChatMessage from '../FormattedChatMessage';
 
+/**
+ * crypto.randomUUID() is only available in secure contexts (HTTPS / localhost).
+ * When running over plain HTTP this polyfill generates a compliant v4 UUID instead.
+ */
+function generateId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+    // RFC-4122 v4 UUID fallback
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+    });
+}
+
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
@@ -55,7 +71,7 @@ const MJEChatPanel: React.FC = () => {
         if (!text || loading) return;
 
         const userMsg: ChatMessage = {
-            id: crypto.randomUUID(),
+            id: generateId(),
             role: 'user',
             content: text,
             timestamp: new Date(),
@@ -75,7 +91,7 @@ const MJEChatPanel: React.FC = () => {
             if (res.conversationId) setConversationId(res.conversationId);
 
             const assistantMsg: ChatMessage = {
-                id: crypto.randomUUID(),
+                id: generateId(),
                 role: 'assistant',
                 content: res.assistantResponse,
                 timestamp: new Date(),
@@ -83,9 +99,9 @@ const MJEChatPanel: React.FC = () => {
             setMessages((prev) => [...prev, assistantMsg]);
         } catch (err: any) {
             const errorMsg: ChatMessage = {
-                id: crypto.randomUUID(),
+                id: generateId(),
                 role: 'assistant',
-                content: `⚠️ ${err.message || 'Something went wrong. Please try again.'}`,
+                content: `⚠️ ${err.message || 'Something went wrong. Please try again.'}`,  
                 timestamp: new Date(),
             };
             setMessages((prev) => [...prev, errorMsg]);
