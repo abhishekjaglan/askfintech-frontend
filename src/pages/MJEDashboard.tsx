@@ -37,6 +37,7 @@ import {
     UserCompanyTrendCard,
     MatrixTableCard,
 } from '../components/mje';
+import MJEChatPanel from '../components/mje/MJEChatPanel';
 
 // ===================================================================
 // Multi-select dropdown primitive
@@ -408,6 +409,9 @@ const MJEDashboard: React.FC = () => {
                 {/* Bottom spacer */}
                 <div style={{ height: 40 }} />
             </div>
+
+            {/* Floating MJE Chat Panel */}
+            <MJEChatPanel />
         </div>
     );
 };

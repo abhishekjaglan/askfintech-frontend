@@ -9,6 +9,7 @@ import { getCurrentUser } from './services/api'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import MJEDashboard from './pages/MJEDashboard'
+import Reconciliation from './pages/Reconciliation'
 
 function App() {
   const { token, setUser, setLoading, logout, isAuthenticated } = useAuthStore();
@@ -46,6 +47,22 @@ function App() {
                   <Home />
                 </ProtectedRoute>
               } 
+            />
+            <Route
+              path="/reconciliation"
+              element={
+                <ProtectedRoute>
+                  <Reconciliation />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/reconciliation/mje"
+              element={
+                <ProtectedRoute>
+                  <MJEDashboard />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="/dashboard/mje"
