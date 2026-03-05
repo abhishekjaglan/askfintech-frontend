@@ -36,6 +36,7 @@ import {
     DepartmentCard,
     UserCompanyTrendCard,
     MatrixTableCard,
+    TopUsersTableCard,
 } from '../components/mje';
 import MJEChatPanel from '../components/mje/MJEChatPanel';
 
@@ -515,6 +516,9 @@ const MJEDashboard: React.FC = () => {
 
                 {/* ---- Cross-Attribute Matrix Table ---- */}
                 <MatrixTableCard filters={filters} granularity={granularity} />
+
+                {/* ---- Top Users Detail Table ---- */}
+                <TopUsersTableCard filters={filters} granularity={granularity} />
 
                 {/* Bottom spacer */}
                 <div style={{ height: 40 }} />

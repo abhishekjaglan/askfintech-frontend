@@ -28,9 +28,37 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity }) => {
     const option = useMemo(() => {
         if (!data.length) return null;
         return {
-            tooltip: { trigger: 'axis' as const, axisPointer: { type: 'shadow' as const }, backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
+            tooltip: {
+                trigger: 'axis' as const,
+                axisPointer: { type: 'shadow' as const },
+                backgroundColor: 'rgba(255,255,255,0.97)',
+                borderColor: '#e5e7eb',
+                textStyle: { color: '#1e293b', fontSize: 13 },
+                formatter: (params: any) => {
+                    const row = data[params[0].dataIndex];
+                    const displayName = row.employee_name || row.user_id;
+                    const empType = row.employee_type === 'NCR Employee' ? 'NCR Employee' : (row.employee_type ? 'Accenture' : null);
+                    let html = `<strong>${displayName}</strong>`;
+                    if (row.employee_name && row.user_id !== row.employee_name) {
+                        html += ` <span style="color:#64748b">(${row.user_id})</span>`;
+                    }
+                    if (empType) {
+                        const badgeColor = empType === 'NCR Employee' ? '#0369a1' : '#7c3aed';
+                        html += ` <span style="background:${badgeColor};color:#fff;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:4px;">${empType}</span>`;
+                    }
+                    html += `<br/>Entries: <strong>${row.entry_count.toLocaleString()}</strong>`;
+                    html += `<br/>USD Volume: <strong>$${row.usd_volume.toLocaleString()}</strong>`;
+                    if (row.hr_department) {
+                        html += `<br/>Department: ${row.hr_department}`;
+                    }
+                    if (row.manager_level_03) {
+                        html += `<br/>Manager: ${row.manager_level_03}`;
+                    }
+                    return html;
+                },
+            },
             grid: { left: 80, right: 40, top: 30, bottom: 60 },
-            xAxis: { type: 'category' as const, data: data.map(r => r.user_id), axisLabel: { rotate: 45, fontSize: 11, color: '#334155', fontWeight: 500 as const }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
+            xAxis: { type: 'category' as const, data: data.map(r => r.employee_name || r.user_id), axisLabel: { rotate: 45, fontSize: 11, color: '#334155', fontWeight: 500 as const }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
             yAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             series: [{
                 type: 'bar' as const,
@@ -50,6 +78,10 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity }) => {
     const handleExportCSV = () => {
         exportToCSV(data, 'user_activity_top20', [
             { key: 'user_id', header: 'User ID' },
+            { key: 'employee_name', header: 'Employee Name' },
+            { key: 'employee_type', header: 'Employee Type' },
+            { key: 'hr_department', header: 'Department' },
+            { key: 'manager_level_03', header: 'Manager' },
             { key: 'entry_count', header: 'Entry Count' },
             { key: 'usd_volume', header: 'USD Volume' },
             { key: 'unique_accounts', header: 'Unique Accounts' },
