@@ -1,16 +1,19 @@
 /**
  * User Activity — bar chart (Top 20 users).
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchUserActivity, type MJEFilters, type UserActivityRow, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, PALETTE_GRADIENT } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props { filters: MJEFilters; granularity: Granularity; }
 
 const UserActivityCard: React.FC<Props> = ({ filters, granularity }) => {
     const [data, setData] = useState<UserActivityRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -44,9 +47,42 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity }) => {
         };
     }, [data]);
 
+    const handleExportCSV = () => {
+        exportToCSV(data, 'user_activity_top20', [
+            { key: 'user_id', header: 'User ID' },
+            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'usd_volume', header: 'USD Volume' },
+            { key: 'unique_accounts', header: 'Unique Accounts' },
+            { key: 'unique_regions', header: 'Unique Regions' },
+            { key: 'unique_entry_types', header: 'Unique Entry Types' },
+            { key: 'active_periods', header: 'Active Periods' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'user_activity_top20', {
+                title: 'User Activity — Top 20',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     return (
-        <Section title="User Activity — Top 20" full>
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
+        <Section
+            title="User Activity — Top 20"
+            full
+            headerRight={
+                <CardExportMenu
+                    onExportCSV={handleExportCSV}
+                    onExportPDF={handleExportPDF}
+                    disabled={loading || !data.length}
+                />
+            }
+        >
+            <div ref={chartRef}>
+                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
+            </div>
         </Section>
     );
 };

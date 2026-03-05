@@ -1,16 +1,19 @@
 /**
  * HFM Product Breakdown — horizontal bar chart.
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchHFMProducts, type MJEFilters, type HFMProductRow, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, PALETTE_GRADIENT } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props { filters: MJEFilters; granularity: Granularity; }
 
 const HFMProductCard: React.FC<Props> = ({ filters, granularity }) => {
     const [data, setData] = useState<HFMProductRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -105,9 +108,40 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity }) => {
         };
     }, [processedData]);
 
+    const handleExportCSV = () => {
+        exportToCSV(data, 'hfm_product_breakdown', [
+            { key: 'hfm_product', header: 'HFM Product' },
+            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'usd_volume', header: 'USD Volume' },
+            { key: 'unique_users', header: 'Unique Users' },
+            { key: 'unique_regions', header: 'Unique Regions' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'hfm_product_breakdown', {
+                title: 'Journal Entry Classification based on HFM Product',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     return (
-        <Section title="HFM Product Breakdown" full>
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: Math.max(300, processedData.length * 32) }} /> : <NoData />}
+        <Section 
+            title="Journal Entry Classification based on HFM Product" 
+            full
+            headerRight={
+                <CardExportMenu 
+                    onExportCSV={handleExportCSV} 
+                    onExportPDF={handleExportPDF}
+                    disabled={loading || !data.length}
+                />
+            }
+        >
+            <div ref={chartRef}>
+                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: Math.max(300, processedData.length * 32) }} /> : <NoData />}
+            </div>
         </Section>
     );
 };

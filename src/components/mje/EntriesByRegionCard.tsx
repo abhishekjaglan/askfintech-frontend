@@ -1,16 +1,19 @@
 /**
  * Entries by Region — stacked bar chart (region × entry type).
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchRegionBreakdown, type MJEFilters, type RegionByEntryTypeRow, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, PALETTE_VIVID } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props { filters: MJEFilters; granularity: Granularity; }
 
 const EntriesByRegionCard: React.FC<Props> = ({ filters, granularity }) => {
     const [byEntryType, setByEntryType] = useState<RegionByEntryTypeRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -46,9 +49,39 @@ const EntriesByRegionCard: React.FC<Props> = ({ filters, granularity }) => {
         };
     }, [byEntryType]);
 
+    const handleExportCSV = () => {
+        exportToCSV(byEntryType, 'entries_by_region', [
+            { key: 'region', header: 'Region' },
+            { key: 'entry_type', header: 'Entry Type' },
+            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'usd_volume', header: 'USD Volume' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'entries_by_region', {
+                title: 'Journal Entries by Region',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     return (
-        <Section title="Journal Entries by Region" subtitle="Stacked by GL account type — each bar shows total distinct journal entries per region">
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 420 }} /> : <NoData />}
+        <Section 
+            title="Journal Entries by Region" 
+            subtitle="Stacked by GL account type — each bar shows total distinct journal entries per region"
+            headerRight={
+                <CardExportMenu 
+                    onExportCSV={handleExportCSV} 
+                    onExportPDF={handleExportPDF}
+                    disabled={loading || !byEntryType.length}
+                />
+            }
+        >
+            <div ref={chartRef}>
+                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 420 }} /> : <NoData />}
+            </div>
         </Section>
     );
 };

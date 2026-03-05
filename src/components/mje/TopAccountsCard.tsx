@@ -3,10 +3,12 @@
  * and account hierarchy level selector (3, 4, 5).
  * "By Volume" button renamed to "Dollar Value".
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchTopAccounts, type MJEFilters, type TopAccountRow, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, PALETTE_GRADIENT, fmtUSD, fmtNum, pillStyle, pillActive } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props { filters: MJEFilters; granularity: Granularity; }
 
@@ -23,6 +25,7 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
     const [metric, setMetric] = useState<'count' | 'volume'>('count');
     const [acctLevel, setAcctLevel] = useState<AcctLevel>(4);
     const [loading, setLoading] = useState(true);
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -81,8 +84,40 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
         };
     }, [data, metric]);
 
+    const handleExportCSV = () => {
+        exportToCSV(data, `top_accounts_level${acctLevel}_by_${metric}`, [
+            { key: 'account', header: 'Account' },
+            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'usd_volume', header: 'USD Volume' },
+            { key: 'total_debits', header: 'Total Debits' },
+            { key: 'total_credits', header: 'Total Credits' },
+            { key: 'unique_users', header: 'Unique Users' },
+            { key: 'unique_regions', header: 'Unique Regions' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, `top_accounts_level${acctLevel}_by_${metric}`, {
+                title: `Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'} - ${LEVEL_LABELS[acctLevel]}`,
+                orientation: 'landscape',
+            });
+        }
+    };
+
     return (
-        <Section title={`Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'}`} subtitle={`Account ${LEVEL_LABELS[acctLevel]} hierarchy`} full>
+        <Section 
+            title={`Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'}`} 
+            subtitle={`Account ${LEVEL_LABELS[acctLevel]} hierarchy`} 
+            full
+            headerRight={
+                <CardExportMenu 
+                    onExportCSV={handleExportCSV} 
+                    onExportPDF={handleExportPDF}
+                    disabled={loading || !data.length}
+                />
+            }
+        >
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 10, flexWrap: 'wrap' }}>
                 <div>
                     <button onClick={() => setMetric('count')} style={{ ...pillStyle, ...(metric === 'count' ? pillActive : {}) }}>By Count</button>
@@ -97,7 +132,9 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
                     ))}
                 </div>
             </div>
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 400 }} /> : <NoData />}
+            <div ref={chartRef}>
+                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 400 }} /> : <NoData />}
+            </div>
         </Section>
     );
 };

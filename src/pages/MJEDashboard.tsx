@@ -52,16 +52,26 @@ interface MultiSelectProps {
 
 const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onChange }) => {
     const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState('');
     const ref = useRef<HTMLDivElement>(null);
+    const searchRef = useRef<HTMLInputElement>(null);
 
-    // close on outside click
+    // close on outside click, reset search
     useEffect(() => {
         const handler = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+            if (ref.current && !ref.current.contains(e.target as Node)) {
+                setOpen(false);
+                setSearch('');
+            }
         };
         document.addEventListener('mousedown', handler);
         return () => document.removeEventListener('mousedown', handler);
     }, []);
+
+    // Auto-focus search input when dropdown opens
+    useEffect(() => {
+        if (open && searchRef.current) searchRef.current.focus();
+    }, [open]);
 
     const toggle = (val: string) => {
         onChange(
@@ -70,6 +80,10 @@ const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onC
                 : [...selected, val],
         );
     };
+
+    const filtered = search
+        ? options.filter(o => o.toLowerCase().includes(search.toLowerCase()))
+        : options;
 
     return (
         <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
@@ -96,42 +110,71 @@ const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onC
                 <div style={{
                     position: 'absolute', top: '100%', left: 0, zIndex: 100,
                     background: '#fff', border: '1px solid #e5e7eb', borderRadius: 10,
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)', maxHeight: 260, overflowY: 'auto',
-                    minWidth: 220, marginTop: 4, padding: '6px 0',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)', minWidth: 220, marginTop: 4,
+                    display: 'flex', flexDirection: 'column',
                 }}>
-                    {/* Select All / Clear */}
-                    <div style={{ display: 'flex', gap: 8, padding: '4px 14px 8px', borderBottom: '1px solid #f1f5f9' }}>
+                    {/* Search */}
+                    <div style={{ padding: '8px 10px 6px', borderBottom: '1px solid #f1f5f9', flexShrink: 0 }}>
+                        <input
+                            ref={searchRef}
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            placeholder="Search…"
+                            style={{
+                                width: '100%', boxSizing: 'border-box',
+                                padding: '5px 10px', borderRadius: 6, border: '1px solid #e2e8f0',
+                                fontSize: 12, color: '#374151', outline: 'none', background: '#f8fafc',
+                            }}
+                            onKeyDown={e => e.stopPropagation()}
+                        />
+                    </div>
+                    {/* All / +Visible / Clear */}
+                    <div style={{ display: 'flex', gap: 8, padding: '4px 14px 6px', borderBottom: '1px solid #f1f5f9', flexShrink: 0 }}>
                         <button onClick={() => onChange([...options])}
                             style={{ fontSize: 11, color: '#2563eb', cursor: 'pointer', background: 'none', border: 'none', fontWeight: 600 }}>
-                            Select All
+                            All
                         </button>
+                        {search && filtered.length > 0 && (
+                            <button onClick={() => {
+                                const extra = filtered.filter(o => !selected.includes(o));
+                                if (extra.length > 0) onChange([...selected, ...extra]);
+                            }}
+                                style={{ fontSize: 11, color: '#0284c7', cursor: 'pointer', background: 'none', border: 'none', fontWeight: 600 }}>
+                                +Visible
+                            </button>
+                        )}
                         <button onClick={() => onChange([])}
                             style={{ fontSize: 11, color: '#ef4444', cursor: 'pointer', background: 'none', border: 'none', fontWeight: 600 }}>
                             Clear
                         </button>
                     </div>
-                    {options.map(opt => (
-                        <label key={opt} style={{
-                            display: 'flex', alignItems: 'center', gap: 8, padding: '5px 14px',
-                            cursor: 'pointer', fontSize: 12, color: '#334155',
-                            background: selected.includes(opt) ? '#f0f4ff' : 'transparent',
-                            transition: 'background 0.1s',
-                        }}
-                        onMouseEnter={e => { if (!selected.includes(opt)) (e.currentTarget as HTMLLabelElement).style.background = '#f8fafc'; }}
-                        onMouseLeave={e => { if (!selected.includes(opt)) (e.currentTarget as HTMLLabelElement).style.background = 'transparent'; }}
-                        >
-                            <input
-                                type="checkbox"
-                                checked={selected.includes(opt)}
-                                onChange={() => toggle(opt)}
-                                style={{ accentColor: '#6366f1' }}
-                            />
-                            <span style={{ fontWeight: selected.includes(opt) ? 600 : 400 }}>{opt}</span>
-                        </label>
-                    ))}
-                    {options.length === 0 && (
-                        <div style={{ padding: '12px 14px', color: '#94a3b8', fontSize: 12, fontStyle: 'italic' }}>No options</div>
-                    )}
+                    {/* Options list */}
+                    <div style={{ maxHeight: 220, overflowY: 'auto' }}>
+                        {filtered.map(opt => (
+                            <label key={opt} style={{
+                                display: 'flex', alignItems: 'center', gap: 8, padding: '5px 14px',
+                                cursor: 'pointer', fontSize: 12, color: '#334155',
+                                background: selected.includes(opt) ? '#f0f4ff' : 'transparent',
+                                transition: 'background 0.1s',
+                            }}
+                            onMouseEnter={e => { if (!selected.includes(opt)) (e.currentTarget as HTMLLabelElement).style.background = '#f8fafc'; }}
+                            onMouseLeave={e => { if (!selected.includes(opt)) (e.currentTarget as HTMLLabelElement).style.background = 'transparent'; }}
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={selected.includes(opt)}
+                                    onChange={() => toggle(opt)}
+                                    style={{ accentColor: '#6366f1' }}
+                                />
+                                <span style={{ fontWeight: selected.includes(opt) ? 600 : 400 }}>{opt}</span>
+                            </label>
+                        ))}
+                        {filtered.length === 0 && (
+                            <div style={{ padding: '12px 14px', color: '#94a3b8', fontSize: 12, fontStyle: 'italic' }}>
+                                {search ? `No results for "${search}"` : 'No options'}
+                            </div>
+                        )}
+                    </div>
                 </div>
             )}
         </div>
@@ -211,6 +254,49 @@ const MJEDashboard: React.FC = () => {
         const yearNums = selectedYears.map(Number);
         return allPeriods.filter(p => yearNums.includes(Math.floor(Number(p) / 100)));
     }, [filterOptions?.periods, filters.year]);
+
+    // ---------------------------------------------------------------
+    // Ledger Type → Ledger Name dependency
+    // Mirrors the GENERATED ALWAYS AS STORED column logic in PostgreSQL:
+    //   ATM Management Ledger | ATM Consol Hybrid | %-PL-% → Primary | %-SL-% → Secondary
+    // ---------------------------------------------------------------
+    const getLedgerType = (name: string): string => {
+        if (name === 'ATM Management Ledger') return 'ATM Management Ledger';
+        if (name === 'ATM Consol Hybrid') return 'ATM Consol Hybrid';
+        if (name.includes('-PL-')) return 'Primary Ledger';
+        if (name.includes('-SL-')) return 'Secondary Ledger';
+        return 'Unknown';
+    };
+
+    // When ledger type(s) change, auto-select all ledger names belonging to those types.
+    // Mirrors the period auto-fill behaviour driven by financial year selection.
+    const handleLedgerTypeChange = useCallback((types: string[]) => {
+        setFilters(prev => {
+            const next = { ...prev };
+            if (types.length > 0) {
+                (next as any).ledgerType = types;
+                const matching = (filterOptions?.ledgerNames ?? [])
+                    .filter(n => types.includes(getLedgerType(n)));
+                if (matching.length > 0) {
+                    (next as any).ledgerName = matching;
+                } else {
+                    delete (next as any).ledgerName;
+                }
+            } else {
+                delete (next as any).ledgerType;
+                delete (next as any).ledgerName;
+            }
+            return next;
+        });
+    }, [filterOptions?.ledgerNames]);
+
+    // Narrow the Ledger Name dropdown to only names belonging to the selected type(s).
+    const availableLedgerNames = useMemo(() => {
+        const allNames = filterOptions?.ledgerNames ?? [];
+        const selectedTypes = (filters.ledgerType as string[]) ?? [];
+        if (selectedTypes.length === 0) return allNames;
+        return allNames.filter(n => selectedTypes.includes(getLedgerType(n)));
+    }, [filterOptions?.ledgerNames, filters.ledgerType]);
 
     // Active filter badge count
     const activeFilterCount = Object.values(filters).filter(v =>
@@ -356,6 +442,30 @@ const MJEDashboard: React.FC = () => {
                         options={filterOptions?.hfmProducts ?? []}
                         selected={(filters.hfmProduct as string[]) ?? []}
                         onChange={v => updateArrayFilter('hfmProduct', v)}
+                    />
+
+                    {/* Multi-select: Ledger Type — auto-selects matching Ledger Names */}
+                    <MultiSelect
+                        label="Ledger Type"
+                        options={filterOptions?.ledgerTypes ?? []}
+                        selected={(filters.ledgerType as string[]) ?? []}
+                        onChange={handleLedgerTypeChange}
+                    />
+
+                    {/* Multi-select: Ledger Name — filtered by selected Ledger Type(s) */}
+                    <MultiSelect
+                        label="Ledger Name"
+                        options={availableLedgerNames}
+                        selected={(filters.ledgerName as string[]) ?? []}
+                        onChange={v => updateArrayFilter('ledgerName', v)}
+                    />
+
+                    {/* Multi-select: Department */}
+                    <MultiSelect
+                        label="Department"
+                        options={filterOptions?.departments ?? []}
+                        selected={(filters.department as string[]) ?? []}
+                        onChange={v => updateArrayFilter('department', v)}
                     />
 
                     {/* Clear filters */}

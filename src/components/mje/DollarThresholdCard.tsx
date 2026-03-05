@@ -1,10 +1,12 @@
 /**
  * Dollar Threshold × Region — grouped bar chart with updated buckets.
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchDollarThresholdByRegion, type MJEFilters, type DollarThresholdRow, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, PALETTE_VIVID } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props { filters: MJEFilters; granularity: Granularity; }
 
@@ -16,6 +18,7 @@ const BUCKET_ORDER = [
 const DollarThresholdCard: React.FC<Props> = ({ filters, granularity }) => {
     const [data, setData] = useState<DollarThresholdRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -48,9 +51,39 @@ const DollarThresholdCard: React.FC<Props> = ({ filters, granularity }) => {
         };
     }, [data]);
 
+    const handleExportCSV = () => {
+        exportToCSV(data, 'dollar_threshold_by_region', [
+            { key: 'region', header: 'Region' },
+            { key: 'dollar_bucket', header: 'Dollar Bucket' },
+            { key: 'entry_count', header: 'Entry Count' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'dollar_threshold_by_region', {
+                title: 'Dollar Threshold Buckets by Region',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     return (
-        <Section title="Dollar Threshold Buckets by Region" subtitle="Distribution of journal entry USD amounts across threshold tiers, broken down by region" full>
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 420 }} /> : <NoData />}
+        <Section
+            title="Dollar Threshold Buckets by Region"
+            subtitle="Distribution of journal entry USD amounts across threshold tiers, broken down by region"
+            full
+            headerRight={
+                <CardExportMenu
+                    onExportCSV={handleExportCSV}
+                    onExportPDF={handleExportPDF}
+                    disabled={loading || !data.length}
+                />
+            }
+        >
+            <div ref={chartRef}>
+                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 420 }} /> : <NoData />}
+            </div>
         </Section>
     );
 };

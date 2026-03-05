@@ -2,10 +2,12 @@
  * Department Breakdown — horizontal bar chart.
  * Supports switching between department hierarchy levels 3, 4, and 5.
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchDepartmentBreakdown, type MJEFilters, type DepartmentRow, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, PALETTE_GRADIENT, pillStyle, pillActive } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props { filters: MJEFilters; granularity: Granularity; }
 
@@ -20,7 +22,8 @@ const LEVEL_LABELS: Record<DeptLevel, string> = {
 const DepartmentCard: React.FC<Props> = ({ filters, granularity }) => {
     const [data, setData] = useState<DepartmentRow[]>([]);
     const [loading, setLoading] = useState(true);
-    const [deptLevel, setDeptLevel] = useState<DeptLevel>(5);
+    const [deptLevel, setDeptLevel] = useState<DeptLevel>(4);
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -60,8 +63,38 @@ const DepartmentCard: React.FC<Props> = ({ filters, granularity }) => {
         };
     }, [data]);
 
+    const handleExportCSV = () => {
+        exportToCSV(data, `department_breakdown_level${deptLevel}`, [
+            { key: 'department', header: 'Department' },
+            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'usd_volume', header: 'USD Volume' },
+            { key: 'unique_users', header: 'Unique Users' },
+            { key: 'unique_regions', header: 'Unique Regions' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, `department_breakdown_level${deptLevel}`, {
+                title: `Journal Entries by Department - ${LEVEL_LABELS[deptLevel]}`,
+                orientation: 'landscape',
+            });
+        }
+    };
+
     return (
-        <Section title="Journal Entries by Department" subtitle={`Department ${LEVEL_LABELS[deptLevel]} breakdown — top departments by distinct journal entry count`} full>
+        <Section 
+            title="Journal Entries by Department" 
+            subtitle={`Department ${LEVEL_LABELS[deptLevel]} breakdown — top departments by distinct journal entry count`} 
+            full
+            headerRight={
+                <CardExportMenu 
+                    onExportCSV={handleExportCSV} 
+                    onExportPDF={handleExportPDF}
+                    disabled={loading || !data.length}
+                />
+            }
+        >
             <div style={{ marginBottom: 10 }}>
                 {([3, 4, 5] as DeptLevel[]).map(lvl => (
                     <button key={lvl} onClick={() => setDeptLevel(lvl)} style={{ ...pillStyle, ...(deptLevel === lvl ? pillActive : {}) }}>
@@ -69,7 +102,9 @@ const DepartmentCard: React.FC<Props> = ({ filters, granularity }) => {
                     </button>
                 ))}
             </div>
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: Math.max(400, data.length * 25) }} /> : <NoData />}
+            <div ref={chartRef}>
+                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: Math.max(400, data.length * 25) }} /> : <NoData />}
+            </div>
         </Section>
     );
 };

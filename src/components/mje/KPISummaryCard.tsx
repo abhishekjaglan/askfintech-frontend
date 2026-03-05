@@ -2,9 +2,11 @@
  * KPI Summary Card — shows KPI tiles and period breakdown tags.
  * Self-contained: fetches its own data.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { fetchKPIs, type MJEFilters, type KPISummary, type PeriodKPI, type Granularity } from '../../services/mjeAnalyticsApi';
 import { KPICard, Spinner, fmtNum, fmtUSD } from './shared';
+// import CardExportMenu from './CardExportMenu';
+// import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props { filters: MJEFilters; granularity: Granularity; }
 
@@ -22,11 +24,51 @@ const KPISummaryCard: React.FC<Props> = ({ filters, granularity }) => {
         return () => { cancelled = true; };
     }, [filters, granularity]);
 
+    const kpiRef = useRef<HTMLDivElement>(null);
+
+    // const handleExportCSV = () => {
+    //     if (!data) return;
+    //     const summaryRow: Record<string, unknown> = {
+    //         period: 'SUMMARY',
+    //         entry_count: data.summary.total_entries,
+    //         usd_volume: data.summary.total_usd_volume,
+    //         unique_users: data.summary.unique_users,
+    //         unique_accounts: data.summary.unique_accounts,
+    //     };
+    //     exportToCSV(
+    //         [summaryRow, ...data.byPeriod] as any,
+    //         'kpi_summary',
+    //         [
+    //             { key: 'period', header: 'Period' },
+    //             { key: 'entry_count', header: 'Entry Count' },
+    //             { key: 'usd_volume', header: 'USD Volume' },
+    //             { key: 'unique_users', header: 'Unique Users' },
+    //             { key: 'unique_accounts', header: 'Unique Accounts' },
+    //         ],
+    //     );
+    // };
+
+    // const handleExportPDF = async () => {
+    //     if (kpiRef.current) {
+    //         await exportToPDF(kpiRef.current, 'kpi_summary', {
+    //             title: 'KPI Summary',
+    //             orientation: 'landscape',
+    //         });
+    //     }
+    // };
+
     if (loading) return <Spinner />;
     if (!data) return null;
 
     return (
-        <>
+        <div ref={kpiRef} style={{ position: 'relative' }}>
+            {/* <div style={{ position: 'absolute', top: 0, right: 0, zIndex: 1 }}>
+                <CardExportMenu
+                    onExportCSV={handleExportCSV}
+                    onExportPDF={handleExportPDF}
+                    disabled={!data}
+                />
+            </div> */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
                 <KPICard label="Total Journal Entries" value={fmtNum(data.summary.total_entries)} accent="#6366f1" />
                 <KPICard label="USD Volume" value={fmtUSD(Number(data.summary.total_usd_volume))}
@@ -56,7 +98,7 @@ const KPISummaryCard: React.FC<Props> = ({ filters, granularity }) => {
                     ))}
                 </div>
             )}
-        </>
+        </div>
     );
 };
 
