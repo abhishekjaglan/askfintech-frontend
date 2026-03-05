@@ -90,6 +90,11 @@ export interface UserActivityRow {
     unique_regions: number;
     unique_entry_types: number;
     active_periods: number;
+    // Employee hierarchy fields (from employee_hierarchy lookup)
+    employee_name?: string;
+    employee_type?: string;
+    hr_department?: string;
+    manager_level_03?: string;
 }
 
 export interface UserTrendRow {
@@ -97,6 +102,11 @@ export interface UserTrendRow {
     user_id: string;
     entry_count: number;
     usd_volume: number;
+    // Employee hierarchy fields (from employee_hierarchy lookup)
+    employee_name?: string;
+    employee_type?: string;
+    hr_department?: string;
+    manager_level_03?: string;
 }
 
 export interface EntryTypeTrendRow {
@@ -153,6 +163,11 @@ export interface UserCompanyTrendRow {
     user_id: string;
     company_name: string;
     entry_count: number;
+    // Employee hierarchy fields (from employee_hierarchy lookup)
+    employee_name?: string;
+    employee_type?: string;
+    hr_department?: string;
+    manager_level_03?: string;
 }
 
 export interface DollarThresholdRow {
