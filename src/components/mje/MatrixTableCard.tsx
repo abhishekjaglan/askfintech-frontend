@@ -1,7 +1,7 @@
 /**
  * Cross-Attribute Matrix — sortable, filterable, paginated data table.
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
     useReactTable, getCoreRowModel, getSortedRowModel,
     getFilteredRowModel, getPaginationRowModel,
@@ -11,6 +11,8 @@ import {
 } from '@tanstack/react-table';
 import { fetchMatrix, type MJEFilters, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, fmtUSD, fmtNum, pageBtnStyle } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToPDF } from '../../utils/exportUtils';
 
 /** Convert array of objects to CSV and trigger browser download */
 function exportToCSV(rows: Record<string, any>[], filename: string) {
@@ -47,6 +49,7 @@ const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
     const [loading, setLoading] = useState(true);
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const tableRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -92,27 +95,29 @@ const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
         initialState: { pagination: { pageSize: 15 } },
     });
 
+    const handleExportPDF = async () => {
+        if (tableRef.current) {
+            await exportToPDF(tableRef.current, `mje-matrix-${new Date().toISOString().slice(0, 10)}`, {
+                title: 'Cross-Attribute Matrix',
+                orientation: 'landscape',
+                format: 'a3',
+            });
+        }
+    };
+
     return (
-        <Section title="Cross-Attribute Matrix (Region × Entry Type × Account × Period)" full>
+        <Section
+            title="Cross-Attribute Matrix (Region × Entry Type × Account × Period)"
+            full
+            headerRight={data.length > 0 ? (
+                <CardExportMenu
+                    onExportCSV={() => exportToCSV(data, `mje-matrix-${new Date().toISOString().slice(0, 10)}.csv`)}
+                    onExportPDF={handleExportPDF}
+                />
+            ) : undefined}
+        >
             {loading ? <Spinner /> : data.length > 0 ? (
-                <>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-                        <button
-                            onClick={() => exportToCSV(data, `mje-matrix-${new Date().toISOString().slice(0, 10)}.csv`)}
-                            style={{
-                                padding: '7px 18px', borderRadius: 8,
-                                border: '1px solid #6366f1', background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
-                                color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                                display: 'flex', alignItems: 'center', gap: 6,
-                                boxShadow: '0 2px 6px rgba(99,102,241,0.3)',
-                                transition: 'all 0.15s',
-                            }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 12px rgba(99,102,241,0.45)'; (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-1px)'; }}
-                            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 2px 6px rgba(99,102,241,0.3)'; (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)'; }}
-                        >
-                            ⬇️ Export CSV
-                        </button>
-                    </div>
+                <div ref={tableRef}>
                     <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                             <thead>
@@ -162,7 +167,7 @@ const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
                             <button onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} style={pageBtnStyle}>Next →</button>
                         </div>
                     </div>
-                </>
+                </div>
             ) : <NoData />}
         </Section>
     );

@@ -2,16 +2,19 @@
  * User × Company Trend — multi-series line chart.
  * X-axis shows date only (no time).
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchUserCompanyTrend, type MJEFilters, type UserCompanyTrendRow, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, PALETTE_VIVID, fmtDate } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props { filters: MJEFilters; groupBy: 'day' | 'week' | 'month'; granularity: Granularity; }
 
 const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity }) => {
     const [data, setData] = useState<UserCompanyTrendRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -76,9 +79,40 @@ const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity }
         };
     }, [data]);
 
+    const handleExportCSV = () => {
+        exportToCSV(data, 'user_company_trend', [
+            { key: 'period', header: 'Period' },
+            { key: 'user_id', header: 'User ID' },
+            { key: 'company_name', header: 'Company Name' },
+            { key: 'entry_count', header: 'Entry Count' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'user_company_trend', {
+                title: 'Top User × Company Combinations Over Time',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     return (
-        <Section title="Top User × Company Combinations Over Time" subtitle="Trend analysis of the most active user-company pairs — useful for detecting concentration risk" full>
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 400 }} /> : <NoData />}
+        <Section
+            title="Top User × Company Combinations Over Time"
+            subtitle="Trend analysis of the most active user-company pairs — useful for detecting concentration risk"
+            full
+            headerRight={
+                <CardExportMenu
+                    onExportCSV={handleExportCSV}
+                    onExportPDF={handleExportPDF}
+                    disabled={loading || !data.length}
+                />
+            }
+        >
+            <div ref={chartRef}>
+                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 400 }} /> : <NoData />}
+            </div>
         </Section>
     );
 };

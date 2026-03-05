@@ -2,16 +2,19 @@
  * Entry Type Trends — multi-series line chart.
  * X-axis shows date only (no time).
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchEntryTypeTrends, type MJEFilters, type EntryTypeTrendRow, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, PALETTE_VIVID, fmtDate } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props { filters: MJEFilters; groupBy: 'day' | 'week' | 'month'; granularity: Granularity; }
 
 const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity }) => {
     const [data, setData] = useState<EntryTypeTrendRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -48,9 +51,39 @@ const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity })
         };
     }, [data]);
 
+    const handleExportCSV = () => {
+        exportToCSV(data, 'entry_type_trends', [
+            { key: 'period', header: 'Period' },
+            { key: 'entry_type', header: 'Entry Type' },
+            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'usd_volume', header: 'USD Volume' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'entry_type_trends', {
+                title: 'Entry Type Trends Over Time',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     return (
-        <Section title="Entry Type Trends Over Time" full>
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
+        <Section
+            title="Entry Type Trends Over Time"
+            full
+            headerRight={
+                <CardExportMenu
+                    onExportCSV={handleExportCSV}
+                    onExportPDF={handleExportPDF}
+                    disabled={loading || !data.length}
+                />
+            }
+        >
+            <div ref={chartRef}>
+                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
+            </div>
         </Section>
     );
 };

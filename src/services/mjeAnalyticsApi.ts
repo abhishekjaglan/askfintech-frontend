@@ -24,6 +24,9 @@ export interface MJEFilters {
     hfmProduct?: string[];
     period?: string[];
     year?: string[];
+    ledgerName?: string[];
+    ledgerType?: string[];
+    department?: string[];
 }
 
 export interface KPISummary {
@@ -133,6 +136,8 @@ export interface FilterOptions {
     years: number[];
     dateRange: { min_date: string | null; max_date: string | null };
     departments: string[];
+    ledgerNames: string[];
+    ledgerTypes: string[];
 }
 
 export interface DepartmentRow {
@@ -181,6 +186,9 @@ function buildParams(
     if (filters.hfmProduct?.length) params.hfmProduct = filters.hfmProduct.join(',');
     if (filters.period?.length) params.period = filters.period.join(',');
     if (filters.year?.length) params.year = filters.year.join(',');
+    if (filters.ledgerName?.length) params.ledgerName = filters.ledgerName.join(',');
+    if (filters.ledgerType?.length) params.ledgerType = filters.ledgerType.join(',');
+    if (filters.department?.length) params.department = filters.department.join(',');
 
     if (granularity) params.granularity = granularity;
 

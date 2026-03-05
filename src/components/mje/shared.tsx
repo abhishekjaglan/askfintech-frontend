@@ -86,22 +86,26 @@ export const KPICard: React.FC<{
 export const Section: React.FC<{
     title: string; subtitle?: string; children: React.ReactNode;
     style?: React.CSSProperties; full?: boolean;
-}> = ({ title, subtitle, children, style, full }) => (
+    headerRight?: React.ReactNode;
+}> = ({ title, subtitle, children, style, full, headerRight }) => (
     <div style={{
         background: '#ffffff', borderRadius: 16, padding: '24px 28px',
         boxShadow: '0 1px 4px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03)',
         border: '1px solid #e8eaed', gridColumn: full ? '1 / -1' : undefined,
         transition: 'box-shadow 0.2s', ...style,
     }}>
-        <div style={{ marginBottom: 18 }}>
-            <h3 style={{
-                margin: 0, fontSize: 15, fontWeight: 700, color: '#1e293b',
-                display: 'flex', alignItems: 'center', gap: 8,
-            }}>
-                <span style={{ width: 4, height: 20, borderRadius: 3, background: 'linear-gradient(180deg, #1e3a5f, #0d9488)', display: 'inline-block' }} />
-                {title}
-            </h3>
-            {subtitle && <p style={{ margin: '4px 0 0 12px', fontSize: 12, color: '#94a3b8', fontWeight: 400 }}>{subtitle}</p>}
+        <div style={{ marginBottom: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+                <h3 style={{
+                    margin: 0, fontSize: 15, fontWeight: 700, color: '#1e293b',
+                    display: 'flex', alignItems: 'center', gap: 8,
+                }}>
+                    <span style={{ width: 4, height: 20, borderRadius: 3, background: 'linear-gradient(180deg, #1e3a5f, #0d9488)', display: 'inline-block' }} />
+                    {title}
+                </h3>
+                {subtitle && <p style={{ margin: '4px 0 0 12px', fontSize: 12, color: '#94a3b8', fontWeight: 400 }}>{subtitle}</p>}
+            </div>
+            {headerRight && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{headerRight}</div>}
         </div>
         {children}
     </div>
