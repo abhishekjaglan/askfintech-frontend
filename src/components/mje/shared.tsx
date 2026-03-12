@@ -145,3 +145,49 @@ export const pageBtnStyle: React.CSSProperties = {
     padding: '5px 14px', borderRadius: 8, border: '1px solid #d1d5db', background: '#ffffff',
     fontSize: 12, cursor: 'pointer', color: '#374151', fontWeight: 500, transition: 'all 0.15s',
 };
+
+/**
+ * Header/Line Granularity toggle for individual cards.
+ * A compact pill-style toggle that matches the dashboard design.
+ */
+export const GranularityToggle: React.FC<{
+    value: 'header' | 'line';
+    onChange: (v: 'header' | 'line') => void;
+}> = ({ value, onChange }) => (
+    <div style={{
+        display: 'inline-flex',
+        borderRadius: 8,
+        overflow: 'hidden',
+        border: '1px solid #e2e8f0',
+        fontSize: 11,
+        fontWeight: 600,
+    }}>
+        <button
+            onClick={() => onChange('header')}
+            style={{
+                padding: '4px 10px',
+                border: 'none',
+                cursor: 'pointer',
+                background: value === 'header' ? '#1e3a5f' : '#f8fafc',
+                color: value === 'header' ? '#fff' : '#64748b',
+                transition: 'all 0.15s',
+            }}
+        >
+            Header
+        </button>
+        <button
+            onClick={() => onChange('line')}
+            style={{
+                padding: '4px 10px',
+                border: 'none',
+                borderLeft: '1px solid #e2e8f0',
+                cursor: 'pointer',
+                background: value === 'line' ? '#1e3a5f' : '#f8fafc',
+                color: value === 'line' ? '#fff' : '#64748b',
+                transition: 'all 0.15s',
+            }}
+        >
+            Line
+        </button>
+    </div>
+);

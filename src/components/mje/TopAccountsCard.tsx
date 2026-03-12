@@ -3,14 +3,18 @@
  * and account hierarchy level selector (3, 4, 5).
  * "By Volume" button renamed to "Dollar Value".
  */
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchTopAccounts, type MJEFilters, type TopAccountRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_GRADIENT, fmtUSD, fmtNum, pillStyle, pillActive } from './shared';
+import { Section, Spinner, NoData, PALETTE_GRADIENT, fmtUSD, fmtNum, pillStyle, pillActive, GranularityToggle } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
-interface Props { filters: MJEFilters; granularity: Granularity; }
+interface Props {
+    filters: MJEFilters;
+    granularity: Granularity;
+    onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
+}
 
 type AcctLevel = 3 | 4 | 5;
 
@@ -20,22 +24,26 @@ const LEVEL_LABELS: Record<AcctLevel, string> = {
     5: 'Level 5',
 };
 
-const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
+const TopAccountsCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<TopAccountRow[]>([]);
     const [metric, setMetric] = useState<'count' | 'volume'>('count');
     const [acctLevel, setAcctLevel] = useState<AcctLevel>(4);
     const [loading, setLoading] = useState(true);
+    const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
     const chartRef = useRef<HTMLDivElement>(null);
+
+    // Sync with parent granularity when it changes
+    useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchTopAccounts(filters, 20, metric, granularity, acctLevel)
+        fetchTopAccounts(filters, 20, metric, localGranularity, acctLevel)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, metric, granularity, acctLevel]);
+    }, [filters, metric, localGranularity, acctLevel]);
 
     const option = useMemo(() => {
         if (!data.length) return null;
@@ -73,16 +81,30 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
                 type: 'bar' as const,
                 data: sorted.map((r, i) => ({
                     value: Number(r[valKey]),
+                    name: r.account, // Store full account name for click handler
                     itemStyle: {
                         color: { type: 'linear' as const, x: 0, y: 0, x2: 1, y2: 0, colorStops: [{ offset: 0, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][0] }, { offset: 1, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][1] }] },
                         borderRadius: [0, 4, 4, 0],
                     },
+                    cursor: onDrilldown ? 'pointer' : 'default',
                 })),
                 barMaxWidth: 22,
                 label: { show: true, position: 'right' as const, formatter: (p: any) => metric === 'volume' ? fmtUSD(p.value) : fmtNum(p.value), fontSize: 11, color: '#475569' },
             }],
         };
-    }, [data, metric]);
+    }, [data, metric, onDrilldown]);
+
+    // Chart click handler for drill-down
+    const handleChartClick = useCallback((params: any) => {
+        if (onDrilldown && params.data?.name) {
+            onDrilldown('account', params.data.name);
+        }
+    }, [onDrilldown]);
+
+    const chartEvents = useMemo(() => 
+        onDrilldown ? { click: handleChartClick } : undefined, 
+        [onDrilldown, handleChartClick]
+    );
 
     const handleExportCSV = () => {
         exportToCSV(data, `top_accounts_level${acctLevel}_by_${metric}`, [
@@ -108,14 +130,17 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
     return (
         <Section 
             title={`Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'}`} 
-            subtitle={`Account ${LEVEL_LABELS[acctLevel]} hierarchy`} 
+            subtitle={`Account ${LEVEL_LABELS[acctLevel]} hierarchy. Click a bar to drill down.`} 
             full
             headerRight={
-                <CardExportMenu 
-                    onExportCSV={handleExportCSV} 
-                    onExportPDF={handleExportPDF}
-                    disabled={loading || !data.length}
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu 
+                        onExportCSV={handleExportCSV} 
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
+                </div>
             }
         >
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 10, flexWrap: 'wrap' }}>
@@ -133,7 +158,9 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity }) => {
                 </div>
             </div>
             <div ref={chartRef}>
-                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 400 }} /> : <NoData />}
+                {loading ? <Spinner /> : option ? (
+                    <ReactECharts option={option} style={{ height: 400 }} onEvents={chartEvents} />
+                ) : <NoData />}
             </div>
         </Section>
     );

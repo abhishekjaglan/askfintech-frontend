@@ -1,7 +1,7 @@
 /**
  * Cross-Attribute Matrix — sortable, filterable, paginated data table.
  */
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import {
     useReactTable, getCoreRowModel, getSortedRowModel,
     getFilteredRowModel, getPaginationRowModel,
@@ -10,7 +10,7 @@ import {
     type HeaderGroup, type Header, type Row, type Cell,
 } from '@tanstack/react-table';
 import { fetchMatrix, type MJEFilters, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, fmtUSD, fmtNum, pageBtnStyle } from './shared';
+import { Section, Spinner, NoData, fmtUSD, fmtNum, pageBtnStyle, GranularityToggle } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToPDF } from '../../utils/exportUtils';
 
@@ -42,24 +42,55 @@ function exportToCSV(rows: Record<string, any>[], filename: string) {
     URL.revokeObjectURL(url);
 }
 
-interface Props { filters: MJEFilters; granularity: Granularity; }
+interface Props {
+    filters: MJEFilters;
+    granularity: Granularity;
+    onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
+}
 
-const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
+const MatrixTableCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<Record<string, any>[]>([]);
     const [loading, setLoading] = useState(true);
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const tableRef = useRef<HTMLDivElement>(null);
+    const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
+
+    // Sync with parent granularity
+    useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchMatrix(filters, ['region', 'entryType', 'account', 'period'], 200, granularity)
+        fetchMatrix(filters, ['region', 'entryType', 'account', 'period'], 200, localGranularity)
             .then(d => { if (!cancelled) setData(d.data); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, granularity]);
+    }, [filters, localGranularity]);
+
+    const handleRowClick = useCallback((row: Record<string, any>) => {
+        if (!onDrilldown) return;
+        // Build filters from the row data
+        const filters: Record<string, string> = {};
+        if (row.region) filters.region = row.region;
+        if (row.entry_type) filters.entryType = row.entry_type;
+        if (row.account) filters.account = row.account;
+        // Drill down on the primary field (region)
+        if (row.region) {
+            onDrilldown('region', row.region, filters);
+        }
+    }, [onDrilldown]);
+
+    useEffect(() => {
+        let cancelled = false;
+        setLoading(true);
+        fetchMatrix(filters, ['region', 'entryType', 'account', 'period'], 200, localGranularity)
+            .then(d => { if (!cancelled) setData(d.data); })
+            .catch(console.warn)
+            .finally(() => { if (!cancelled) setLoading(false); });
+        return () => { cancelled = true; };
+    }, [filters, localGranularity]);
 
     const columnHelper = createColumnHelper<Record<string, any>>();
 
@@ -110,10 +141,13 @@ const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
             title="Cross-Attribute Matrix (Region × Entry Type × Account × Period)"
             full
             headerRight={data.length > 0 ? (
-                <CardExportMenu
-                    onExportCSV={() => exportToCSV(data, `mje-matrix-${new Date().toISOString().slice(0, 10)}.csv`)}
-                    onExportPDF={handleExportPDF}
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={() => exportToCSV(data, `mje-matrix-${new Date().toISOString().slice(0, 10)}.csv`)}
+                        onExportPDF={handleExportPDF}
+                    />
+                </div>
             ) : undefined}
         >
             {loading ? <Spinner /> : data.length > 0 ? (
@@ -140,13 +174,16 @@ const MatrixTableCard: React.FC<Props> = ({ filters, granularity }) => {
                             </thead>
                             <tbody>
                                 {table.getRowModel().rows.map((row: Row<Record<string, any>>, idx: number) => (
-                                    <tr key={row.id} style={{
+                                    <tr key={row.id}
+                                    onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#f0f4ff'; }}
+                                    onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = idx % 2 === 0 ? '#ffffff' : '#fafbfc'; }}
+                                    onClick={() => handleRowClick(row.original)}
+                                    style={{
                                         borderBottom: '1px solid #f1f5f9',
                                         background: idx % 2 === 0 ? '#ffffff' : '#fafbfc',
                                         transition: 'background 0.1s',
+                                        cursor: onDrilldown ? 'pointer' : 'default',
                                     }}
-                                    onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#f0f4ff'; }}
-                                    onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = idx % 2 === 0 ? '#ffffff' : '#fafbfc'; }}
                                     >
                                         {row.getVisibleCells().map((cell: Cell<Record<string, any>, unknown>) => (
                                             <td key={cell.id} style={{ padding: '9px 14px', whiteSpace: 'nowrap', color: '#475569', fontSize: 12 }}>

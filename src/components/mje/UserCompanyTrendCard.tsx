@@ -2,29 +2,39 @@
  * User × Company Trend — multi-series line chart.
  * X-axis shows date only (no time).
  */
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchUserCompanyTrend, type MJEFilters, type UserCompanyTrendRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_VIVID, fmtDate } from './shared';
+import { Section, Spinner, NoData, PALETTE_VIVID, fmtDate, GranularityToggle } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
-interface Props { filters: MJEFilters; groupBy: 'day' | 'week' | 'month'; granularity: Granularity; }
+interface Props {
+    filters: MJEFilters;
+    groupBy: 'day' | 'week' | 'month';
+    granularity: Granularity;
+    onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
+}
 
-const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity }) => {
+const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<UserCompanyTrendRow[]>([]);
     const [loading, setLoading] = useState(true);
     const chartRef = useRef<HTMLDivElement>(null);
+    const rankedCombosRef = useRef<string[]>([]);
+    const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
+
+    // Sync with parent granularity
+    useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchUserCompanyTrend(filters, groupBy, 10, granularity)
+        fetchUserCompanyTrend(filters, groupBy, 10, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, groupBy, granularity]);
+    }, [filters, groupBy, localGranularity]);
 
     const option = useMemo(() => {
         if (!data.length) return null;
@@ -62,6 +72,7 @@ const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity }
         const rankedCombos = [...combos]
             .sort((a, b) => comboTotals[b] - comboTotals[a])
             .slice(0, 10);
+        rankedCombosRef.current = rankedCombos;
         
         // Create display names for legend and series
         const getComboDisplay = (combo: string) => {
@@ -148,6 +159,16 @@ const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity }
         ]);
     };
 
+    const handleChartClick = useCallback((params: any) => {
+        if (onDrilldown && params.seriesIndex !== undefined) {
+            const combo = rankedCombosRef.current[params.seriesIndex];
+            if (combo) {
+                const [uid, company] = combo.split('|||');
+                onDrilldown('posterId', uid, { company });
+            }
+        }
+    }, [onDrilldown]);
+
     const handleExportPDF = async () => {
         if (chartRef.current) {
             await exportToPDF(chartRef.current, 'user_company_trend', {
@@ -163,15 +184,24 @@ const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity }
             subtitle="Trend analysis of the most active user-company pairs — useful for detecting concentration risk"
             full
             headerRight={
-                <CardExportMenu
-                    onExportCSV={handleExportCSV}
-                    onExportPDF={handleExportPDF}
-                    disabled={loading || !data.length}
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
+                </div>
             }
         >
             <div ref={chartRef}>
-                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 400 }} /> : <NoData />}
+                {loading ? <Spinner /> : option ? (
+                    <ReactECharts
+                        option={option}
+                        style={{ height: 400, cursor: onDrilldown ? 'pointer' : 'default' }}
+                        onEvents={{ click: handleChartClick }}
+                    />
+                ) : <NoData />}
             </div>
         </Section>
     );
