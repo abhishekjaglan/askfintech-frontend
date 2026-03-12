@@ -1,29 +1,46 @@
 /**
  * User Activity — bar chart (Top 20 users).
  */
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchUserActivity, type MJEFilters, type UserActivityRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_GRADIENT } from './shared';
+import { Section, Spinner, NoData, PALETTE_GRADIENT, GranularityToggle } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
-interface Props { filters: MJEFilters; granularity: Granularity; }
+interface Props {
+    filters: MJEFilters;
+    granularity: Granularity;
+    onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
+}
 
-const UserActivityCard: React.FC<Props> = ({ filters, granularity }) => {
+const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<UserActivityRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
     const chartRef = useRef<HTMLDivElement>(null);
+
+    // Sync with parent granularity
+    useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchUserActivity(filters, 20, granularity)
+        fetchUserActivity(filters, 10, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, granularity]);
+    }, [filters, localGranularity]);
+
+    const handleChartClick = useCallback((params: any) => {
+        if (onDrilldown && params.dataIndex !== undefined) {
+            const row = data[params.dataIndex];
+            if (row) {
+                onDrilldown('userId', row.user_id);
+            }
+        }
+    }, [onDrilldown, data]);
 
     const option = useMemo(() => {
         if (!data.length) return null;
@@ -76,7 +93,7 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity }) => {
     }, [data]);
 
     const handleExportCSV = () => {
-        exportToCSV(data, 'user_activity_top20', [
+        exportToCSV(data, 'user_activity_top10', [
             { key: 'user_id', header: 'User ID' },
             { key: 'employee_name', header: 'Employee Name' },
             { key: 'employee_type', header: 'Employee Type' },
@@ -93,8 +110,8 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity }) => {
 
     const handleExportPDF = async () => {
         if (chartRef.current) {
-            await exportToPDF(chartRef.current, 'user_activity_top20', {
-                title: 'User Activity — Top 20',
+            await exportToPDF(chartRef.current, 'user_activity_top10', {
+                title: 'User Activity — Top 10',
                 orientation: 'landscape',
             });
         }
@@ -102,18 +119,26 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity }) => {
 
     return (
         <Section
-            title="User Activity — Top 20"
-            full
+            title="User Activity — Top 10"
             headerRight={
-                <CardExportMenu
-                    onExportCSV={handleExportCSV}
-                    onExportPDF={handleExportPDF}
-                    disabled={loading || !data.length}
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
+                </div>
             }
         >
             <div ref={chartRef}>
-                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
+                {loading ? <Spinner /> : option ? (
+                    <ReactECharts
+                        option={option}
+                        style={{ height: 380, cursor: onDrilldown ? 'pointer' : 'default' }}
+                        onEvents={{ click: handleChartClick }}
+                    />
+                ) : <NoData />}
             </div>
         </Section>
     );

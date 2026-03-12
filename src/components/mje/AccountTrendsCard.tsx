@@ -2,32 +2,56 @@
  * Account Trends — stacked area chart (top 5 accounts by USD volume).
  * X-axis shows date only (no time).
  */
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchAccountTrends, type MJEFilters, type AccountTrendRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_VIVID, fmtUSD, fmtDate } from './shared';
+import { Section, Spinner, NoData, PALETTE_VIVID, fmtUSD, fmtDate, GranularityToggle } from './shared';
+import CardExportMenu from './CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
-interface Props { filters: MJEFilters; groupBy: 'day' | 'week' | 'month'; granularity: Granularity; }
+interface Props {
+    filters: MJEFilters;
+    groupBy: 'day' | 'week' | 'month';
+    granularity: Granularity;
+    onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
+}
 
-const AccountTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity }) => {
+const AccountTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<AccountTrendRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const top5Ref = useRef<string[]>([]);
+    const chartRef = useRef<HTMLDivElement>(null);
+    const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
+
+    // Sync with parent granularity
+    useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchAccountTrends(filters, groupBy, granularity)
+        fetchAccountTrends(filters, groupBy, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, groupBy, granularity]);
+    }, [filters, groupBy, localGranularity]);
+
+    const handleChartClick = useCallback((params: any) => {
+        if (onDrilldown && params.seriesName) {
+            // seriesName might be truncated, find full account name
+            const fullAccount = top5Ref.current.find(a => 
+                a === params.seriesName || a.startsWith(params.seriesName.replace('…', ''))
+            );
+            onDrilldown('account', fullAccount || params.seriesName);
+        }
+    }, [onDrilldown]);
 
     const option = useMemo(() => {
         if (!data.length) return null;
         const accountTotals: Record<string, number> = {};
         data.forEach(r => { accountTotals[r.account] = (accountTotals[r.account] || 0) + Number(r.usd_volume); });
         const top5 = Object.entries(accountTotals).sort((a, b) => b[1] - a[1]).slice(0, 5).map(e => e[0]);
+        top5Ref.current = top5;
         const periods = [...new Set(data.map(r => fmtDate(r.period)))].sort();
         return {
             tooltip: { trigger: 'axis' as const, backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
@@ -50,9 +74,48 @@ const AccountTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity }) =
         };
     }, [data]);
 
+    const handleExportCSV = useCallback(() => {
+        if (!data.length) return;
+        exportToCSV(data, 'account_trends', [
+            { key: 'account', header: 'Account' },
+            { key: 'period', header: 'Period' },
+            { key: 'usd_volume', header: 'USD Volume' },
+        ]);
+    }, [data]);
+
+    const handleExportPDF = useCallback(async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'account_trends', {
+                title: 'Account Trends — Top 5 by USD Volume',
+                orientation: 'landscape',
+            });
+        }
+    }, []);
+
     return (
-        <Section title="Account Trends — Top 5 by USD Volume" full>
-            {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
+        <Section
+            title="Account Trends — Top 5 by USD Volume"
+            full
+            headerRight={
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
+                </div>
+            }
+        >
+            <div ref={chartRef}>
+                {loading ? <Spinner /> : option ? (
+                    <ReactECharts
+                        option={option}
+                        style={{ height: 380, cursor: onDrilldown ? 'pointer' : 'default' }}
+                        onEvents={{ click: handleChartClick }}
+                    />
+                ) : <NoData />}
+            </div>
         </Section>
     );
 };

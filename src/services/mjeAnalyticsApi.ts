@@ -27,6 +27,7 @@ export interface MJEFilters {
     ledgerName?: string[];
     ledgerType?: string[];
     department?: string[];
+    dollarBucket?: string;
 }
 
 export interface KPISummary {
@@ -176,6 +177,16 @@ export interface DollarThresholdRow {
     entry_count: number;
 }
 
+export interface ManagerBreakdownRow {
+    manager: string;
+    user_count: number;
+    total_entries: number;
+    total_usd_volume: number;
+    unique_accounts: number;
+    unique_regions: number;
+    active_periods: number;
+}
+
 // -------------------------------------------------------------------
 // Helpers
 // -------------------------------------------------------------------
@@ -204,6 +215,7 @@ function buildParams(
     if (filters.ledgerName?.length) params.ledgerName = filters.ledgerName.join(',');
     if (filters.ledgerType?.length) params.ledgerType = filters.ledgerType.join(',');
     if (filters.department?.length) params.department = filters.department.join(',');
+    if (filters.dollarBucket) params.dollarBucket = filters.dollarBucket;
 
     if (granularity) params.granularity = granularity;
 
@@ -358,4 +370,74 @@ export async function fetchDollarThresholdByRegion(
         params: buildParams(filters, {}, granularity),
     });
     return res.data.data;
+}
+
+export async function fetchManagerBreakdown(
+    filters: MJEFilters,
+    limit = 30,
+    granularity: Granularity = 'header'
+): Promise<ManagerBreakdownRow[]> {
+    const res = await apiClient.get('/mje/manager-breakdown', {
+        params: buildParams(filters, { limit }, granularity),
+    });
+    return res.data.data;
+}
+
+// -------------------------------------------------------------------
+// Drilldown Data Types & API
+// -------------------------------------------------------------------
+
+export interface DrilldownRow {
+    id: number;
+    journal_entry_header_identifier: string;
+    journal_entry_batch_name: string;
+    poster_id: string;
+    gl_posted_date_utc: string;
+    accounting_period_year_month: number;
+    region: string;
+    entry_type: string;
+    account: string;
+    ledger_name: string;
+    company: string;
+    currency: string;
+    debit_usd: number;
+    credit_usd: number;
+    net_usd: number;
+    description: string;
+}
+
+export interface DrilldownResult {
+    rows: DrilldownRow[];
+    hasMore: boolean;
+    nextCursor: number | null;
+}
+
+/**
+ * Fetch drilldown raw data with keyset pagination.
+ * @param filters - Standard MJE filters
+ * @param drilldownField - Dimension being drilled (e.g., 'region', 'account')
+ * @param drilldownValue - Value clicked (e.g., 'AMERICAS')
+ * @param cursor - Last ID seen for pagination (null for first page)
+ * @param limit - Number of rows to fetch (default 1000)
+ */
+export async function fetchDrilldownData(
+    filters: MJEFilters,
+    drilldownField?: string,
+    drilldownValue?: string,
+    cursor?: number | null,
+    limit = 1000
+): Promise<DrilldownResult> {
+    const extraParams: Record<string, any> = { limit };
+    if (drilldownField) extraParams.drilldownField = drilldownField;
+    if (drilldownValue) extraParams.drilldownValue = drilldownValue;
+    if (cursor != null) extraParams.cursor = cursor;
+
+    const res = await apiClient.get('/mje/drilldown', {
+        params: buildParams(filters, extraParams),
+    });
+    return {
+        rows: res.data.rows,
+        hasMore: res.data.hasMore,
+        nextCursor: res.data.nextCursor,
+    };
 }

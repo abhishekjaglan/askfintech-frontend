@@ -22,6 +22,7 @@ import {
     type FilterOptions,
     type Granularity,
 } from '../services/mjeAnalyticsApi';
+import { exportDashboardToPDF } from '../utils/exportUtils';
 
 import {
     KPISummaryCard,
@@ -37,6 +38,7 @@ import {
     UserCompanyTrendCard,
     MatrixTableCard,
     TopUsersTableCard,
+    ManagerBreakdownCard,
 } from '../components/mje';
 import MJEChatPanel from '../components/mje/MJEChatPanel';
 
@@ -194,6 +196,121 @@ const MJEDashboard: React.FC = () => {
     const [filters, setFilters] = useState<MJEFilters>({});
     const [groupBy] = useState<'day' | 'week' | 'month'>('week');
     const [granularity, setGranularity] = useState<Granularity>('header');
+    const [dataRange, setDataRange] = useState<'6m' | 'all'>('6m');
+
+    // Compute the last 6 accounting periods from available periods
+    const last6Periods = useMemo(() => {
+        const periods = filterOptions?.periods ?? [];
+        if (periods.length === 0) return [];
+        // periods are integers like 202601, 202602 — sort descending and take last 6
+        const sorted = [...periods].sort((a, b) => b - a);
+        return sorted.slice(0, 6).map(String);
+    }, [filterOptions?.periods]);
+
+    // Effective filters: apply 6-month restriction if toggle is on and user hasn't manually selected periods
+    const effectiveFilters = useMemo(() => {
+        // If user manually selected periods, use those regardless of toggle
+        if ((filters.period as string[])?.length > 0) {
+            return filters;
+        }
+        // If toggle is 'all', no period restriction
+        if (dataRange === 'all') {
+            return filters;
+        }
+        // Otherwise (toggle is '6m'), inject last 6 periods
+        if (last6Periods.length > 0) {
+            return { ...filters, period: last6Periods };
+        }
+        return filters;
+    }, [filters, dataRange, last6Periods]);
+
+    // Dashboard content ref for PDF export
+    const dashboardContentRef = useRef<HTMLDivElement>(null);
+    const [exporting, setExporting] = useState(false);
+
+    // Build filter summary for PDF export
+    const filterSummary = useMemo(() => {
+        const parts: string[] = [];
+        if (dataRange === '6m') parts.push('Last 6 months');
+        if ((filters.region as string[])?.length) parts.push(`Region: ${(filters.region as string[]).join(', ')}`);
+        if ((filters.entryType as string[])?.length) parts.push(`Type: ${(filters.entryType as string[]).join(', ')}`);
+        if ((filters.department as string[])?.length) parts.push(`Dept: ${(filters.department as string[]).join(', ')}`);
+        if (parts.length === 0) return dataRange === 'all' ? 'All data' : 'Last 6 months';
+        return parts.join(' | ');
+    }, [filters, dataRange]);
+
+    const handleExportDashboard = async () => {
+        if (!dashboardContentRef.current || exporting) return;
+        setExporting(true);
+        try {
+            await exportDashboardToPDF(dashboardContentRef.current, `mje-dashboard-${new Date().toISOString().slice(0, 10)}`, {
+                title: 'MJE Analytics Dashboard',
+                filterSummary,
+                format: 'a3',
+            });
+        } catch (err) {
+            console.error('Dashboard export failed:', err);
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    // Handle drill-down navigation: encodes drilldown dimension as standard filter (overriding
+    // the existing dashboard filter for that field), so the drilldown page always shows correct data.
+    // drilldownField/Value are kept in URL params only for the page title display.
+    const handleDrilldown = useCallback((field: string, value: string, additionalFilters?: Record<string, string>) => {
+        const params = new URLSearchParams();
+
+        // Keep for page title display only (not used for data filtering in backend)
+        params.set('drilldownField', field);
+        params.set('drilldownValue', value);
+
+        // Start from a mutable copy of existing effective filters
+        const f = { ...effectiveFilters } as any;
+
+        // Override the matching filter dimension with the clicked value (drilldown overrides dashboard filter)
+        switch (field) {
+            case 'region':      f.region = [value]; break;
+            case 'entryType':   f.entryType = [value]; break;
+            case 'userId':
+            case 'posterId':    f.userId = [value]; break;
+            case 'currency':    f.currency = [value]; break;
+            case 'account':     f.account = [value]; break;
+            case 'hfmProduct':  f.hfmProduct = [value]; break;
+            case 'department':  f.department = [value]; break;
+            case 'ledgerName':  f.ledgerName = [value]; break;
+            case 'period':      f.period = [value]; break;
+            // 'manager' has no standard filter — handled via drilldownField/Value in backend
+        }
+
+        // Merge additional compound filters from charts (e.g. entryType from stacked bar click)
+        if (additionalFilters) {
+            if (additionalFilters.region && field !== 'region')         f.region = [additionalFilters.region];
+            if (additionalFilters.entryType && field !== 'entryType')   f.entryType = [additionalFilters.entryType];
+            if (additionalFilters.posterId)                             f.userId = [additionalFilters.posterId];
+            if (additionalFilters.company)                              f.company = [additionalFilters.company];
+            if (additionalFilters.account && field !== 'account')       f.account = [additionalFilters.account];
+            if (additionalFilters.dollarBucket)                         f.dollarBucket = additionalFilters.dollarBucket;
+        }
+
+        // Encode all filters as URL params
+        if (f.dateFrom)             params.set('dateFrom', f.dateFrom);
+        if (f.dateTo)               params.set('dateTo', f.dateTo);
+        if (f.region?.length)       params.set('region', f.region.join(','));
+        if (f.entryType?.length)    params.set('entryType', f.entryType.join(','));
+        if (f.userId?.length)       params.set('userId', f.userId.join(','));
+        if (f.currency?.length)     params.set('currency', f.currency.join(','));
+        if (f.account?.length)      params.set('account', f.account.join(','));
+        if (f.hfmProduct?.length)   params.set('hfmProduct', f.hfmProduct.join(','));
+        if (f.department?.length)   params.set('department', f.department.join(','));
+        if (f.dollarBucket)         params.set('dollarBucket', f.dollarBucket);
+        if (f.period?.length)       params.set('period', f.period.join(','));
+        if (f.year?.length)         params.set('year', f.year.join(','));
+        if (f.ledgerName?.length)   params.set('ledgerName', f.ledgerName.join(','));
+        if (f.ledgerType?.length)   params.set('ledgerType', f.ledgerType.join(','));
+
+        navigate(`/dashboard/mje/drilldown?${params.toString()}`);
+    }, [effectiveFilters, navigate]);
 
     // Load filter options once
     useEffect(() => {
@@ -330,6 +447,44 @@ const MJEDashboard: React.FC = () => {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                     {/* Modern granularity toggle */}
+                    {/* Data Range Toggle (6 Months / All) */}
+                    <div style={{
+                        display: 'flex', alignItems: 'center', gap: 10,
+                        background: 'rgba(255,255,255,0.1)', borderRadius: 24, padding: '4px 6px',
+                    }}>
+                        <span style={{
+                            fontSize: 12, fontWeight: 600, color: dataRange === '6m' ? '#fff' : 'rgba(255,255,255,0.5)',
+                            transition: 'color 0.2s',
+                        }}>6 Months</span>
+                        <button
+                            onClick={() => setDataRange(r => r === '6m' ? 'all' : '6m')}
+                            aria-label={`Switch to ${dataRange === '6m' ? 'all' : '6 months'} data`}
+                            style={{
+                                position: 'relative', width: 44, height: 24, borderRadius: 12,
+                                border: 'none', cursor: 'pointer', padding: 0,
+                                background: dataRange === 'all'
+                                    ? 'linear-gradient(135deg, #f59e0b, #ef4444)'
+                                    : 'rgba(255,255,255,0.3)',
+                                transition: 'background 0.3s ease',
+                                boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.2)',
+                            }}
+                        >
+                            <div style={{
+                                position: 'absolute', top: 2,
+                                left: dataRange === 'all' ? 22 : 2,
+                                width: 20, height: 20, borderRadius: '50%',
+                                background: '#fff',
+                                boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
+                                transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                            }} />
+                        </button>
+                        <span style={{
+                            fontSize: 12, fontWeight: 600, color: dataRange === 'all' ? '#fff' : 'rgba(255,255,255,0.5)',
+                            transition: 'color 0.2s',
+                        }}>All</span>
+                    </div>
+
+                    {/* Granularity Toggle (Header / Line) */}
                     <div style={{
                         display: 'flex', alignItems: 'center', gap: 10,
                         background: 'rgba(255,255,255,0.1)', borderRadius: 24, padding: '4px 6px',
@@ -365,6 +520,31 @@ const MJEDashboard: React.FC = () => {
                             transition: 'color 0.2s',
                         }}>Line</span>
                     </div>
+
+                    {/* Export Dashboard Button */}
+                    <button
+                        onClick={handleExportDashboard}
+                        disabled={exporting}
+                        style={{
+                            background: 'rgba(255,255,255,0.15)', border: 'none', cursor: exporting ? 'wait' : 'pointer',
+                            fontSize: 12, fontWeight: 600, padding: '8px 14px', borderRadius: 8, color: '#fff',
+                            transition: 'background 0.15s', display: 'flex', alignItems: 'center', gap: 6,
+                            opacity: exporting ? 0.7 : 1,
+                        }}
+                        title="Export entire dashboard as PDF"
+                        onMouseEnter={e => { if (!exporting) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
+                    >
+                        {exporting ? (
+                            <>
+                                <span style={{ width: 14, height: 14, border: '2px solid #fff', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                                Exporting...
+                            </>
+                        ) : (
+                            <>📄 Export Dashboard</>
+                        )}
+                    </button>
+
                     <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
                         Manual Journal Entry Trend Analysis
                     </div>
@@ -479,46 +659,49 @@ const MJEDashboard: React.FC = () => {
                     >✕ Clear</button>
             </div>
 
-            <div style={{ width: '100%', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
+            <div ref={dashboardContentRef} style={{ width: '100%', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
 
                 {/* ---- KPI Summary ---- */}
-                <KPISummaryCard filters={filters} granularity={granularity} />
+                <KPISummaryCard filters={effectiveFilters} granularity={granularity} />
 
                 {/* ---- Row: Entries by Region (2/3) + Region Donut (1/3) ---- */}
                 <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 22 }}>
-                    <EntriesByRegionCard filters={filters} granularity={granularity} />
-                    <RegionDonutCard filters={filters} granularity={granularity} />
+                    <EntriesByRegionCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
+                    <RegionDonutCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                 </div>
 
                 {/* ---- Dollar Threshold × Region ---- */}
-                <DollarThresholdCard filters={filters} granularity={granularity} />
+                <DollarThresholdCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- Department Breakdown (full-width) ---- */}
-                <DepartmentCard filters={filters} granularity={granularity} />
+                <DepartmentCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- Top Accounts (full-width) ---- */}
-                <TopAccountsCard filters={filters} granularity={granularity} />
+                <TopAccountsCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- Entry Type Trends (full-width) ---- */}
-                <EntryTypeTrendsCard filters={filters} groupBy={groupBy} granularity={granularity} />
+                <EntryTypeTrendsCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} onDrilldown={handleDrilldown} />
 
-                {/* ---- User Activity (full-width) ---- */}
-                <UserActivityCard filters={filters} granularity={granularity} />
+                {/* ---- User Activity + Manager Breakdown (side-by-side) ---- */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+                    <UserActivityCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
+                    <ManagerBreakdownCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
+                </div>
 
                 {/* ---- HFM Product (full-width) ---- */}
-                <HFMProductCard filters={filters} granularity={granularity} />
+                <HFMProductCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- Account Trends (full-width) ---- */}
-                {/* <AccountTrendsCard filters={filters} groupBy={groupBy} granularity={granularity} /> */}
+                {/* <AccountTrendsCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} /> */}
 
                 {/* ---- User × Company Trend (full-width) ---- */}
-                <UserCompanyTrendCard filters={filters} groupBy={groupBy} granularity={granularity} />
+                <UserCompanyTrendCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- Cross-Attribute Matrix Table ---- */}
-                <MatrixTableCard filters={filters} granularity={granularity} />
+                <MatrixTableCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- Top Users Detail Table ---- */}
-                <TopUsersTableCard filters={filters} granularity={granularity} />
+                <TopUsersTableCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* Bottom spacer */}
                 <div style={{ height: 40 }} />

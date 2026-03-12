@@ -1,29 +1,38 @@
 /**
  * HFM Product Breakdown — horizontal bar chart.
  */
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchHFMProducts, type MJEFilters, type HFMProductRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_GRADIENT } from './shared';
+import { Section, Spinner, NoData, PALETTE_GRADIENT, GranularityToggle } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
-interface Props { filters: MJEFilters; granularity: Granularity; }
+interface Props {
+    filters: MJEFilters;
+    granularity: Granularity;
+    onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
+}
 
-const HFMProductCard: React.FC<Props> = ({ filters, granularity }) => {
+const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<HFMProductRow[]>([]);
     const [loading, setLoading] = useState(true);
     const chartRef = useRef<HTMLDivElement>(null);
+    const sortedDataRef = useRef<HFMProductRow[]>([]);
+    const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
+
+    // Sync with parent granularity
+    useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchHFMProducts(filters, granularity)
+        fetchHFMProducts(filters, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, granularity]);
+    }, [filters, localGranularity]);
 
     // Apply 80/20 rule: show individual items contributing to top 80%, club the rest as "Others"
     const processedData = useMemo(() => {
@@ -65,10 +74,21 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity }) => {
         return topItems;
     }, [data]);
 
+    const handleChartClick = useCallback((params: any) => {
+        if (onDrilldown && params.dataIndex !== undefined) {
+            const item = sortedDataRef.current[params.dataIndex];
+            // Don't drill down on "Others" aggregated row
+            if (item && !item.hfm_product.startsWith('Others')) {
+                onDrilldown('hfmProduct', item.hfm_product);
+            }
+        }
+    }, [onDrilldown]);
+
     const option = useMemo(() => {
         if (!processedData.length) return null;
         // Reverse for horizontal bar (bottom-to-top)
         const sorted = [...processedData].reverse();
+        sortedDataRef.current = sorted;
         return {
             tooltip: {
                 trigger: 'axis' as const, axisPointer: { type: 'shadow' as const },
@@ -132,15 +152,24 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity }) => {
             title="Journal Entry Classification based on HFM Product" 
             full
             headerRight={
-                <CardExportMenu 
-                    onExportCSV={handleExportCSV} 
-                    onExportPDF={handleExportPDF}
-                    disabled={loading || !data.length}
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
+                </div>
             }
         >
             <div ref={chartRef}>
-                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: Math.max(300, processedData.length * 32) }} /> : <NoData />}
+                {loading ? <Spinner /> : option ? (
+                    <ReactECharts
+                        option={option}
+                        style={{ height: Math.max(300, processedData.length * 32), cursor: onDrilldown ? 'pointer' : 'default' }}
+                        onEvents={{ click: handleChartClick }}
+                    />
+                ) : <NoData />}
             </div>
         </Section>
     );

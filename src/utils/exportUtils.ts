@@ -267,6 +267,169 @@ export async function exportChartWithDataToPDF<T extends Record<string, unknown>
 }
 
 // ---------------------------------------------------------------------------
+// Full Dashboard PDF Export (multi-page)
+// ---------------------------------------------------------------------------
+
+/**
+ * Export the full dashboard to a multi-page PDF.
+ * Captures the entire scrollable content and splits it across multiple pages.
+ * 
+ * @param element - The dashboard content container (scrollable area)
+ * @param filename - Output filename without extension
+ * @param options - Export options
+ */
+export async function exportDashboardToPDF(
+    element: HTMLElement,
+    filename: string,
+    options: {
+        title?: string;
+        filterSummary?: string;
+        format?: 'a4' | 'a3' | 'letter';
+        scale?: number;
+    } = {}
+): Promise<void> {
+    const { title = 'MJE Analytics Dashboard', filterSummary, format = 'a3', scale = 2 } = options;
+
+    // Dynamically import
+    const [html2canvasModule, jsPDFModule] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+    ]);
+    
+    const html2canvas = html2canvasModule.default;
+    const jsPDF = jsPDFModule.jsPDF;
+
+    // Store original styles to restore later
+    const originalOverflow = element.style.overflow;
+    const originalHeight = element.style.height;
+    const originalMaxHeight = element.style.maxHeight;
+
+    // Temporarily make element fully visible (no scroll, show all content)
+    element.style.overflow = 'visible';
+    element.style.height = 'auto';
+    element.style.maxHeight = 'none';
+
+    // Wait for any reflow
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    try {
+        // Capture the full element
+        const canvas = await html2canvas(element, {
+            scale,
+            useCORS: true,
+            logging: false,
+            backgroundColor: '#f8fafc',
+            windowHeight: element.scrollHeight,
+            height: element.scrollHeight,
+            y: 0,
+        });
+
+        // Restore original styles
+        element.style.overflow = originalOverflow;
+        element.style.height = originalHeight;
+        element.style.maxHeight = originalMaxHeight;
+
+        // Create PDF in landscape A3 for better fit
+        const pdf = new jsPDF({
+            orientation: 'landscape',
+            unit: 'mm',
+            format,
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const margin = 10;
+        const headerHeight = 20; // Space for title on first page
+
+        // Calculate scaling to fit width
+        const availableWidth = pdfWidth - 2 * margin;
+        const imgWidthPx = canvas.width;
+        const imgHeightPx = canvas.height;
+        const scaleFactor = availableWidth / (imgWidthPx / scale);
+        const scaledImgHeight = (imgHeightPx / scale) * scaleFactor;
+
+        // Available height per page (first page has header, subsequent don't)
+        const firstPageContentHeight = pdfHeight - margin - headerHeight;
+        const subsequentPageContentHeight = pdfHeight - 2 * margin;
+
+        // Convert pixel heights to mm for slicing
+        const pxPerMm = (imgHeightPx / scale) / scaledImgHeight;
+
+        // Add first page with title
+        pdf.setFontSize(18);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setTextColor(30, 41, 59); // slate-800
+        pdf.text(title, margin, margin + 6);
+
+        // Add timestamp and filter summary
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(100, 116, 139); // slate-500
+        const timestamp = new Date().toLocaleString();
+        pdf.text(`Generated: ${timestamp}`, margin, margin + 12);
+        if (filterSummary) {
+            pdf.text(`Filters: ${filterSummary}`, margin, margin + 17);
+        }
+
+        pdf.setTextColor(0, 0, 0);
+
+        // Calculate how much of the image fits on each page
+        let currentY = 0; // Current position in the source image (in px)
+        let pageNum = 0;
+
+        while (currentY < imgHeightPx) {
+            const isFirstPage = pageNum === 0;
+            const pageContentHeight = isFirstPage ? firstPageContentHeight : subsequentPageContentHeight;
+            const pageContentHeightPx = pageContentHeight * pxPerMm * scale;
+
+            // How much to capture for this page
+            const sliceHeight = Math.min(pageContentHeightPx, imgHeightPx - currentY);
+
+            if (pageNum > 0) {
+                pdf.addPage();
+            }
+
+            // Create a temporary canvas for this page slice
+            const pageCanvas = document.createElement('canvas');
+            pageCanvas.width = imgWidthPx;
+            pageCanvas.height = sliceHeight;
+            const ctx = pageCanvas.getContext('2d');
+            if (ctx) {
+                ctx.drawImage(
+                    canvas,
+                    0, currentY, // Source x, y
+                    imgWidthPx, sliceHeight, // Source width, height
+                    0, 0, // Dest x, y
+                    imgWidthPx, sliceHeight // Dest width, height
+                );
+            }
+
+            const sliceImgData = pageCanvas.toDataURL('image/png');
+            const sliceHeightMm = sliceHeight / pxPerMm / scale;
+
+            const yPos = isFirstPage ? headerHeight : margin;
+            pdf.addImage(sliceImgData, 'PNG', margin, yPos, availableWidth, sliceHeightMm);
+
+            currentY += sliceHeight;
+            pageNum++;
+
+            // Safety limit to prevent infinite loop
+            if (pageNum > 50) break;
+        }
+
+        // Download
+        pdf.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`);
+
+    } catch (error) {
+        // Restore original styles on error
+        element.style.overflow = originalOverflow;
+        element.style.height = originalHeight;
+        element.style.maxHeight = originalMaxHeight;
+        throw error;
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 

@@ -1,7 +1,7 @@
 /**
  * Top Users Table — sortable, paginated data table showing top users with all details.
  */
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import {
     useReactTable, getCoreRowModel, getSortedRowModel,
     getFilteredRowModel, getPaginationRowModel,
@@ -10,27 +10,41 @@ import {
     type HeaderGroup, type Header, type Row,
 } from '@tanstack/react-table';
 import { fetchUserActivity, type MJEFilters, type UserActivityRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, fmtUSD, fmtNum, pageBtnStyle } from './shared';
+import { Section, Spinner, NoData, fmtUSD, fmtNum, pageBtnStyle, GranularityToggle } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
-interface Props { filters: MJEFilters; granularity: Granularity; }
+interface Props {
+    filters: MJEFilters;
+    granularity: Granularity;
+    onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
+}
 
-const TopUsersTableCard: React.FC<Props> = ({ filters, granularity }) => {
+const TopUsersTableCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<UserActivityRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [sorting, setSorting] = useState<SortingState>([{ id: 'entry_count', desc: true }]);
     const tableRef = useRef<HTMLDivElement>(null);
+    const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
+
+    // Sync with parent granularity
+    useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchUserActivity(filters, 20, granularity)
+        fetchUserActivity(filters, 20, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, granularity]);
+    }, [filters, localGranularity]);
+
+    const handleRowClick = useCallback((row: UserActivityRow) => {
+        if (onDrilldown && row.user_id) {
+            onDrilldown('userId', row.user_id);
+        }
+    }, [onDrilldown]);
 
     const columnHelper = createColumnHelper<UserActivityRow>();
 
@@ -145,10 +159,13 @@ const TopUsersTableCard: React.FC<Props> = ({ filters, granularity }) => {
             title="Top Users — Detailed Table"
             full
             headerRight={data.length > 0 ? (
-                <CardExportMenu
-                    onExportCSV={handleExportCSV}
-                    onExportPDF={handleExportPDF}
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                    />
+                </div>
             ) : undefined}
         >
             {loading ? <Spinner /> : data.length > 0 ? (
@@ -179,9 +196,11 @@ const TopUsersTableCard: React.FC<Props> = ({ filters, granularity }) => {
                                         borderBottom: '1px solid #f1f5f9',
                                         background: idx % 2 === 0 ? '#ffffff' : '#fafbfc',
                                         transition: 'background 0.1s',
+                                        cursor: onDrilldown ? 'pointer' : 'default',
                                     }}
                                     onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = '#f0f4ff'; }}
                                     onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = idx % 2 === 0 ? '#ffffff' : '#fafbfc'; }}
+                                    onClick={() => handleRowClick(row.original)}
                                     >
                                         {row.getVisibleCells().map(cell => (
                                             <td key={cell.id} style={{ padding: '10px 14px', color: '#475569' }}>

@@ -2,29 +2,44 @@
  * Entry Type Trends — multi-series line chart.
  * X-axis shows date only (no time).
  */
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchEntryTypeTrends, type MJEFilters, type EntryTypeTrendRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_VIVID, fmtDate } from './shared';
+import { Section, Spinner, NoData, PALETTE_VIVID, fmtDate, GranularityToggle } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
-interface Props { filters: MJEFilters; groupBy: 'day' | 'week' | 'month'; granularity: Granularity; }
+interface Props {
+    filters: MJEFilters;
+    groupBy: 'day' | 'week' | 'month';
+    granularity: Granularity;
+    onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
+}
 
-const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity }) => {
+const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<EntryTypeTrendRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
     const chartRef = useRef<HTMLDivElement>(null);
+
+    // Sync with parent granularity
+    useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchEntryTypeTrends(filters, groupBy, granularity)
+        fetchEntryTypeTrends(filters, groupBy, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [filters, groupBy, granularity]);
+    }, [filters, groupBy, localGranularity]);
+
+    const handleChartClick = useCallback((params: any) => {
+        if (onDrilldown && params.seriesName) {
+            onDrilldown('entryType', params.seriesName);
+        }
+    }, [onDrilldown]);
 
     const option = useMemo(() => {
         if (!data.length) return null;
@@ -74,15 +89,24 @@ const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity })
             title="Entry Type Trends Over Time"
             full
             headerRight={
-                <CardExportMenu
-                    onExportCSV={handleExportCSV}
-                    onExportPDF={handleExportPDF}
-                    disabled={loading || !data.length}
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
+                </div>
             }
         >
             <div ref={chartRef}>
-                {loading ? <Spinner /> : option ? <ReactECharts option={option} style={{ height: 380 }} /> : <NoData />}
+                {loading ? <Spinner /> : option ? (
+                    <ReactECharts
+                        option={option}
+                        style={{ height: 380, cursor: onDrilldown ? 'pointer' : 'default' }}
+                        onEvents={{ click: handleChartClick }}
+                    />
+                ) : <NoData />}
             </div>
         </Section>
     );

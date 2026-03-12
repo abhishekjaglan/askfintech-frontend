@@ -9,6 +9,7 @@ import { getCurrentUser } from './services/api'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import MJEDashboard from './pages/MJEDashboard'
+import MJEDrilldown from './pages/MJEDrilldown'
 import Reconciliation from './pages/Reconciliation'
 
 function App() {
@@ -69,6 +70,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <MJEDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/mje/drilldown"
+              element={
+                <ProtectedRoute>
+                  <MJEDrilldown />
                 </ProtectedRoute>
               }
             />
