@@ -401,17 +401,22 @@ const MJEDrilldown: React.FC = () => {
 
     const columns = useMemo(() => [
         columnHelper.accessor('poster_id', {
-            header: 'Poster ID',
-            cell: info => info.getValue() || '—',
+            header: 'Posted By',
+            cell: info => {
+                const row = info.row.original;
+                const name = row.poster_name;
+                const id = info.getValue();
+                if (name) return `${name}${id ? ` (${id})` : ''}`;
+                return id || '—';
+            },
             filterFn: 'includesString',
         }),
-        columnHelper.accessor('journal_entry_header_identifier', {
-            header: 'Header ID',
+        columnHelper.accessor('journal_entry_header_name', {
+            header: 'Header Name',
             cell: info => {
                 const val = info.getValue();
                 if (!val) return '—';
-                // Show as plain string (it's a string ID, not a decimal)
-                return val.length > 25 ? `${val.slice(0, 25)}...` : val;
+                return val.length > 35 ? `${val.slice(0, 35)}...` : val;
             },
             filterFn: 'includesString',
         }),
@@ -467,7 +472,7 @@ const MJEDrilldown: React.FC = () => {
             cell: info => fmtUSD(info.getValue()),
         }),
         columnHelper.accessor('description', {
-            header: 'Description',
+            header: 'Line Description',
             cell: info => {
                 const val = info.getValue();
                 return val ? (val.length > 40 ? `${val.slice(0, 40)}...` : val) : '—';
@@ -491,8 +496,9 @@ const MJEDrilldown: React.FC = () => {
     const handleExportCSV = useCallback(() => {
         const dataToExport = table.getFilteredRowModel().rows.map(r => r.original);
         exportToCSV(dataToExport, `mje-drilldown-${drilldownField || 'all'}-${new Date().toISOString().slice(0, 10)}`, [
+            { key: 'poster_name', header: 'Posted By' },
             { key: 'poster_id', header: 'Poster ID' },
-            { key: 'journal_entry_header_identifier', header: 'Header ID' },
+            { key: 'journal_entry_header_name', header: 'Header Name' },
             { key: 'gl_posted_date_utc', header: 'Posted Date' },
             { key: 'accounting_period_year_month', header: 'Period' },
             { key: 'region', header: 'Region' },
@@ -504,7 +510,7 @@ const MJEDrilldown: React.FC = () => {
             { key: 'debit_usd', header: 'Debit (USD)' },
             { key: 'credit_usd', header: 'Credit (USD)' },
             { key: 'net_usd', header: 'Net (USD)' },
-            { key: 'description', header: 'Description' },
+            { key: 'description', header: 'Line Description' },
         ]);
     }, [table, drilldownField]);
 
