@@ -33,7 +33,7 @@ const RegionDonutCard: React.FC<Props> = ({ filters, granularity: defaultGranula
         return () => { cancelled = true; };
     }, [filters, localGranularity]);
 
-    const handleChartClick = useCallback((params: any) => {
+    const handleChartClick = useCallback((params: { name?: string }) => {
         if (onDrilldown && params.name) {
             onDrilldown('region', params.name);
         }

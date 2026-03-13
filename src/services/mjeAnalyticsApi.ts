@@ -390,8 +390,10 @@ export async function fetchManagerBreakdown(
 export interface DrilldownRow {
     id: number;
     journal_entry_header_identifier: string;
+    journal_entry_header_name: string;
     journal_entry_batch_name: string;
     poster_id: string;
+    poster_name: string;
     gl_posted_date_utc: string;
     accounting_period_year_month: number;
     region: string;

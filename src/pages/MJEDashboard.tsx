@@ -266,7 +266,7 @@ const MJEDashboard: React.FC = () => {
         params.set('drilldownValue', value);
 
         // Start from a mutable copy of existing effective filters
-        const f = { ...effectiveFilters } as any;
+        const f: MJEFilters = { ...effectiveFilters };
 
         // Override the matching filter dimension with the clicked value (drilldown overrides dashboard filter)
         switch (field) {
@@ -288,7 +288,6 @@ const MJEDashboard: React.FC = () => {
             if (additionalFilters.region && field !== 'region')         f.region = [additionalFilters.region];
             if (additionalFilters.entryType && field !== 'entryType')   f.entryType = [additionalFilters.entryType];
             if (additionalFilters.posterId)                             f.userId = [additionalFilters.posterId];
-            if (additionalFilters.company)                              f.company = [additionalFilters.company];
             if (additionalFilters.account && field !== 'account')       f.account = [additionalFilters.account];
             if (additionalFilters.dollarBucket)                         f.dollarBucket = additionalFilters.dollarBucket;
         }
@@ -322,9 +321,9 @@ const MJEDashboard: React.FC = () => {
         setFilters(prev => {
             const next = { ...prev };
             if (vals.length) {
-                (next as any)[key] = vals;
+                Object.assign(next, { [key]: vals });
             } else {
-                delete (next as any)[key];
+                delete next[key];
             }
             return next;
         });
@@ -333,7 +332,7 @@ const MJEDashboard: React.FC = () => {
     const updateFilter = useCallback((key: keyof MJEFilters, val: string) => {
         setFilters(prev => {
             const next = { ...prev };
-            if (val) { (next as any)[key] = val; } else { delete (next as any)[key]; }
+            if (val) { Object.assign(next, { [key]: val }); } else { delete next[key]; }
             return next;
         });
     }, []);
@@ -345,20 +344,20 @@ const MJEDashboard: React.FC = () => {
         setFilters(prev => {
             const next = { ...prev };
             if (years.length > 0) {
-                (next as any).year = years;
+                next.year = years;
                 const yearNums = years.map(Number);
                 const matching = (filterOptions?.periods ?? [])
                     .filter(p => yearNums.includes(Math.floor(p / 100)))
                     .map(String);
                 if (matching.length > 0) {
-                    (next as any).period = matching;
+                    next.period = matching;
                 } else {
                     // No periods found for selected year(s) — don't restrict
-                    delete (next as any).period;
+                    delete next.period;
                 }
             } else {
-                delete (next as any).year;
-                delete (next as any).period;
+                delete next.year;
+                delete next.period;
             }
             return next;
         });
@@ -392,17 +391,17 @@ const MJEDashboard: React.FC = () => {
         setFilters(prev => {
             const next = { ...prev };
             if (types.length > 0) {
-                (next as any).ledgerType = types;
+                next.ledgerType = types;
                 const matching = (filterOptions?.ledgerNames ?? [])
                     .filter(n => types.includes(getLedgerType(n)));
                 if (matching.length > 0) {
-                    (next as any).ledgerName = matching;
+                    next.ledgerName = matching;
                 } else {
-                    delete (next as any).ledgerName;
+                    delete next.ledgerName;
                 }
             } else {
-                delete (next as any).ledgerType;
-                delete (next as any).ledgerName;
+                delete next.ledgerType;
+                delete next.ledgerName;
             }
             return next;
         });
