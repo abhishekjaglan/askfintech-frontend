@@ -40,12 +40,12 @@ const RECON_SOURCES: ReconSource[] = [
         id: 'arcs',
         name: 'ARCS Reconciliation',
         description:
-            'Automated account reconciliation powered by ARCS. Track balance sheet reconciliations, ageing, and exceptions across entities.',
-        icon: '📋',
-        route: '/reconciliation/arcs',
-        active: false,
-        gradient: 'linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%)',
-        accentColor: '#94a3b8',
+            'Track reconciliation status, aging analysis, and workflow metrics for Atleos (NCR) and CardTronics (CATM) data sources. Includes % closed, open queue, and rejection tracking.',
+        icon: '📊',
+        route: '/reconciliation/atr',
+        active: true,
+        gradient: 'linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%)',
+        accentColor: '#0ea5e9',
     },
 ];
 
@@ -57,7 +57,7 @@ const Reconciliation: React.FC = () => {
     const navigate = useNavigate();
 
     return (
-        <div style={{ minHeight: '100vh', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
+        <div style={{ minHeight: '100vh', overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
             {/* ---- Top bar ---- */}
             <div
                 style={{
@@ -67,6 +67,7 @@ const Reconciliation: React.FC = () => {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                    position: 'relative' as const,
                 }}
             >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -82,7 +83,7 @@ const Reconciliation: React.FC = () => {
                             color: '#fff',
                             transition: 'background 0.15s',
                         }}
-                        title="Back to Chat"
+                        title="Back to Home"
                         onMouseEnter={(e) => {
                             (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)';
                         }}
@@ -96,6 +97,30 @@ const Reconciliation: React.FC = () => {
                         Reconciliation
                     </h1>
                 </div>
+                {/* Centered Brand */}
+                <h2
+                    style={{
+                        position: 'absolute',
+                        left: '50%',
+                        transform: 'translateX(-50%)',
+                        margin: 0,
+                        fontSize: 20,
+                        fontWeight: 500,
+                        color: '#fff',
+                        cursor: 'pointer',
+                        transition: 'color 0.2s',
+                    }}
+                    onClick={() => navigate('/')}
+                    title="Go to Home"
+                    onMouseEnter={(e) => {
+                        (e.currentTarget as HTMLHeadingElement).style.color = 'rgba(255,255,255,0.8)';
+                    }}
+                    onMouseLeave={(e) => {
+                        (e.currentTarget as HTMLHeadingElement).style.color = '#fff';
+                    }}
+                >
+                    AskFinanceTech
+                </h2>
                 <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
                     Select a reconciliation source
                 </div>

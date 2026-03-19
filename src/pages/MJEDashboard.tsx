@@ -431,12 +431,13 @@ const MJEDashboard: React.FC = () => {
                 background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
                 padding: '14px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 position: 'sticky', top: 0, zIndex: 50, boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-            }}>
+                /* For centered brand positioning */
+            }} className="relative">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <button onClick={() => navigate('/')} style={{
+                    <button onClick={() => navigate('/reconciliation')} style={{
                         background: 'rgba(255,255,255,0.15)', border: 'none', cursor: 'pointer', fontSize: 18,
                         padding: '6px 10px', borderRadius: 8, color: '#fff', transition: 'background 0.15s',
-                    }} title="Back to Chat"
+                    }} title="Back to Reconciliation Hub"
                     onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
                     onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
                     >←</button>
@@ -444,6 +445,16 @@ const MJEDashboard: React.FC = () => {
                         MJE Analytics Dashboard
                     </h1>
                 </div>
+                {/* Centered Brand */}
+                <h2 
+                    style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 20, fontWeight: 500, color: '#fff', cursor: 'pointer', margin: 0, transition: 'color 0.2s' }}
+                    onClick={() => navigate('/')}
+                    onMouseEnter={e => { (e.currentTarget as HTMLHeadingElement).style.color = 'rgba(255,255,255,0.8)'; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLHeadingElement).style.color = '#fff'; }}
+                    title="Go to Home"
+                >
+                    AskFinanceTech
+                </h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                     {/* Modern granularity toggle */}
                     {/* Data Range Toggle (6 Months / All) */}

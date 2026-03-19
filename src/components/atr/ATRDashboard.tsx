@@ -1,0 +1,197 @@
+/**
+ * ATR Dashboard Page
+ * Main dashboard page for Global Reconciliation metrics with tabs
+ */
+
+import React, { useState, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Tabs } from './shared';
+import type { ATRFilters } from '../../services/atrAnalyticsApi';
+
+// Components
+import ATRFilterPanel from './ATRFilterPanel';
+import ATRKPISummaryCard from './ATRKPISummaryCard';
+import StatusByOrgUnitCard from './StatusByOrgUnitCard';
+import StatusByRegionCard from './StatusByRegionCard';
+import PctClosedCard from './PctClosedCard';
+import AgingCountCard from './AgingCountCard';
+import AgingAmountCard from './AgingAmountCard';
+import ItemsSummaryCard from './ItemsSummaryCard';
+import ItemsByRegionCard from './ItemsByRegionCard';
+import ItemsByOrgUnitCard from './ItemsByOrgUnitCard';
+import ItemsByAmountCard from './ItemsByAmountCard';
+import HistoricalTrendCard from './HistoricalTrendCard';
+import RejectionsByOrgUnitCard from './RejectionsByOrgUnitCard';
+import RejectionsByRegionCard from './RejectionsByRegionCard';
+import BalanceByOrgUnitCard from './BalanceByOrgUnitCard';
+import BalanceByRegionCard from './BalanceByRegionCard';
+
+const TABS = [
+  { id: 'current', label: 'Current Status' },
+  { id: 'aging', label: 'Aging & Items' },
+  { id: 'historical', label: 'Historical Overview' },
+  { id: 'rejections', label: 'Reconciling Items & Rejections' },
+];
+
+const ATRDashboard: React.FC = () => {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('current');
+  const [filters, setFilters] = useState<ATRFilters>({});
+
+  const handleFiltersChange = useCallback((newFilters: ATRFilters) => {
+    setFilters(newFilters);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-gray-100 overflow-auto">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-indigo-950 via-indigo-900 to-indigo-700 shadow sticky top-0 z-50">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center justify-between relative">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => navigate('/reconciliation')}
+                className="text-white/70 hover:text-white p-2 rounded-md hover:bg-white/10 transition-colors"
+                title="Back to Reconciliation Hub"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+              </button>
+              <div>
+                <h1 className="text-lg font-bold text-white">
+                  ARCS Reconciliation
+                </h1>
+                <p className="text-xs text-white/60">
+                  Account Reconciliation Status & Analysis
+                </p>
+              </div>
+            </div>
+            {/* Centered Brand */}
+            <h2 
+              className="absolute left-1/2 transform -translate-x-1/2 text-xl font-medium text-white cursor-pointer hover:text-gray-200 transition-colors"
+              onClick={() => navigate('/')}
+              title="Go to Home"
+            >
+              AskFinanceTech
+            </h2>
+            <Link
+              to="drilldown"
+              className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-white/10 hover:bg-white/20 border border-white/20 transition-colors"
+            >
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+              </svg>
+              View Details
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+        {/* Filters */}
+        <ATRFilterPanel filters={filters} onChange={handleFiltersChange} />
+
+        {/* Tabs */}
+        <div className="mb-6">
+          <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
+        </div>
+
+        {/* Tab Content */}
+        {activeTab === 'current' && (
+          <CurrentStatusTab filters={filters} />
+        )}
+        {activeTab === 'aging' && (
+          <AgingItemsTab filters={filters} />
+        )}
+        {activeTab === 'historical' && (
+          <HistoricalTab filters={filters} />
+        )}
+        {activeTab === 'rejections' && (
+          <RejectionsTab filters={filters} />
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Tab Components
+interface TabProps {
+  filters: ATRFilters;
+}
+
+const CurrentStatusTab: React.FC<TabProps> = ({ filters }) => (
+  <div className="space-y-6">
+    {/* KPI Summary */}
+    <ATRKPISummaryCard filters={filters} />
+
+    {/* Status Charts Row */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <StatusByOrgUnitCard filters={filters} />
+      <StatusByRegionCard filters={filters} />
+    </div>
+
+    {/* Balance & Pct Closed Row */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <PctClosedCard filters={filters} />
+      <BalanceByRegionCard filters={filters} />
+    </div>
+
+    {/* Balance by Org Unit (full width) */}
+    <BalanceByOrgUnitCard filters={filters} />
+  </div>
+);
+
+const AgingItemsTab: React.FC<TabProps> = ({ filters }) => (
+  <div className="space-y-6">
+    {/* Items Summary */}
+    <ItemsSummaryCard filters={filters} />
+
+    {/* Aging Charts Row */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <AgingCountCard filters={filters} />
+      <AgingAmountCard filters={filters} />
+    </div>
+
+    {/* Items by Dimension Row */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <ItemsByRegionCard filters={filters} />
+      <ItemsByOrgUnitCard filters={filters} />
+    </div>
+
+    {/* Items by Amount (full width) */}
+    <ItemsByAmountCard filters={filters} />
+  </div>
+);
+
+const HistoricalTab: React.FC<TabProps> = ({ filters }) => (
+  <div className="space-y-6">
+    {/* Historical Trend (full width) */}
+    <HistoricalTrendCard filters={filters} />
+
+    {/* Historical Balance Charts (if needed) */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <BalanceByOrgUnitCard filters={filters} />
+      <BalanceByRegionCard filters={filters} />
+    </div>
+  </div>
+);
+
+const RejectionsTab: React.FC<TabProps> = ({ filters }) => (
+  <div className="space-y-6">
+    {/* Rejections Charts Row */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <RejectionsByOrgUnitCard filters={filters} />
+      <RejectionsByRegionCard filters={filters} />
+    </div>
+
+    {/* Items breakdown */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <ItemsByOrgUnitCard filters={filters} />
+      <ItemsByAmountCard filters={filters} />
+    </div>
+  </div>
+);
+
+export default ATRDashboard;
