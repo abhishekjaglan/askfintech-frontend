@@ -14,6 +14,10 @@ import ATRKPISummaryCard from './ATRKPISummaryCard';
 import StatusByOrgUnitCard from './StatusByOrgUnitCard';
 import StatusByRegionCard from './StatusByRegionCard';
 import PctClosedCard from './PctClosedCard';
+import PctClosedMatrixCard from './PctClosedMatrixCard';
+import ReconcilingValueMatrixCard from './ReconcilingValueMatrixCard';
+import OpenQueueCard from './OpenQueueCard';
+import RejectionsDonutCard from './RejectionsDonutCard';
 import AgingCountCard from './AgingCountCard';
 import AgingAmountCard from './AgingAmountCard';
 import ItemsSummaryCard from './ItemsSummaryCard';
@@ -21,6 +25,9 @@ import ItemsByRegionCard from './ItemsByRegionCard';
 import ItemsByOrgUnitCard from './ItemsByOrgUnitCard';
 import ItemsByAmountCard from './ItemsByAmountCard';
 import HistoricalTrendCard from './HistoricalTrendCard';
+import HistoricalKPISummaryCard from './HistoricalKPISummaryCard';
+import LateReconsTrendCard from './LateReconsTrendCard';
+import LateReconsByDaysCard from './LateReconsByDaysCard';
 import RejectionsByOrgUnitCard from './RejectionsByOrgUnitCard';
 import RejectionsByRegionCard from './RejectionsByRegionCard';
 import BalanceByOrgUnitCard from './BalanceByOrgUnitCard';
@@ -132,9 +139,21 @@ const CurrentStatusTab: React.FC<TabProps> = ({ filters }) => (
       <StatusByRegionCard filters={filters} />
     </div>
 
-    {/* Balance & Pct Closed Row */}
+    {/* Matrix Charts Row */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <PctClosedMatrixCard filters={filters} />
+      <ReconcilingValueMatrixCard filters={filters} />
+    </div>
+
+    {/* % Closed by Org Unit + Open Queue side by side */}
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <PctClosedCard filters={filters} />
+      <OpenQueueCard filters={filters} />
+    </div>
+
+    {/* Rejections + Account Balance side by side */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <RejectionsDonutCard filters={filters} />
       <BalanceByRegionCard filters={filters} />
     </div>
 
@@ -167,10 +186,19 @@ const AgingItemsTab: React.FC<TabProps> = ({ filters }) => (
 
 const HistoricalTab: React.FC<TabProps> = ({ filters }) => (
   <div className="space-y-6">
-    {/* Historical Trend (full width) */}
-    <HistoricalTrendCard filters={filters} />
+    {/* Historical KPIs with MoM % Change */}
+    <HistoricalKPISummaryCard filters={filters} />
 
-    {/* Historical Balance Charts (if needed) */}
+    {/* Historical Trend Charts Row */}
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <HistoricalTrendCard filters={filters} />
+      <LateReconsTrendCard filters={filters} />
+    </div>
+
+    {/* Late Recons by Days (full width) */}
+    <LateReconsByDaysCard filters={filters} />
+
+    {/* Historical Balance Charts */}
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <BalanceByOrgUnitCard filters={filters} />
       <BalanceByRegionCard filters={filters} />

@@ -13,7 +13,7 @@ import {
 } from '@tanstack/react-table';
 import type { SortingState, ColumnDef } from '@tanstack/react-table';
 import { SourceToggle } from './shared';
-import { formatNumber, formatCurrency, formatPeriod } from './atrUtils';
+import { formatNumber, formatCurrency } from './atrUtils';
 import ATRFilterPanel from './ATRFilterPanel';
 import {
   fetchDrilldownATR2,
@@ -75,48 +75,74 @@ const ATRDrilldown: React.FC = () => {
   const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(() => {
     if (source === 'ATR2') {
       return [
-        { accessorKey: 'period', header: 'Period', cell: (info) => formatPeriod(info.getValue() as string) },
+        { 
+          id: 'period',
+          header: 'Period', 
+          accessorFn: (row) => `${row.month || ''} ${row.year || ''}`,
+        },
         { accessorKey: 'region', header: 'Region' },
-        { accessorKey: 'organizational_unit', header: 'Org Unit' },
-        { accessorKey: 'account_name', header: 'Account Name' },
-        { accessorKey: 'account_number', header: 'Account #' },
+        { accessorKey: 'ledger', header: 'Org Unit' },
+        { accessorKey: 'name', header: 'Account Name' },
+        { accessorKey: 'account_id', header: 'Account #' },
         { accessorKey: 'status', header: 'Status' },
         { accessorKey: 'preparer', header: 'Preparer' },
-        { accessorKey: 'reviewer', header: 'Reviewer' },
-        { accessorKey: 'value_threshold', header: 'Threshold' },
+        { accessorKey: 'reviewer_1', header: 'Reviewer' },
+        { accessorKey: 'rejection_status', header: 'Threshold' },
         { 
-          accessorKey: 'account_balance', 
+          accessorKey: 'source_system_balance', 
           header: 'Balance',
           cell: (info) => formatCurrency(info.getValue() as number) 
         },
         { 
-          accessorKey: 'rec_item_balance', 
+          accessorKey: 'rejections_count', 
           header: 'Rec Item Balance',
-          cell: (info) => formatCurrency(info.getValue() as number) 
+          cell: (info) => {
+            const val = info.getValue() as number | null;
+            return val != null ? formatNumber(val) : '-';
+          }
         },
       ];
     } else {
       // ATR4 columns
       return [
-        { accessorKey: 'period', header: 'Period', cell: (info) => formatPeriod(info.getValue() as string) },
-        { accessorKey: 'region', header: 'Region' },
-        { accessorKey: 'organizational_unit', header: 'Org Unit' },
-        { accessorKey: 'account_name', header: 'Account Name' },
-        { accessorKey: 'account_number', header: 'Account #' },
-        { accessorKey: 'item_status', header: 'Item Status' },
-        { accessorKey: 'item_type', header: 'Item Type' },
-        { accessorKey: 'aging_bucket', header: 'Aging Bucket' },
         { 
-          accessorKey: 'item_amount', 
+          id: 'period',
+          header: 'Period', 
+          accessorFn: (row) => `${row.month || ''} ${row.year || ''}`,
+        },
+        { accessorKey: 'atleos_region', header: 'Region' },
+        { accessorKey: 'catm_region', header: 'Org Unit' },
+        { accessorKey: 'name', header: 'Account Name' },
+        { accessorKey: 'account_id', header: 'Account #' },
+        { accessorKey: 'status_detailed', header: 'Item Status' },
+        { accessorKey: 'reconciling_item_type', header: 'Item Type' },
+        { 
+          id: 'aging_bucket',
+          header: 'Aging Bucket',
+          accessorFn: (row) => {
+            const age = row.age as number | null;
+            if (age === null || age === undefined) return '-';
+            if (age <= 30) return 'Current';
+            if (age <= 60) return '1-30 Days';
+            if (age <= 90) return '31-60 Days';
+            if (age <= 180) return '61-90 Days';
+            return '91+ Days';
+          }
+        },
+        { 
+          accessorKey: 'amount', 
           header: 'Item Amount',
           cell: (info) => formatCurrency(info.getValue() as number) 
         },
         { 
-          accessorKey: 'days_open', 
+          accessorKey: 'age', 
           header: 'Days Open',
-          cell: (info) => formatNumber(info.getValue() as number) 
+          cell: (info) => {
+            const val = info.getValue() as number | null;
+            return val != null ? formatNumber(val) : '-';
+          }
         },
-        { accessorKey: 'rejection_reason', header: 'Rejection Reason' },
+        { accessorKey: 'short_description', header: 'Rejection Reason' },
       ];
     }
   }, [source]);

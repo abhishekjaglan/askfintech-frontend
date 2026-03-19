@@ -174,6 +174,7 @@ interface MultiSelectProps {
   onChange: (selected: string[]) => void;
   placeholder?: string;
   className?: string;
+  formatOption?: (option: string) => string;
 }
 
 /**
@@ -186,6 +187,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   onChange,
   placeholder = 'All',
   className = '',
+  formatOption = (o) => o,
 }) => {
   const [isOpen, setIsOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
@@ -283,7 +285,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                   onChange={() => handleToggle(option)}
                   className="mr-2 accent-teal-600"
                 />
-                <span className={selected.includes(option) ? 'font-medium' : ''}>{option}</span>
+                <span className={selected.includes(option) ? 'font-medium' : ''}>{formatOption(option)}</span>
               </label>
             ))}
             {filteredOptions.length === 0 && (

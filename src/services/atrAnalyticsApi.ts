@@ -67,11 +67,12 @@ export interface StatusValue {
 }
 
 export interface HistoricalKPISummary {
-  period: string;
-  closed_count: number;
-  open_count: number;
-  total_count: number;
-  pct_closed: number;
+  count_recons: number;
+  count_recons_pct_change: number;
+  count_late_recons: number;
+  count_late_recons_pct_change: number;
+  avg_days_late: number | null;
+  avg_days_late_pct_change: number | null;
 }
 
 export interface RecItemsKPISummary {
@@ -362,7 +363,7 @@ export async function fetchAgingAmount(filters: ATRFilters): Promise<AgingAmount
 }
 
 // Tab 3: Historical Overview (ATR2)
-export async function fetchKPIsHistorical(filters: ATRFilters): Promise<HistoricalKPISummary[]> {
+export async function fetchKPIsHistorical(filters: ATRFilters): Promise<HistoricalKPISummary> {
   const { data } = await apiClient.get('/atr/kpis/historical', { params: filtersToParams(filters) });
   return data.data;
 }

@@ -1,19 +1,38 @@
 /**
  * Status By Region Card
  * Stacked horizontal bar chart showing reconciliation status by region
+ * Shows 5 statuses: With Preparer, With Reviewer Level 1, With Reviewer Level 2, Closed, Closed (Auto)
  */
 
 import React, { useEffect, useState, useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { CardWrapper } from './shared';
-import { ATR_COLORS, formatNumber } from './atrUtils';
-import type { EChartsTooltipParam } from './echartsTypes';
+import { ATR_COLORS, formatNumber, STATUS_ORDER } from './atrUtils';
 import { fetchStatusByRegion } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, StatusByDimensionRow } from '../../services/atrAnalyticsApi';
 
 interface Props {
   filters: ATRFilters;
 }
+
+const STATUS_COLORS: Record<string, string> = {
+  'With Preparer': ATR_COLORS.withPreparer,
+  'With Reviewer Level 1': ATR_COLORS.withReviewer1,
+  'With Reviewer Level 2': ATR_COLORS.withReviewer2,
+  'Closed': ATR_COLORS.closed,
+  'Closed (Auto)': ATR_COLORS.closedAuto,
+};
+
+const normalizeStatus = (status: string): string => {
+  const s = status.toLowerCase().trim();
+  if (s === 'closed' || s === 'closed - on time') return 'Closed';
+  if (s.includes('auto') || s === 'closed (auto)') return 'Closed (Auto)';
+  if (s.includes('preparer') || s === 'with preparer') return 'With Preparer';
+  if (s.includes('reviewer level 1') || s.includes('reviewer 1')) return 'With Reviewer Level 1';
+  if (s.includes('reviewer level 2') || s.includes('reviewer 2')) return 'With Reviewer Level 2';
+  if (s.includes('closed')) return 'Closed';
+  return status;
+};
 
 const StatusByRegionCard: React.FC<Props> = ({ filters }) => {
   const [data, setData] = useState<StatusByDimensionRow[]>([]);
@@ -41,51 +60,62 @@ const StatusByRegionCard: React.FC<Props> = ({ filters }) => {
   const chartOption = useMemo(() => {
     if (!data.length) return {};
 
-    // Aggregate counts by dimension (region) and status
-    const agg = new Map<string, { closed: number; open: number }>();
+    // Aggregate counts by dimension (region) and normalized status
+    const agg = new Map<string, Record<string, number>>();
+    const allStatuses = new Set<string>();
+    
     for (const row of data) {
       const dim = row.dimension || 'Unknown';
-      if (!agg.has(dim)) agg.set(dim, { closed: 0, open: 0 });
+      const status = normalizeStatus(row.status_detailed || 'Unknown');
+      allStatuses.add(status);
+      
+      if (!agg.has(dim)) agg.set(dim, {});
       const entry = agg.get(dim)!;
-      const status = (row.status_detailed || '').toLowerCase();
-      if (status === 'closed' || status.includes('closed')) {
-        entry.closed += row.count;
-      } else {
-        entry.open += row.count;
-      }
+      entry[status] = (entry[status] || 0) + row.count;
     }
 
+    // Sort statuses in preferred order
+    const statuses = STATUS_ORDER.filter(s => allStatuses.has(s));
+    
     const aggregated = [...agg.entries()].map(([dim, counts]) => ({
       region: dim,
-      closed_count: counts.closed,
-      open_count: counts.open,
+      counts,
+      total: Object.values(counts).reduce((a, b) => a + b, 0),
     }));
 
-    const sorted = aggregated.sort(
-      (a, b) => (b.closed_count + b.open_count) - (a.closed_count + a.open_count)
-    );
+    const sorted = aggregated.sort((a, b) => b.total - a.total);
 
     const regions = sorted.map((d) => d.region);
-    const closedCounts = sorted.map((d) => d.closed_count);
-    const openCounts = sorted.map((d) => d.open_count);
+
+    const series = statuses.map((status) => ({
+      name: status,
+      type: 'bar' as const,
+      stack: 'total',
+      data: sorted.map((d) => d.counts[status] || 0),
+      itemStyle: { color: STATUS_COLORS[status] || ATR_COLORS.tertiary },
+      emphasis: { focus: 'series' as const },
+    }));
 
     return {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        formatter: (params: EChartsTooltipParam[]) => {
+        formatter: (params: { axisValueLabel: string; seriesName: string; value: number; marker: string }[]) => {
           const region = params[0]?.axisValueLabel || '';
           let content = `<strong>${region}</strong><br/>`;
-          params.forEach((p: EChartsTooltipParam) => {
-            content += `${p.marker} ${p.seriesName}: ${formatNumber(p.value as number)}<br/>`;
+          let total = 0;
+          params.forEach((p) => {
+            if (p.value > 0) {
+              content += `${p.marker} ${p.seriesName}: ${formatNumber(p.value)}<br/>`;
+              total += p.value;
+            }
           });
-          const total = params.reduce((sum: number, p: EChartsTooltipParam) => sum + (p.value as number), 0);
           content += `<strong>Total: ${formatNumber(total)}</strong>`;
           return content;
         },
       },
-      legend: { data: ['Closed', 'Open'], bottom: 0 },
-      grid: { left: 80, right: 20, top: 10, bottom: 40, containLabel: true },
+      legend: { data: statuses, bottom: 0, type: 'scroll' },
+      grid: { left: 80, right: 20, top: 10, bottom: 50, containLabel: true },
       xAxis: {
         type: 'value',
         axisLabel: { formatter: (v: number) => formatNumber(v) },
@@ -96,14 +126,17 @@ const StatusByRegionCard: React.FC<Props> = ({ filters }) => {
         inverse: true,
         axisLabel: { width: 70, overflow: 'truncate' },
       },
-      series: [
-        { name: 'Closed', type: 'bar', stack: 'total', data: closedCounts, itemStyle: { color: ATR_COLORS.closed } },
-        { name: 'Open', type: 'bar', stack: 'total', data: openCounts, itemStyle: { color: ATR_COLORS.open } },
-      ],
+      series,
     };
   }, [data]);
 
-  const chartHeight = Math.max(250, data.length * 32 + 80);
+  const uniqueRegions = useMemo(() => {
+    const set = new Set<string>();
+    data.forEach(d => set.add(d.dimension || 'Unknown'));
+    return set.size;
+  }, [data]);
+
+  const chartHeight = Math.max(250, uniqueRegions * 35 + 100);
 
   return (
     <CardWrapper title="Status by Region" loading={loading} error={error}>

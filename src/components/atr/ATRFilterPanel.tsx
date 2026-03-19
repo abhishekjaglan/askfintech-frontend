@@ -1,12 +1,12 @@
 /**
  * ATR Filter Panel
- * Collapsible filter panel for ATR dashboard with multi-select dropdowns
+ * Collapsible filter panel for ATR dashboard with source toggle and multi-select dropdowns
  */
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { MultiSelect } from './shared';
-import { fetchFilters } from '../../services/atrAnalyticsApi';
-import type { ATRFilters, FilterOptions } from '../../services/atrAnalyticsApi';
+import { fetchFilterOptions } from '../../services/atrAnalyticsApi';
+import type { ATRFilters, ATRFilterOptions } from '../../services/atrAnalyticsApi';
 
 interface Props {
   filters: ATRFilters;
@@ -14,7 +14,7 @@ interface Props {
 }
 
 const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
-  const [options, setOptions] = useState<FilterOptions | null>(null);
+  const [options, setOptions] = useState<ATRFilterOptions | null>(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(true);
 
@@ -23,12 +23,13 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
     let cancelled = false;
     const loadOptions = async () => {
       try {
-        const result = await fetchFilters();
+        const result = await fetchFilterOptions();
         if (!cancelled) {
           setOptions(result);
           // Set default period to current if available and not already set
           if (!filters.period?.length && result.periods?.length) {
-            const current = result.periods.find((p) => String(p).includes('2025')) || result.periods[0];
+            const currentYear = new Date().getFullYear();
+            const current = result.periods.find((p) => String(p).startsWith(String(currentYear))) || result.periods[0];
             if (current) {
               onChange({ ...filters, period: [String(current)] });
             }
@@ -52,6 +53,20 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
     [filters, onChange]
   );
 
+  const handleSourceChange = useCallback(
+    (source: 'NCR' | 'CATM' | undefined) => {
+      onChange({ ...filters, source });
+    },
+    [filters, onChange]
+  );
+
+  const handleSingleChange = useCallback(
+    (key: keyof ATRFilters, value: string | undefined) => {
+      onChange({ ...filters, [key]: value });
+    },
+    [filters, onChange]
+  );
+
   const handleClearAll = useCallback(() => {
     onChange({});
   }, [onChange]);
@@ -60,7 +75,12 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
     (filters.period?.length || 0) +
     (filters.region?.length || 0) +
     (filters.orgUnit?.length || 0) +
-    (filters.status?.length || 0);
+    (filters.status?.length || 0) +
+    (filters.statusDetailed?.length || 0) +
+    (filters.source ? 1 : 0) +
+    (filters.rejectionStatus ? 1 : 0) +
+    (filters.overdueStatus ? 1 : 0) +
+    (filters.valueThreshold ? 1 : 0);
 
   if (loading) {
     return (
@@ -75,6 +95,16 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
       </div>
     );
   }
+
+  // Format period for display (202601 -> "Jan 2026")
+  const formatPeriod = (p: number | string): string => {
+    const s = String(p);
+    if (s.length !== 6) return s;
+    const year = s.slice(0, 4);
+    const month = parseInt(s.slice(4, 6), 10);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[month - 1] || ''} ${year}`;
+  };
 
   return (
     <div className="bg-white rounded-lg shadow mb-4">
@@ -115,13 +145,52 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
       {/* Filter Controls */}
       {expanded && (
         <div className="border-t px-4 py-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {/* Source Toggle (Atleos / CATM) */}
+          <div className="mb-4">
+            <label className="block text-xs font-medium text-gray-700 mb-2">Data Source</label>
+            <div className="inline-flex rounded-lg bg-gray-100 p-1">
+              <button
+                onClick={() => handleSourceChange(undefined)}
+                className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                  !filters.source
+                    ? 'bg-white text-teal-700 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                All
+              </button>
+              <button
+                onClick={() => handleSourceChange('NCR')}
+                className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                  filters.source === 'NCR'
+                    ? 'bg-teal-600 text-white shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Atleos
+              </button>
+              <button
+                onClick={() => handleSourceChange('CATM')}
+                className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                  filters.source === 'CATM'
+                    ? 'bg-amber-600 text-white shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                CATM
+              </button>
+            </div>
+          </div>
+
+          {/* Primary Filters Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-4">
             <MultiSelect
               label="Period"
-              options={options?.periods || []}
+              options={(options?.periods || []).map(p => String(p))}
               selected={filters.period || []}
               onChange={(v) => handleChange('period', v)}
               placeholder="All periods"
+              formatOption={formatPeriod}
             />
             <MultiSelect
               label="Region"
@@ -132,7 +201,7 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
             />
             <MultiSelect
               label="Organizational Unit"
-              options={options?.organizational_units || []}
+              options={options?.orgUnits || []}
               selected={filters.orgUnit || []}
               onChange={(v) => handleChange('orgUnit', v)}
               placeholder="All org units"
@@ -145,11 +214,80 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               placeholder="All statuses"
             />
             <MultiSelect
-              label="Value Threshold"
-              options={options?.value_thresholds || []}
-              selected={filters.valueThreshold ? [filters.valueThreshold] : []}
-              onChange={(v) => onChange({ ...filters, valueThreshold: v[0] })}
-              placeholder="All thresholds"
+              label="Status Detailed"
+              options={options?.statusesDetailed || []}
+              selected={filters.statusDetailed || []}
+              onChange={(v) => handleChange('statusDetailed', v)}
+              placeholder="All"
+            />
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Value Threshold</label>
+              <select
+                value={filters.valueThreshold || ''}
+                onChange={(e) => handleSingleChange('valueThreshold', e.target.value || undefined)}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="">All thresholds</option>
+                <option value="$<10K">$&lt;10K</option>
+                <option value="$10K-100K">$10K-100K</option>
+                <option value="$>100K">$&gt;100K</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Secondary Filters Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Rejection Status</label>
+              <select
+                value={filters.rejectionStatus || ''}
+                onChange={(e) => handleSingleChange('rejectionStatus', e.target.value || undefined)}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="">All</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Not Rejected">Not Rejected</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Overdue Status</label>
+              <select
+                value={filters.overdueStatus || ''}
+                onChange={(e) => handleSingleChange('overdueStatus', e.target.value || undefined)}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="">All</option>
+                <option value="Overdue">Overdue</option>
+                <option value="On Time">On Time</option>
+              </select>
+            </div>
+            <MultiSelect
+              label="Ledger"
+              options={options?.ledgers || []}
+              selected={filters.ledger || []}
+              onChange={(v) => handleChange('ledger', v)}
+              placeholder="All ledgers"
+            />
+            <MultiSelect
+              label="Department"
+              options={options?.departments || []}
+              selected={filters.department || []}
+              onChange={(v) => handleChange('department', v)}
+              placeholder="All departments"
+            />
+            <MultiSelect
+              label="Preparer"
+              options={options?.preparers || []}
+              selected={filters.preparer || []}
+              onChange={(v) => handleChange('preparer', v)}
+              placeholder="All preparers"
+            />
+            <MultiSelect
+              label="Account Type"
+              options={options?.accountTypes || []}
+              selected={filters.accountType || []}
+              onChange={(v) => handleChange('accountType', v)}
+              placeholder="All types"
             />
           </div>
         </div>
