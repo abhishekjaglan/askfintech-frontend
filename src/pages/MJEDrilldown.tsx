@@ -36,13 +36,16 @@ import { exportToCSV, exportToPDF } from '../utils/exportUtils';
 // -------------------------------------------------------------------
 
 const headerStyle: React.CSSProperties = {
-    background: 'linear-gradient(135deg, #1e3a5f 0%, #0d9488 100%)',
-    padding: '24px 32px',
+    background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
+    padding: '14px 28px',
     color: '#fff',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+    position: 'sticky' as const,
+    top: 0,
+    zIndex: 50,
 };
 
 const btnStyle: React.CSSProperties = {
@@ -554,39 +557,59 @@ const MJEDrilldown: React.FC = () => {
     }, [initialFilters]);
 
     return (
-        <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#f1f5f9' }}>
+        <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#f1f5f9', overflow: 'hidden' }}>
             {/* Header */}
-            <div style={headerStyle}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                    <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>MJE Drilldown</h1>
-                    {activeInitialFilterTags.length > 0 ? (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                            {activeInitialFilterTags.map((tag, i) => (
-                                <span key={i} style={{
-                                    background: 'rgba(255,255,255,0.15)',
-                                    borderRadius: 20,
-                                    padding: '4px 14px',
-                                    fontSize: 12,
-                                    color: '#fff',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 5,
-                                    border: '1px solid rgba(255,255,255,0.25)',
-                                    whiteSpace: 'nowrap',
-                                }}>
-                                    <span style={{ fontWeight: 700, opacity: 0.85 }}>{tag.label}:</span> {tag.value}
-                                </span>
-                            ))}
-                        </div>
-                    ) : (
-                        <p style={{ margin: '4px 0 0', fontSize: 14, opacity: 0.9 }}>All Journal Entries</p>
-                    )}
+            <div style={{ ...headerStyle, position: 'relative' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <button 
+                        onClick={() => navigate('/reconciliation/mje')} 
+                        style={{
+                            background: 'rgba(255,255,255,0.15)', border: 'none', cursor: 'pointer', fontSize: 18,
+                            padding: '6px 10px', borderRadius: 8, color: '#fff', transition: 'background 0.15s',
+                        }}
+                        title="Back to MJE Dashboard"
+                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
+                    >←</button>
+                    <div>
+                        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>MJE Drilldown</h1>
+                        {activeInitialFilterTags.length > 0 ? (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                                {activeInitialFilterTags.slice(0, 3).map((tag, i) => (
+                                    <span key={i} style={{
+                                        background: 'rgba(255,255,255,0.15)',
+                                        borderRadius: 12,
+                                        padding: '2px 8px',
+                                        fontSize: 10,
+                                        color: '#fff',
+                                    }}>
+                                        {tag.label}: {tag.value}
+                                    </span>
+                                ))}
+                                {activeInitialFilterTags.length > 3 && (
+                                    <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.7)' }}>+{activeInitialFilterTags.length - 3} more</span>
+                                )}
+                            </div>
+                        ) : (
+                            <p style={{ margin: 0, fontSize: 11, opacity: 0.7 }}>All Journal Entries</p>
+                        )}
+                    </div>
                 </div>
-                <div style={{ display: 'flex', gap: 12 }}>
+                {/* Centered Brand */}
+                <h2 
+                    style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 20, fontWeight: 500, color: '#fff', cursor: 'pointer', margin: 0, transition: 'color 0.2s' }}
+                    onClick={() => navigate('/')}
+                    onMouseEnter={e => { (e.currentTarget as HTMLHeadingElement).style.color = 'rgba(255,255,255,0.8)'; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLHeadingElement).style.color = '#fff'; }}
+                    title="Go to Home"
+                >
+                    AskFinanceTech
+                </h2>
+                <div style={{ display: 'flex', gap: 10 }}>
                     <button
                         onClick={handleExportCSV}
                         disabled={rows.length === 0}
-                        style={{ ...btnStyle, opacity: rows.length === 0 ? 0.5 : 1 }}
+                        style={{ ...btnStyle, padding: '8px 14px', fontSize: 12, opacity: rows.length === 0 ? 0.5 : 1 }}
                         onMouseEnter={e => { if (rows.length > 0) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
                         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
                     >
@@ -595,19 +618,11 @@ const MJEDrilldown: React.FC = () => {
                     <button
                         onClick={handleExportPDF}
                         disabled={rows.length === 0 || exporting}
-                        style={{ ...btnStyle, opacity: (rows.length === 0 || exporting) ? 0.5 : 1 }}
+                        style={{ ...btnStyle, padding: '8px 14px', fontSize: 12, opacity: (rows.length === 0 || exporting) ? 0.5 : 1 }}
                         onMouseEnter={e => { if (rows.length > 0 && !exporting) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
                         onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
                     >
-                        {exporting ? '⏳ Exporting...' : '📄 PDF'}
-                    </button>
-                    <button
-                        onClick={() => navigate(-1)}
-                        style={btnStyle}
-                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
-                    >
-                        ← Back to Dashboard
+                        {exporting ? '⏳...' : '📄 PDF'}
                     </button>
                 </div>
             </div>
