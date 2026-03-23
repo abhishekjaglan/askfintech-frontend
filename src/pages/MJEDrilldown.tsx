@@ -299,6 +299,7 @@ const MJEDrilldown: React.FC = () => {
         if (initialFilters.entryType?.length) seed.entryType = initialFilters.entryType;
         if (initialFilters.userId?.length) seed.userId = initialFilters.userId;
         if (initialFilters.period?.length) seed.period = initialFilters.period;
+        if (initialFilters.year?.length) seed.year = initialFilters.year;
         if (initialFilters.account?.length) seed.account = initialFilters.account;
         if (initialFilters.ledgerName?.length) seed.ledgerName = initialFilters.ledgerName;
         if (initialFilters.currency?.length) seed.currency = initialFilters.currency;
@@ -341,6 +342,38 @@ const MJEDrilldown: React.FC = () => {
         
         return { posterIds, headerIds, postedDates, periods, regions, entryTypes, accounts, ledgers, companies, currencies };
     }, [rows]);
+
+    // Year change handler — auto-fill matching periods (same logic as main dashboard)
+    const handleYearChange = useCallback((years: string[]) => {
+        setLocalFilters(prev => {
+            const next = { ...prev };
+            if (years.length > 0) {
+                next.year = years;
+                const yearNums = years.map(Number);
+                const matching = (filterOptions?.periods ?? [])
+                    .filter(p => yearNums.includes(Math.floor(p / 100)))
+                    .map(String);
+                if (matching.length > 0) {
+                    next.period = matching;
+                } else {
+                    delete (next as Record<string, unknown>).period;
+                }
+            } else {
+                delete (next as Record<string, unknown>).year;
+                delete (next as Record<string, unknown>).period;
+            }
+            return next;
+        });
+    }, [filterOptions?.periods]);
+
+    // Narrow available periods to selected years
+    const availablePeriods = useMemo(() => {
+        const allPeriods = (filterOptions?.periods ?? []).map(String);
+        const selectedYears = (localFilters.year as string[]) ?? [];
+        if (selectedYears.length === 0) return allPeriods;
+        const yearNums = selectedYears.map(Number);
+        return allPeriods.filter(p => yearNums.includes(Math.floor(Number(p) / 100)));
+    }, [filterOptions?.periods, localFilters.year]);
 
     // Effective filters: merge initial + local
     const effectiveFilters = useMemo(() => {
@@ -805,10 +838,18 @@ const MJEDrilldown: React.FC = () => {
                     onChange={v => updateArrayFilter('userId', v)}
                 />
 
-                {/* Period */}
+                {/* Financial Year */}
+                <MultiSelect
+                    label="Financial Year"
+                    options={(filterOptions?.years ?? []).map(String)}
+                    selected={(localFilters.year as string[]) ?? []}
+                    onChange={handleYearChange}
+                />
+
+                {/* Period (scoped to selected years) */}
                 <MultiSelect
                     label="Period"
-                    options={filterOptions?.periods?.map(String) ?? dataBasedOptions.periods}
+                    options={availablePeriods.length > 0 ? availablePeriods : dataBasedOptions.periods}
                     selected={(localFilters.period as string[]) ?? []}
                     onChange={v => updateArrayFilter('period', v)}
                 />
@@ -938,8 +979,19 @@ const MJEDrilldown: React.FC = () => {
                                                             whiteSpace: 'nowrap', userSelect: 'none', fontSize: 11,
                                                         }}
                                                     >
-                                                        {flexRender(header.column.columnDef.header, header.getContext())}
-                                                        {{ asc: ' ↑', desc: ' ↓' }[header.column.getIsSorted() as string] ?? ''}
+                                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                                            {flexRender(header.column.columnDef.header, header.getContext())}
+                                                            {header.column.getCanSort() && (
+                                                                <span style={{ display: 'inline-flex', flexDirection: 'column', lineHeight: 0 }}>
+                                                                    <svg width="8" height="6" viewBox="0 0 8 6" style={{ marginBottom: 1 }}>
+                                                                        <path d="M4 0L7.5 5.5H0.5L4 0Z" fill={header.column.getIsSorted() === 'asc' ? '#4338ca' : '#cbd5e1'} />
+                                                                    </svg>
+                                                                    <svg width="8" height="6" viewBox="0 0 8 6" style={{ marginTop: 1 }}>
+                                                                        <path d="M4 6L0.5 0.5H7.5L4 6Z" fill={header.column.getIsSorted() === 'desc' ? '#4338ca' : '#cbd5e1'} />
+                                                                    </svg>
+                                                                </span>
+                                                            )}
+                                                        </span>
                                                     </th>
                                                 ))}
                                             </tr>
