@@ -28,6 +28,7 @@ import {
     type MJEFilters,
     type DrilldownRow,
     type FilterOptions,
+    type Granularity,
 } from '../services/mjeAnalyticsApi';
 import { exportToCSV, exportToPDF } from '../utils/exportUtils';
 
@@ -110,6 +111,9 @@ const fmtInt = (n: number | string) => {
 };
 
 const fmtNum = (n: number) => (n == null || isNaN(n) ? '0' : n.toLocaleString());
+
+// Stable column helper — defined at module level to avoid useMemo dependency warnings
+const columnHelper = createColumnHelper<DrilldownRow>();
 
 // -------------------------------------------------------------------
 // Multi-select dropdown primitive (matching dashboard)
@@ -310,6 +314,7 @@ const MJEDrilldown: React.FC = () => {
     const [nextCursor, setNextCursor] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [exporting, setExporting] = useState(false);
+    const [granularity, setGranularity] = useState<Granularity>('header');
     
     // Table state
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -350,7 +355,7 @@ const MJEDrilldown: React.FC = () => {
         setRows([]);
         setNextCursor(null);
         
-        fetchDrilldownData(effectiveFilters, drilldownField, drilldownValue, null, 1000)
+        fetchDrilldownData(effectiveFilters, drilldownField, drilldownValue, null, 1000, granularity)
             .then(result => {
                 if (cancelled) return;
                 setRows(result.rows);
@@ -367,7 +372,7 @@ const MJEDrilldown: React.FC = () => {
             });
         
         return () => { cancelled = true; };
-    }, [effectiveFilters, drilldownField, drilldownValue]);
+    }, [effectiveFilters, drilldownField, drilldownValue, granularity]);
 
     // Load more handler
     const handleLoadMore = useCallback(async () => {
@@ -375,34 +380,34 @@ const MJEDrilldown: React.FC = () => {
         
         setLoadingMore(true);
         try {
-            const result = await fetchDrilldownData(effectiveFilters, drilldownField, drilldownValue, nextCursor, 1000);
+            const result = await fetchDrilldownData(effectiveFilters, drilldownField, drilldownValue, nextCursor, 1000, granularity);
             setRows(prev => [...prev, ...result.rows]);
             setHasMore(result.hasMore);
             setNextCursor(result.nextCursor);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Load more error:', err);
         } finally {
             setLoadingMore(false);
         }
-    }, [effectiveFilters, drilldownField, drilldownValue, hasMore, loadingMore, nextCursor]);
+    }, [effectiveFilters, drilldownField, drilldownValue, hasMore, loadingMore, nextCursor, granularity]);
 
     // Filter update helpers
     const updateArrayFilter = useCallback((key: keyof MJEFilters, vals: string[]) => {
         setLocalFilters(prev => {
             const next = { ...prev };
             if (vals.length) {
-                (next as any)[key] = vals;
+                (next as Record<string, unknown>)[key] = vals;
             } else {
-                delete (next as any)[key];
+                delete (next as Record<string, unknown>)[key];
             }
             return next;
         });
     }, []);
 
-    // Table columns
-    const columnHelper = createColumnHelper<DrilldownRow>();
+    // Table columns — columnHelper is stable (no component state dependency)
 
-    const columns = useMemo(() => [
+    // Header-level columns (grouped by header name)
+    const headerColumns = useMemo(() => [
         columnHelper.accessor('poster_id', {
             header: 'Posted By',
             cell: info => {
@@ -416,21 +421,22 @@ const MJEDrilldown: React.FC = () => {
         }),
         columnHelper.accessor('journal_entry_header_name', {
             header: 'Header Name',
-            cell: info => {
-                const val = info.getValue();
-                if (!val) return '—';
-                return val.length > 35 ? `${val.slice(0, 35)}...` : val;
-            },
+            cell: info => info.getValue() || '—',
             filterFn: 'includesString',
+            minSize: 300,
         }),
         columnHelper.accessor('gl_posted_date_utc', {
             header: 'Posted Date',
             cell: info => info.getValue()?.slice(0, 10) || '—',
+            size: 90,
+            maxSize: 100,
         }),
         columnHelper.accessor('accounting_period_year_month', {
             header: 'Period',
-            cell: info => fmtInt(info.getValue()), // No commas, plain integer
+            cell: info => fmtInt(info.getValue()),
             filterFn: 'includesString',
+            size: 70,
+            maxSize: 80,
         }),
         columnHelper.accessor('region', {
             header: 'Region',
@@ -441,6 +447,8 @@ const MJEDrilldown: React.FC = () => {
             header: 'Entry Type',
             cell: info => info.getValue() || '—',
             filterFn: 'includesString',
+            size: 100,
+            maxSize: 120,
         }),
         columnHelper.accessor('account', {
             header: 'Account',
@@ -461,6 +469,92 @@ const MJEDrilldown: React.FC = () => {
             header: 'Currency',
             cell: info => info.getValue() || '—',
             filterFn: 'includesString',
+            size: 70,
+            maxSize: 80,
+        }),
+        columnHelper.accessor('debit_usd', {
+            header: 'Debit (USD)',
+            cell: info => fmtUSD(info.getValue()),
+        }),
+        columnHelper.accessor('credit_usd', {
+            header: 'Credit (USD)',
+            cell: info => fmtUSD(info.getValue()),
+        }),
+        columnHelper.accessor('net_usd', {
+            header: 'Net (USD)',
+            cell: info => fmtUSD(info.getValue()),
+        }),
+        columnHelper.accessor('line_count', {
+            header: 'Lines',
+            cell: info => fmtNum(info.getValue() ?? 0),
+        }),
+    ], []);
+
+    // Line-level columns (raw rows)
+    const lineColumns = useMemo(() => [
+        columnHelper.accessor('poster_id', {
+            header: 'Posted By',
+            cell: info => {
+                const row = info.row.original;
+                const name = row.poster_name;
+                const id = info.getValue();
+                if (name) return `${name}${id ? ` (${id})` : ''}`;
+                return id || '—';
+            },
+            filterFn: 'includesString',
+        }),
+        columnHelper.accessor('journal_entry_header_name', {
+            header: 'Header Name',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+            minSize: 300,
+        }),
+        columnHelper.accessor('gl_posted_date_utc', {
+            header: 'Posted Date',
+            cell: info => info.getValue()?.slice(0, 10) || '—',
+            size: 90,
+            maxSize: 100,
+        }),
+        columnHelper.accessor('accounting_period_year_month', {
+            header: 'Period',
+            cell: info => fmtInt(info.getValue()),
+            filterFn: 'includesString',
+            size: 70,
+            maxSize: 80,
+        }),
+        columnHelper.accessor('region', {
+            header: 'Region',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+        }),
+        columnHelper.accessor('entry_type', {
+            header: 'Entry Type',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+            size: 100,
+            maxSize: 120,
+        }),
+        columnHelper.accessor('account', {
+            header: 'Account',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+        }),
+        columnHelper.accessor('ledger_name', {
+            header: 'Ledger',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+        }),
+        columnHelper.accessor('company', {
+            header: 'Company',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+        }),
+        columnHelper.accessor('currency', {
+            header: 'Currency',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+            size: 70,
+            maxSize: 80,
         }),
         columnHelper.accessor('debit_usd', {
             header: 'Debit (USD)',
@@ -484,6 +578,8 @@ const MJEDrilldown: React.FC = () => {
         }),
     ], []);
 
+    const columns = granularity === 'header' ? headerColumns : lineColumns;
+
     const table = useReactTable({
         data: rows,
         columns,
@@ -498,24 +594,43 @@ const MJEDrilldown: React.FC = () => {
     // Export handlers
     const handleExportCSV = useCallback(() => {
         const dataToExport = table.getFilteredRowModel().rows.map(r => r.original);
-        exportToCSV(dataToExport, `mje-drilldown-${drilldownField || 'all'}-${new Date().toISOString().slice(0, 10)}`, [
-            { key: 'poster_name', header: 'Posted By' },
-            { key: 'poster_id', header: 'Poster ID' },
-            { key: 'journal_entry_header_name', header: 'Header Name' },
-            { key: 'gl_posted_date_utc', header: 'Posted Date' },
-            { key: 'accounting_period_year_month', header: 'Period' },
-            { key: 'region', header: 'Region' },
-            { key: 'entry_type', header: 'Entry Type' },
-            { key: 'account', header: 'Account' },
-            { key: 'ledger_name', header: 'Ledger' },
-            { key: 'company', header: 'Company' },
-            { key: 'currency', header: 'Currency' },
-            { key: 'debit_usd', header: 'Debit (USD)' },
-            { key: 'credit_usd', header: 'Credit (USD)' },
-            { key: 'net_usd', header: 'Net (USD)' },
-            { key: 'description', header: 'Line Description' },
-        ]);
-    }, [table, drilldownField]);
+        const csvColumns = granularity === 'header'
+            ? [
+                { key: 'poster_name', header: 'Posted By' },
+                { key: 'poster_id', header: 'Poster ID' },
+                { key: 'journal_entry_header_name', header: 'Header Name' },
+                { key: 'gl_posted_date_utc', header: 'Posted Date' },
+                { key: 'accounting_period_year_month', header: 'Period' },
+                { key: 'region', header: 'Region' },
+                { key: 'entry_type', header: 'Entry Type' },
+                { key: 'account', header: 'Account' },
+                { key: 'ledger_name', header: 'Ledger' },
+                { key: 'company', header: 'Company' },
+                { key: 'currency', header: 'Currency' },
+                { key: 'debit_usd', header: 'Debit (USD)' },
+                { key: 'credit_usd', header: 'Credit (USD)' },
+                { key: 'net_usd', header: 'Net (USD)' },
+                { key: 'line_count', header: 'Lines' },
+            ]
+            : [
+                { key: 'poster_name', header: 'Posted By' },
+                { key: 'poster_id', header: 'Poster ID' },
+                { key: 'journal_entry_header_name', header: 'Header Name' },
+                { key: 'gl_posted_date_utc', header: 'Posted Date' },
+                { key: 'accounting_period_year_month', header: 'Period' },
+                { key: 'region', header: 'Region' },
+                { key: 'entry_type', header: 'Entry Type' },
+                { key: 'account', header: 'Account' },
+                { key: 'ledger_name', header: 'Ledger' },
+                { key: 'company', header: 'Company' },
+                { key: 'currency', header: 'Currency' },
+                { key: 'debit_usd', header: 'Debit (USD)' },
+                { key: 'credit_usd', header: 'Credit (USD)' },
+                { key: 'net_usd', header: 'Net (USD)' },
+                { key: 'description', header: 'Line Description' },
+            ];
+        exportToCSV(dataToExport, `mje-drilldown-${drilldownField || 'all'}-${new Date().toISOString().slice(0, 10)}`, csvColumns);
+    }, [table, drilldownField, granularity]);
 
     const handleExportPDF = useCallback(async () => {
         if (!tableRef.current || exporting) return;
@@ -605,7 +720,44 @@ const MJEDrilldown: React.FC = () => {
                 >
                     AskFinanceTech
                 </h2>
-                <div style={{ display: 'flex', gap: 10 }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                    {/* Granularity Toggle (Header / Line) */}
+                    <div style={{
+                        display: 'flex', alignItems: 'center', gap: 10,
+                        background: 'rgba(255,255,255,0.1)', borderRadius: 24, padding: '4px 6px',
+                    }}>
+                        <span style={{
+                            fontSize: 12, fontWeight: 600, color: granularity === 'header' ? '#fff' : 'rgba(255,255,255,0.5)',
+                            transition: 'color 0.2s',
+                        }}>Header</span>
+                        <button
+                            onClick={() => setGranularity(g => g === 'header' ? 'line' : 'header')}
+                            aria-label={`Switch to ${granularity === 'header' ? 'line' : 'header'} level`}
+                            style={{
+                                position: 'relative', width: 44, height: 24, borderRadius: 12,
+                                border: 'none', cursor: 'pointer', padding: 0,
+                                background: granularity === 'line'
+                                    ? 'linear-gradient(135deg, #22d3ee, #6366f1)'
+                                    : 'rgba(255,255,255,0.3)',
+                                transition: 'background 0.3s ease',
+                                boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.2)',
+                            }}
+                        >
+                            <div style={{
+                                position: 'absolute', top: 2,
+                                left: granularity === 'line' ? 22 : 2,
+                                width: 20, height: 20, borderRadius: '50%',
+                                background: '#fff',
+                                boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
+                                transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                            }} />
+                        </button>
+                        <span style={{
+                            fontSize: 12, fontWeight: 600, color: granularity === 'line' ? '#fff' : 'rgba(255,255,255,0.5)',
+                            transition: 'color 0.2s',
+                        }}>Line</span>
+                    </div>
+
                     <button
                         onClick={handleExportCSV}
                         disabled={rows.length === 0}
@@ -747,7 +899,7 @@ const MJEDrilldown: React.FC = () => {
                             marginBottom: 16, paddingBottom: 16, borderBottom: '1px solid #f1f5f9',
                         }}>
                             <div style={{ fontSize: 14, color: '#64748b' }}>
-                                <strong style={{ color: '#1e293b' }}>{fmtNum(rows.length)}</strong> rows loaded
+                                <strong style={{ color: '#1e293b' }}>{fmtNum(rows.length)}</strong> {granularity === 'header' ? 'headers' : 'rows'} loaded
                                 {hasMore && <span> · More available</span>}
                                 {columnFilters.length > 0 && (
                                     <span> · <strong>{fmtNum(table.getFilteredRowModel().rows.length)}</strong> shown after filters</span>
@@ -857,7 +1009,7 @@ const MJEDrilldown: React.FC = () => {
                                         background: loadingMore ? '#f3f4f6' : '#fff',
                                     }}
                                 >
-                                    {loadingMore ? 'Loading...' : 'Load More (1000 rows)'}
+                                    {loadingMore ? 'Loading...' : `Load More (1000 ${granularity === 'header' ? 'headers' : 'rows'})`}
                                 </button>
                             </div>
                         )}

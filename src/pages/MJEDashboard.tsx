@@ -671,6 +671,18 @@ const MJEDashboard: React.FC = () => {
 
             <div ref={dashboardContentRef} style={{ width: '100%', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
 
+                {/* Wait for filter options when 6m is selected, to avoid fetching all data first */}
+                {dataRange === '6m' && !filterOptions ? (
+                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 80 }}>
+                        <div style={{
+                            width: 48, height: 48, border: '4px solid #e5e7eb', borderTopColor: '#4338ca',
+                            borderRadius: '50%', animation: 'spin 0.8s linear infinite',
+                        }} />
+                        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+                    </div>
+                ) : (
+                <>
+
                 {/* ---- KPI Summary ---- */}
                 <KPISummaryCard filters={effectiveFilters} granularity={granularity} />
 
@@ -715,6 +727,8 @@ const MJEDashboard: React.FC = () => {
 
                 {/* Bottom spacer */}
                 <div style={{ height: 40 }} />
+                </>
+                )}
             </div>
 
             {/* Floating MJE Chat Panel */}

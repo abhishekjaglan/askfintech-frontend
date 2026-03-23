@@ -406,6 +406,7 @@ export interface DrilldownRow {
     credit_usd: number;
     net_usd: number;
     description: string;
+    line_count?: number;
 }
 
 export interface DrilldownResult {
@@ -421,13 +422,15 @@ export interface DrilldownResult {
  * @param drilldownValue - Value clicked (e.g., 'AMERICAS')
  * @param cursor - Last ID seen for pagination (null for first page)
  * @param limit - Number of rows to fetch (default 1000)
+ * @param granularity - 'header' groups by header name; 'line' shows raw rows
  */
 export async function fetchDrilldownData(
     filters: MJEFilters,
     drilldownField?: string,
     drilldownValue?: string,
     cursor?: number | null,
-    limit = 1000
+    limit = 1000,
+    granularity: Granularity = 'header'
 ): Promise<DrilldownResult> {
     const extraParams: Record<string, any> = { limit };
     if (drilldownField) extraParams.drilldownField = drilldownField;
@@ -435,7 +438,7 @@ export async function fetchDrilldownData(
     if (cursor != null) extraParams.cursor = cursor;
 
     const res = await apiClient.get('/mje/drilldown', {
-        params: buildParams(filters, extraParams),
+        params: buildParams(filters, extraParams, granularity),
     });
     return {
         rows: res.data.rows,
