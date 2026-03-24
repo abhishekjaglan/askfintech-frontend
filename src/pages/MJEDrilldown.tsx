@@ -370,9 +370,11 @@ const MJEDrilldown: React.FC = () => {
     const availablePeriods = useMemo(() => {
         const allPeriods = (filterOptions?.periods ?? []).map(String);
         const selectedYears = (localFilters.year as string[]) ?? [];
-        if (selectedYears.length === 0) return allPeriods;
-        const yearNums = selectedYears.map(Number);
-        return allPeriods.filter(p => yearNums.includes(Math.floor(Number(p) / 100)));
+        const filtered = selectedYears.length === 0
+            ? allPeriods
+            : allPeriods.filter(p => selectedYears.map(Number).includes(Math.floor(Number(p) / 100)));
+        // Sort descending so most recent periods appear first
+        return filtered.sort((a, b) => Number(b) - Number(a));
     }, [filterOptions?.periods, localFilters.year]);
 
     // Effective filters: merge initial + local
@@ -697,7 +699,7 @@ const MJEDrilldown: React.FC = () => {
         else if (initialFilters.dateFrom) tags.push({ label: 'From', value: initialFilters.dateFrom });
         else if (initialFilters.dateTo) tags.push({ label: 'To', value: initialFilters.dateTo });
         if (initialFilters.department?.length) tags.push({ label: 'Department', value: initialFilters.department.join(', ') });
-        if (initialFilters.hfmProduct?.length) tags.push({ label: 'HFM Product', value: initialFilters.hfmProduct.join(', ') });
+        if (initialFilters.hfmProduct?.length) tags.push({ label: 'Category Type', value: initialFilters.hfmProduct.join(', ') });
         if (initialFilters.year?.length) tags.push({ label: 'Year', value: initialFilters.year.join(', ') });
         if (initialFilters.ledgerType?.length) tags.push({ label: 'Ledger Type', value: initialFilters.ledgerType.join(', ') });
         if (initialFilters.dollarBucket) tags.push({ label: 'Dollar Bucket', value: initialFilters.dollarBucket });

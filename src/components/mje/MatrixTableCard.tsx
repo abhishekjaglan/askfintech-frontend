@@ -91,6 +91,8 @@ const MatrixTableCard: React.FC<Props> = ({ filters, granularity: defaultGranula
                 header: key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
                 cell: (info) => {
                     const raw = info.getValue();
+                    // Period is an integer YYYYMM — display as-is without locale formatting
+                    if (key === 'period') return raw != null ? String(raw) : '—';
                     const isNumericCol = key.includes('usd') || key.includes('debit') || key.includes('credit') || key === 'entry_count';
                     const num = isNumericCol ? Number(raw) : NaN;
                     if (!isNaN(num) && isNumericCol) {
