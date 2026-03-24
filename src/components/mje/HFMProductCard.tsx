@@ -1,5 +1,5 @@
 /**
- * HFM Product Breakdown — horizontal bar chart.
+ * Category Type Breakdown — horizontal bar chart.
  */
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
@@ -130,7 +130,7 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranular
 
     const handleExportCSV = () => {
         exportToCSV(data, 'hfm_product_breakdown', [
-            { key: 'hfm_product', header: 'HFM Product' },
+            { key: 'hfm_product', header: 'Category Type' },
             { key: 'entry_count', header: 'Entry Count' },
             { key: 'usd_volume', header: 'USD Volume' },
             { key: 'unique_users', header: 'Unique Users' },
@@ -141,7 +141,7 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranular
     const handleExportPDF = async () => {
         if (chartRef.current) {
             await exportToPDF(chartRef.current, 'hfm_product_breakdown', {
-                title: 'Journal Entry Classification based on HFM Product',
+                title: 'Journal Entry Classification based on Category Type',
                 orientation: 'landscape',
             });
         }
@@ -149,7 +149,7 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranular
 
     return (
         <Section 
-            title="Journal Entry Classification based on HFM Product" 
+            title="Journal Entry Classification based on Category Type" 
             full
             headerRight={
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

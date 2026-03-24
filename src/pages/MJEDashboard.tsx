@@ -19,10 +19,10 @@ import { useNavigate } from 'react-router-dom';
 import {
     fetchFilterOptions,
     type MJEFilters,
-    type FilterOptions,
-    type Granularity,
+    type FilterOptions
 } from '../services/mjeAnalyticsApi';
 import { exportDashboardToPDF } from '../utils/exportUtils';
+import { useMJEFilterStore } from '../stores/mjeFilterStore';
 
 import {
     KPISummaryCard,
@@ -191,12 +191,16 @@ const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onC
 const MJEDashboard: React.FC = () => {
     const navigate = useNavigate();
 
-    // --- Shared state ---
+    // --- Shared state (persisted in Zustand store across navigation) ---
     const [filterOptions, setFilterOptions] = useState<FilterOptions | null>(null);
-    const [filters, setFilters] = useState<MJEFilters>({});
+    const filters = useMJEFilterStore(s => s.filters);
+    const setFilters = useMJEFilterStore(s => s.setFilters);
+    const granularity = useMJEFilterStore(s => s.granularity);
+    const setGranularity = useMJEFilterStore(s => s.setGranularity);
+    const dataRange = useMJEFilterStore(s => s.dataRange);
+    const setDataRange = useMJEFilterStore(s => s.setDataRange);
+    const clearFilters = useMJEFilterStore(s => s.clearFilters);
     const [groupBy] = useState<'day' | 'week' | 'month'>('week');
-    const [granularity, setGranularity] = useState<Granularity>('header');
-    const [dataRange, setDataRange] = useState<'6m' | 'all'>('6m');
 
     // Compute the last 6 accounting periods from available periods
     const last6Periods = useMemo(() => {
@@ -367,9 +371,11 @@ const MJEDashboard: React.FC = () => {
     const availablePeriods = useMemo(() => {
         const allPeriods = (filterOptions?.periods ?? []).map(String);
         const selectedYears = (filters.year as string[]) ?? [];
-        if (selectedYears.length === 0) return allPeriods;
-        const yearNums = selectedYears.map(Number);
-        return allPeriods.filter(p => yearNums.includes(Math.floor(Number(p) / 100)));
+        const filtered = selectedYears.length === 0
+            ? allPeriods
+            : allPeriods.filter(p => selectedYears.map(Number).includes(Math.floor(Number(p) / 100)));
+        // Sort descending so most recent periods appear first
+        return filtered.sort((a, b) => Number(b) - Number(a));
     }, [filterOptions?.periods, filters.year]);
 
     // ---------------------------------------------------------------
@@ -467,7 +473,7 @@ const MJEDashboard: React.FC = () => {
                             transition: 'color 0.2s',
                         }}>6 Months</span>
                         <button
-                            onClick={() => setDataRange(r => r === '6m' ? 'all' : '6m')}
+                            onClick={() => setDataRange(dataRange === '6m' ? 'all' : '6m')}
                             aria-label={`Switch to ${dataRange === '6m' ? 'all' : '6 months'} data`}
                             style={{
                                 position: 'relative', width: 44, height: 24, borderRadius: 12,
@@ -504,7 +510,7 @@ const MJEDashboard: React.FC = () => {
                             transition: 'color 0.2s',
                         }}>Header</span>
                         <button
-                            onClick={() => setGranularity(g => g === 'header' ? 'line' : 'header')}
+                            onClick={() => setGranularity(granularity === 'header' ? 'line' : 'header')}
                             aria-label={`Switch to ${granularity === 'header' ? 'line' : 'header'} level`}
                             style={{
                                 position: 'relative', width: 44, height: 24, borderRadius: 12,
@@ -627,9 +633,9 @@ const MJEDashboard: React.FC = () => {
                         onChange={v => updateArrayFilter('currency', v)}
                     />
 
-                    {/* Multi-select: HFM Product */}
+                    {/* Multi-select: Category Type (formerly HFM Product) */}
                     <MultiSelect
-                        label="HFM Product"
+                        label="Category Type"
                         options={filterOptions?.hfmProducts ?? []}
                         selected={(filters.hfmProduct as string[]) ?? []}
                         onChange={v => updateArrayFilter('hfmProduct', v)}
@@ -660,7 +666,7 @@ const MJEDashboard: React.FC = () => {
                     />
 
                     {/* Clear filters */}
-                    <button onClick={() => setFilters({})} style={{
+                    <button onClick={() => clearFilters()} style={{
                         padding: '7px 16px', borderRadius: 8, border: '1px solid #d1d5db', background: '#f8fafc',
                         cursor: 'pointer', fontSize: 12, color: '#64748b', fontWeight: 600, transition: 'all 0.15s',
                     }}
@@ -710,7 +716,7 @@ const MJEDashboard: React.FC = () => {
                     <ManagerBreakdownCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                 </div>
 
-                {/* ---- HFM Product (full-width) ---- */}
+                {/* ---- Category Type (full-width) ---- */}
                 <HFMProductCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- Account Trends (full-width) ---- */}
