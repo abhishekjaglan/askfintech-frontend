@@ -28,6 +28,7 @@ export interface MJEFilters {
     ledgerType?: string[];
     department?: string[];
     dollarBucket?: string;
+    includeReversals?: string;  // 'true' | 'false'
 }
 
 export interface KPISummary {
@@ -216,6 +217,7 @@ function buildParams(
     if (filters.ledgerType?.length) params.ledgerType = filters.ledgerType.join(',');
     if (filters.department?.length) params.department = filters.department.join(',');
     if (filters.dollarBucket) params.dollarBucket = filters.dollarBucket;
+    if (filters.includeReversals) params.includeReversals = filters.includeReversals;
 
     if (granularity) params.granularity = granularity;
 
