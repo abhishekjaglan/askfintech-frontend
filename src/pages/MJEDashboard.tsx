@@ -199,8 +199,11 @@ const MJEDashboard: React.FC = () => {
     const setGranularity = useMJEFilterStore(s => s.setGranularity);
     const dataRange = useMJEFilterStore(s => s.dataRange);
     const setDataRange = useMJEFilterStore(s => s.setDataRange);
+    const includeReversals = useMJEFilterStore(s => s.includeReversals);
+    const setIncludeReversals = useMJEFilterStore(s => s.setIncludeReversals);
     const clearFilters = useMJEFilterStore(s => s.clearFilters);
     const [groupBy] = useState<'day' | 'week' | 'month'>('week');
+    const [filtersExpanded, setFiltersExpanded] = useState(true);
 
     // Compute the last 6 accounting periods from available periods
     const last6Periods = useMemo(() => {
@@ -213,20 +216,27 @@ const MJEDashboard: React.FC = () => {
 
     // Effective filters: apply 6-month restriction if toggle is on and user hasn't manually selected periods
     const effectiveFilters = useMemo(() => {
+        const base: MJEFilters = { ...filters };
+
+        // Reversal filter
+        if (!includeReversals) {
+            base.includeReversals = 'false';
+        }
+
         // If user manually selected periods, use those regardless of toggle
         if ((filters.period as string[])?.length > 0) {
-            return filters;
+            return base;
         }
         // If toggle is 'all', no period restriction
         if (dataRange === 'all') {
-            return filters;
+            return base;
         }
         // Otherwise (toggle is '6m'), inject last 6 periods
         if (last6Periods.length > 0) {
-            return { ...filters, period: last6Periods };
+            return { ...base, period: last6Periods };
         }
-        return filters;
-    }, [filters, dataRange, last6Periods]);
+        return base;
+    }, [filters, dataRange, last6Periods, includeReversals]);
 
     // Dashboard content ref for PDF export
     const dashboardContentRef = useRef<HTMLDivElement>(null);
@@ -333,6 +343,8 @@ const MJEDashboard: React.FC = () => {
         });
     }, []);
 
+    // @ts-expect-error — kept for date filter (currently commented out)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const updateFilter = useCallback((key: keyof MJEFilters, val: string) => {
         setFilters(prev => {
             const next = { ...prev };
@@ -431,251 +443,259 @@ const MJEDashboard: React.FC = () => {
     // ===============================================================
 
     return (
-        <div style={{ height: '100vh', overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
-            {/* ---- Top bar ---- */}
-            <div style={{
-                background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
-                padding: '14px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                position: 'sticky', top: 0, zIndex: 50, boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                /* For centered brand positioning */
-            }} className="relative">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <button onClick={() => navigate('/reconciliation')} style={{
-                        background: 'rgba(255,255,255,0.15)', border: 'none', cursor: 'pointer', fontSize: 18,
-                        padding: '6px 10px', borderRadius: 8, color: '#fff', transition: 'background 0.15s',
-                    }} title="Back to Reconciliation Hub"
-                    onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
-                    >←</button>
-                    <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#ffffff', letterSpacing: -0.3 }}>
-                        MJE Analytics Dashboard
-                    </h1>
+        <div className="min-h-screen bg-gray-100">
+            {/* ---- Top bar (ARCS-style sticky header) ---- */}
+            <div className="bg-gradient-to-r from-indigo-950 via-indigo-900 to-indigo-700 shadow sticky top-0 z-50">
+                <div className="w-full px-4 sm:px-6 lg:px-8 py-3">
+                    <div className="flex items-center justify-between relative">
+                        <div className="flex items-center gap-4">
+                            <button
+                                onClick={() => navigate('/reconciliation')}
+                                className="text-white/70 hover:text-white p-2 rounded-md hover:bg-white/10 transition-colors"
+                                title="Back to Reconciliation Hub"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                                </svg>
+                            </button>
+                            <div>
+                                <h1 className="text-lg font-bold text-white">MJE Analytics Dashboard</h1>
+                                <p className="text-xs text-white/60">Manual Journal Entry Trend Analysis</p>
+                            </div>
+                        </div>
+                        {/* Centered Brand */}
+                        <h2
+                            className="absolute left-1/2 transform -translate-x-1/2 text-xl font-medium text-white cursor-pointer hover:text-gray-200 transition-colors"
+                            onClick={() => navigate('/')}
+                            title="Go to Home"
+                        >
+                            AskFinanceTech
+                        </h2>
+                        <div className="flex items-center gap-3">
+                            {/* Export Dashboard Button */}
+                            <button
+                                onClick={handleExportDashboard}
+                                disabled={exporting}
+                                className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-white/10 hover:bg-white/20 border border-white/20 transition-colors disabled:opacity-70 disabled:cursor-wait"
+                                title="Export entire dashboard as PDF"
+                            >
+                                {exporting ? (
+                                    <>
+                                        <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                                        Exporting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                        </svg>
+                                        Export PDF
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                {/* Centered Brand */}
-                <h2 
-                    style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 20, fontWeight: 500, color: '#fff', cursor: 'pointer', margin: 0, transition: 'color 0.2s' }}
-                    onClick={() => navigate('/')}
-                    onMouseEnter={e => { (e.currentTarget as HTMLHeadingElement).style.color = 'rgba(255,255,255,0.8)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLHeadingElement).style.color = '#fff'; }}
-                    title="Go to Home"
-                >
-                    AskFinanceTech
-                </h2>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    {/* Modern granularity toggle */}
-                    {/* Data Range Toggle (6 Months / All) */}
-                    <div style={{
-                        display: 'flex', alignItems: 'center', gap: 10,
-                        background: 'rgba(255,255,255,0.1)', borderRadius: 24, padding: '4px 6px',
-                    }}>
-                        <span style={{
-                            fontSize: 12, fontWeight: 600, color: dataRange === '6m' ? '#fff' : 'rgba(255,255,255,0.5)',
-                            transition: 'color 0.2s',
-                        }}>6 Months</span>
-                        <button
-                            onClick={() => setDataRange(dataRange === '6m' ? 'all' : '6m')}
-                            aria-label={`Switch to ${dataRange === '6m' ? 'all' : '6 months'} data`}
-                            style={{
-                                position: 'relative', width: 44, height: 24, borderRadius: 12,
-                                border: 'none', cursor: 'pointer', padding: 0,
-                                background: dataRange === 'all'
-                                    ? 'linear-gradient(135deg, #f59e0b, #ef4444)'
-                                    : 'rgba(255,255,255,0.3)',
-                                transition: 'background 0.3s ease',
-                                boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.2)',
-                            }}
-                        >
-                            <div style={{
-                                position: 'absolute', top: 2,
-                                left: dataRange === 'all' ? 22 : 2,
-                                width: 20, height: 20, borderRadius: '50%',
-                                background: '#fff',
-                                boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
-                                transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                            }} />
-                        </button>
-                        <span style={{
-                            fontSize: 12, fontWeight: 600, color: dataRange === 'all' ? '#fff' : 'rgba(255,255,255,0.5)',
-                            transition: 'color 0.2s',
-                        }}>All</span>
-                    </div>
+            </div>
 
-                    {/* Granularity Toggle (Header / Line) */}
-                    <div style={{
-                        display: 'flex', alignItems: 'center', gap: 10,
-                        background: 'rgba(255,255,255,0.1)', borderRadius: 24, padding: '4px 6px',
-                    }}>
-                        <span style={{
-                            fontSize: 12, fontWeight: 600, color: granularity === 'header' ? '#fff' : 'rgba(255,255,255,0.5)',
-                            transition: 'color 0.2s',
-                        }}>Header</span>
-                        <button
-                            onClick={() => setGranularity(granularity === 'header' ? 'line' : 'header')}
-                            aria-label={`Switch to ${granularity === 'header' ? 'line' : 'header'} level`}
-                            style={{
-                                position: 'relative', width: 44, height: 24, borderRadius: 12,
-                                border: 'none', cursor: 'pointer', padding: 0,
-                                background: granularity === 'line'
-                                    ? 'linear-gradient(135deg, #22d3ee, #6366f1)'
-                                    : 'rgba(255,255,255,0.3)',
-                                transition: 'background 0.3s ease',
-                                boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.2)',
-                            }}
-                        >
-                            <div style={{
-                                position: 'absolute', top: 2,
-                                left: granularity === 'line' ? 22 : 2,
-                                width: 20, height: 20, borderRadius: '50%',
-                                background: '#fff',
-                                boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
-                                transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                            }} />
-                        </button>
-                        <span style={{
-                            fontSize: 12, fontWeight: 600, color: granularity === 'line' ? '#fff' : 'rgba(255,255,255,0.5)',
-                            transition: 'color 0.2s',
-                        }}>Line</span>
-                    </div>
-
-                    {/* Export Dashboard Button */}
-                    <button
-                        onClick={handleExportDashboard}
-                        disabled={exporting}
-                        style={{
-                            background: 'rgba(255,255,255,0.15)', border: 'none', cursor: exporting ? 'wait' : 'pointer',
-                            fontSize: 12, fontWeight: 600, padding: '8px 14px', borderRadius: 8, color: '#fff',
-                            transition: 'background 0.15s', display: 'flex', alignItems: 'center', gap: 6,
-                            opacity: exporting ? 0.7 : 1,
-                        }}
-                        title="Export entire dashboard as PDF"
-                        onMouseEnter={e => { if (!exporting) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
+            {/* ---- Collapsible Filter Panel (ARCS-style, sticky below header) ---- */}
+            <div className="sticky top-[52px] z-40">
+                <div className="bg-white rounded-b-lg shadow">
+                    {/* Filter Header (always visible, click to expand/collapse) */}
+                    <div
+                        className="flex items-center justify-between px-6 py-3 cursor-pointer hover:bg-gray-50 transition-colors"
+                        onClick={() => setFiltersExpanded(!filtersExpanded)}
                     >
-                        {exporting ? (
-                            <>
-                                <span style={{ width: 14, height: 14, border: '2px solid #fff', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-                                Exporting...
-                            </>
-                        ) : (
-                            <>📄 Export Dashboard</>
+                        <div className="flex items-center gap-2">
+                            <svg
+                                className={`w-4 h-4 transition-transform ${filtersExpanded ? 'rotate-90' : ''}`}
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            >
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                            <h3 className="font-semibold text-gray-700">Filters</h3>
+                            {activeFilterCount > 0 && (
+                                <span className="bg-indigo-100 text-indigo-800 text-xs px-2 py-0.5 rounded-full">
+                                    {activeFilterCount} active
+                                </span>
+                            )}
+                        </div>
+                        {activeFilterCount > 0 && (
+                            <button
+                                onClick={(e) => { e.stopPropagation(); clearFilters(); }}
+                                className="text-sm text-gray-500 hover:text-gray-700"
+                            >
+                                Clear all
+                            </button>
                         )}
-                    </button>
-
-                    <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
-                        Manual Journal Entry Trend Analysis
                     </div>
+
+                    {/* Filter Controls (collapsible) */}
+                    {filtersExpanded && (
+                        <div className="border-t px-6 py-3">
+                            <div className="flex items-end justify-between gap-4">
+                                {/* Filter Dropdowns (left-justified) */}
+                                <div className="flex flex-wrap items-end gap-3">
+                                    <MultiSelect
+                                        label="Accounting Period"
+                                        options={availablePeriods}
+                                        selected={(filters.period as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('period', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Financial Year"
+                                        options={(filterOptions?.years ?? []).map(String)}
+                                        selected={(filters.year as string[]) ?? []}
+                                        onChange={handleYearChange}
+                                    />
+                                    {/* Date range filters (commented out)
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
+                                        <input type="date" value={filters.dateFrom || ''} onChange={e => updateFilter('dateFrom', e.target.value)}
+                                            className="w-full px-3 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
+                                        <input type="date" value={filters.dateTo || ''} onChange={e => updateFilter('dateTo', e.target.value)}
+                                            className="w-full px-3 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                    </div>
+                                    */}
+                                    <MultiSelect
+                                        label="Region"
+                                        options={filterOptions?.regions ?? []}
+                                        selected={(filters.region as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('region', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Account Type"
+                                        options={filterOptions?.entryTypes ?? []}
+                                        selected={(filters.entryType as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('entryType', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Currency"
+                                        options={filterOptions?.currencies ?? []}
+                                        selected={(filters.currency as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('currency', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Category Type"
+                                        options={filterOptions?.hfmProducts ?? []}
+                                        selected={(filters.hfmProduct as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('hfmProduct', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Ledger Type"
+                                        options={filterOptions?.ledgerTypes ?? []}
+                                        selected={(filters.ledgerType as string[]) ?? []}
+                                        onChange={handleLedgerTypeChange}
+                                    />
+                                    <MultiSelect
+                                        label="Ledger Name"
+                                        options={availableLedgerNames}
+                                        selected={(filters.ledgerName as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('ledgerName', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Department"
+                                        options={filterOptions?.departments ?? []}
+                                        selected={(filters.department as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('department', v)}
+                                    />
+                                </div>
+
+                                {/* Toggles (right-justified) */}
+                                <div className="flex items-end gap-3 flex-shrink-0">
+                                    {/* Data Range Toggle */}
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">Data Range</label>
+                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
+                                            <button
+                                                onClick={() => setDataRange('6m')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    dataRange === '6m'
+                                                        ? 'bg-white text-indigo-700 shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                6 Months
+                                            </button>
+                                            <button
+                                                onClick={() => setDataRange('all')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    dataRange === 'all'
+                                                        ? 'bg-amber-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                All Data
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Granularity Toggle */}
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">Granularity</label>
+                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
+                                            <button
+                                                onClick={() => setGranularity('header')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    granularity === 'header'
+                                                        ? 'bg-white text-indigo-700 shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Header
+                                            </button>
+                                            <button
+                                                onClick={() => setGranularity('line')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    granularity === 'line'
+                                                        ? 'bg-teal-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Line
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Reversal Entries Toggle */}
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">Reversal Entries <span className="text-gray-400 italic">(under review)</span></label>
+                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
+                                            <button
+                                                onClick={() => setIncludeReversals(true)}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    includeReversals
+                                                        ? 'bg-white text-indigo-700 shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Include
+                                            </button>
+                                            <button
+                                                onClick={() => setIncludeReversals(false)}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    !includeReversals
+                                                        ? 'bg-red-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Exclude
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {/* ---- Sticky Filters bar ---- */}
-            <div style={{
-                position: 'sticky', top: 52, zIndex: 45,
-                background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(12px)',
-                padding: '12px 28px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                borderBottom: '1px solid #e5e7eb',
-                display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center',
-            }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#6366f1', display: 'inline-block' }} /> Filters
-                        {activeFilterCount > 0 && (
-                            <span style={{
-                                background: '#6366f1', color: '#fff', borderRadius: 10,
-                                padding: '1px 8px', fontSize: 10, fontWeight: 700, marginLeft: 2,
-                            }}>{activeFilterCount} active</span>
-                        )}
-                    </span>
-
-                    {/* Multi-select: Period */}
-                    <MultiSelect
-                        label="Accounting Period"
-                        options={availablePeriods}
-                        selected={(filters.period as string[]) ?? []}
-                        onChange={v => updateArrayFilter('period', v)}
-                    />
-
-                    {/* Multi-select: Year */}
-                    <MultiSelect
-                        label="Financial Year"
-                        options={(filterOptions?.years ?? []).map(String)}
-                        selected={(filters.year as string[]) ?? []}
-                        onChange={handleYearChange}
-                    />
-
-                    {/* Date range */}
-                    <input type="date" value={filters.dateFrom || ''} onChange={e => updateFilter('dateFrom', e.target.value)}
-                        style={inputStyle} title="From date" />
-                    <span style={{ color: '#94a3b8', fontSize: 13 }}>–</span>
-                    <input type="date" value={filters.dateTo || ''} onChange={e => updateFilter('dateTo', e.target.value)}
-                        style={inputStyle} title="To date" />
-
-                    {/* Multi-select: Region */}
-                    <MultiSelect
-                        label="Region"
-                        options={filterOptions?.regions ?? []}
-                        selected={(filters.region as string[]) ?? []}
-                        onChange={v => updateArrayFilter('region', v)}
-                    />
-
-                    {/* Multi-select: Account Type */}
-                    <MultiSelect
-                        label="Account Type"
-                        options={filterOptions?.entryTypes ?? []}
-                        selected={(filters.entryType as string[]) ?? []}
-                        onChange={v => updateArrayFilter('entryType', v)}
-                    />
-
-                    {/* Multi-select: Currency */}
-                    <MultiSelect
-                        label="Currency"
-                        options={filterOptions?.currencies ?? []}
-                        selected={(filters.currency as string[]) ?? []}
-                        onChange={v => updateArrayFilter('currency', v)}
-                    />
-
-                    {/* Multi-select: Category Type (formerly HFM Product) */}
-                    <MultiSelect
-                        label="Category Type"
-                        options={filterOptions?.hfmProducts ?? []}
-                        selected={(filters.hfmProduct as string[]) ?? []}
-                        onChange={v => updateArrayFilter('hfmProduct', v)}
-                    />
-
-                    {/* Multi-select: Ledger Type — auto-selects matching Ledger Names */}
-                    <MultiSelect
-                        label="Ledger Type"
-                        options={filterOptions?.ledgerTypes ?? []}
-                        selected={(filters.ledgerType as string[]) ?? []}
-                        onChange={handleLedgerTypeChange}
-                    />
-
-                    {/* Multi-select: Ledger Name — filtered by selected Ledger Type(s) */}
-                    <MultiSelect
-                        label="Ledger Name"
-                        options={availableLedgerNames}
-                        selected={(filters.ledgerName as string[]) ?? []}
-                        onChange={v => updateArrayFilter('ledgerName', v)}
-                    />
-
-                    {/* Multi-select: Department */}
-                    <MultiSelect
-                        label="Department"
-                        options={filterOptions?.departments ?? []}
-                        selected={(filters.department as string[]) ?? []}
-                        onChange={v => updateArrayFilter('department', v)}
-                    />
-
-                    {/* Clear filters */}
-                    <button onClick={() => clearFilters()} style={{
-                        padding: '7px 16px', borderRadius: 8, border: '1px solid #d1d5db', background: '#f8fafc',
-                        cursor: 'pointer', fontSize: 12, color: '#64748b', fontWeight: 600, transition: 'all 0.15s',
-                    }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#e2e8f0'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#f8fafc'; }}
-                    >✕ Clear</button>
-            </div>
-
-            <div ref={dashboardContentRef} style={{ width: '100%', padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 22 }}>
+            {/* ---- Main Content ---- */}
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+            <div ref={dashboardContentRef} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22 }}>
 
                 {/* Wait for filter options when 6m is selected, to avoid fetching all data first */}
                 {dataRange === '6m' && !filterOptions ? (
@@ -735,6 +755,7 @@ const MJEDashboard: React.FC = () => {
                 <div style={{ height: 40 }} />
                 </>
                 )}
+            </div>
             </div>
 
             {/* Floating MJE Chat Panel */}

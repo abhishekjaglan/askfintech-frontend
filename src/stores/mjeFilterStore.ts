@@ -8,6 +8,8 @@ interface MJEFilterState {
     granularity: Granularity;
     /** 6-month or all data toggle */
     dataRange: '6m' | 'all';
+    /** Include or exclude reversal entries */
+    includeReversals: boolean;
 
     // Actions
     /** Accepts a plain object OR a callback (prev => next) like React's useState */
@@ -16,12 +18,14 @@ interface MJEFilterState {
     clearFilters: () => void;
     setGranularity: (g: Granularity) => void;
     setDataRange: (r: '6m' | 'all') => void;
+    setIncludeReversals: (v: boolean) => void;
 }
 
 export const useMJEFilterStore = create<MJEFilterState>((set) => ({
     filters: {},
     granularity: 'header',
     dataRange: '6m',
+    includeReversals: true,
 
     setFilters: (filtersOrUpdater) =>
         set((state) => ({
@@ -47,4 +51,6 @@ export const useMJEFilterStore = create<MJEFilterState>((set) => ({
     setGranularity: (granularity) => set({ granularity }),
 
     setDataRange: (dataRange) => set({ dataRange }),
+
+    setIncludeReversals: (includeReversals) => set({ includeReversals }),
 }));
