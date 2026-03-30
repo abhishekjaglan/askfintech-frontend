@@ -28,41 +28,13 @@ import {
     type MJEFilters,
     type DrilldownRow,
     type FilterOptions,
-    type Granularity,
 } from '../services/mjeAnalyticsApi';
 import { exportToCSV, exportToPDF } from '../utils/exportUtils';
+import { useMJEFilterStore } from '../stores/mjeFilterStore';
 
 // -------------------------------------------------------------------
-// Styling constants (matching dashboard cards)
+// Styling constants
 // -------------------------------------------------------------------
-
-const headerStyle: React.CSSProperties = {
-    background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
-    padding: '14px 28px',
-    color: '#fff',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-    position: 'sticky' as const,
-    top: 0,
-    zIndex: 50,
-};
-
-const btnStyle: React.CSSProperties = {
-    padding: '10px 20px',
-    borderRadius: 10,
-    border: 'none',
-    background: 'rgba(255,255,255,0.15)',
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 600,
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    transition: 'all 0.2s',
-};
 
 const pageBtnStyle: React.CSSProperties = {
     padding: '10px 24px',
@@ -291,6 +263,14 @@ const MJEDrilldown: React.FC = () => {
     const drilldownField = searchParams.get('drilldownField') || undefined;
     const drilldownValue = searchParams.get('drilldownValue') || undefined;
     
+    // --- Zustand store (shared with main dashboard) ---
+    const granularity = useMJEFilterStore(s => s.granularity);
+    const setGranularity = useMJEFilterStore(s => s.setGranularity);
+    const dataRange = useMJEFilterStore(s => s.dataRange);
+    const setDataRange = useMJEFilterStore(s => s.setDataRange);
+    const reversalMode = useMJEFilterStore(s => s.reversalMode);
+    const setReversalMode = useMJEFilterStore(s => s.setReversalMode);
+    
     // Local filters state — seed from URL params so MultiSelects show pre-applied filters
     const [localFilters, setLocalFilters] = useState<MJEFilters>(() => {
         const seed: MJEFilters = {};
@@ -315,7 +295,7 @@ const MJEDrilldown: React.FC = () => {
     const [nextCursor, setNextCursor] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [exporting, setExporting] = useState(false);
-    const [granularity, setGranularity] = useState<Granularity>('header');
+    const [filtersExpanded, setFiltersExpanded] = useState(true);
     
     // Table state
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -377,10 +357,52 @@ const MJEDrilldown: React.FC = () => {
         return filtered.sort((a, b) => Number(b) - Number(a));
     }, [filterOptions?.periods, localFilters.year]);
 
-    // Effective filters: merge initial + local
+    // ---------------------------------------------------------------
+    // Ledger Type → Ledger Name dependency (mirrors main dashboard)
+    // ---------------------------------------------------------------
+    const getLedgerType = (name: string): string => {
+        if (name === 'ATM Management Ledger') return 'ATM Management Ledger';
+        if (name === 'ATM Consol Hybrid') return 'ATM Consol Hybrid';
+        if (name.includes('-PL-')) return 'Primary Ledger';
+        if (name.includes('-SL-')) return 'Secondary Ledger';
+        return 'Unknown';
+    };
+
+    const handleLedgerTypeChange = useCallback((types: string[]) => {
+        setLocalFilters(prev => {
+            const next = { ...prev };
+            if (types.length > 0) {
+                next.ledgerType = types;
+                const matching = (filterOptions?.ledgerNames ?? [])
+                    .filter(n => types.includes(getLedgerType(n)));
+                if (matching.length > 0) {
+                    next.ledgerName = matching;
+                } else {
+                    delete (next as Record<string, unknown>).ledgerName;
+                }
+            } else {
+                delete (next as Record<string, unknown>).ledgerType;
+                delete (next as Record<string, unknown>).ledgerName;
+            }
+            return next;
+        });
+    }, [filterOptions?.ledgerNames]);
+
+    const availableLedgerNames = useMemo(() => {
+        const allNames = filterOptions?.ledgerNames ?? [];
+        const selectedTypes = (localFilters.ledgerType as string[]) ?? [];
+        if (selectedTypes.length === 0) return allNames;
+        return allNames.filter(n => selectedTypes.includes(getLedgerType(n)));
+    }, [filterOptions?.ledgerNames, localFilters.ledgerType]);
+
+    // Effective filters: merge initial + local + store toggles
     const effectiveFilters = useMemo(() => {
-        return { ...initialFilters, ...localFilters };
-    }, [initialFilters, localFilters]);
+        const base: MJEFilters = { ...initialFilters, ...localFilters };
+        if (reversalMode !== 'include') {
+            base.includeReversals = reversalMode;
+        }
+        return base;
+    }, [initialFilters, localFilters, reversalMode]);
 
     // Fetch data when filters change
     useEffect(() => {
@@ -478,18 +500,11 @@ const MJEDrilldown: React.FC = () => {
             cell: info => info.getValue() || '—',
             filterFn: 'includesString',
         }),
-        columnHelper.accessor('entry_type', {
-            header: 'Entry Type',
-            cell: info => info.getValue() || '—',
-            filterFn: 'includesString',
-            size: 100,
-            maxSize: 120,
-        }),
-        columnHelper.accessor('account', {
-            header: 'Account',
-            cell: info => info.getValue() || '—',
-            filterFn: 'includesString',
-        }),
+        // entry_type & account removed from header view:
+        // A single header can have lines with different entry types / accounts,
+        // but header-level aggregation only picks one arbitrary value.
+        // columnHelper.accessor('entry_type', { ... }),
+        // columnHelper.accessor('account', { ... }),
         columnHelper.accessor('ledger_name', {
             header: 'Ledger',
             cell: info => info.getValue() || '—',
@@ -637,8 +652,6 @@ const MJEDrilldown: React.FC = () => {
                 { key: 'gl_posted_date_utc', header: 'Posted Date' },
                 { key: 'accounting_period_year_month', header: 'Period' },
                 { key: 'region', header: 'Region' },
-                { key: 'entry_type', header: 'Entry Type' },
-                { key: 'account', header: 'Account' },
                 { key: 'ledger_name', header: 'Ledger' },
                 { key: 'company', header: 'Company' },
                 { key: 'currency', header: 'Currency' },
@@ -707,207 +720,283 @@ const MJEDrilldown: React.FC = () => {
     }, [initialFilters]);
 
     return (
-        <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#f1f5f9', overflow: 'hidden' }}>
-            {/* Header */}
-            <div style={{ ...headerStyle, position: 'relative' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <button 
-                        onClick={() => navigate('/reconciliation/mje')} 
-                        style={{
-                            background: 'rgba(255,255,255,0.15)', border: 'none', cursor: 'pointer', fontSize: 18,
-                            padding: '6px 10px', borderRadius: 8, color: '#fff', transition: 'background 0.15s',
-                        }}
-                        title="Back to MJE Dashboard"
-                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
-                    >←</button>
-                    <div>
-                        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>MJE Drilldown</h1>
-                        {activeInitialFilterTags.length > 0 ? (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                                {activeInitialFilterTags.slice(0, 3).map((tag, i) => (
-                                    <span key={i} style={{
-                                        background: 'rgba(255,255,255,0.15)',
-                                        borderRadius: 12,
-                                        padding: '2px 8px',
-                                        fontSize: 10,
-                                        color: '#fff',
-                                    }}>
-                                        {tag.label}: {tag.value}
-                                    </span>
-                                ))}
-                                {activeInitialFilterTags.length > 3 && (
-                                    <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.7)' }}>+{activeInitialFilterTags.length - 3} more</span>
+        <div className="min-h-screen bg-gray-100">
+            {/* ---- Top bar (ARCS-style sticky header) ---- */}
+            <div className="bg-gradient-to-r from-indigo-950 via-indigo-900 to-indigo-700 shadow sticky top-0 z-50">
+                <div className="w-full px-4 sm:px-6 lg:px-8 py-3">
+                    <div className="flex items-center justify-between relative">
+                        <div className="flex items-center gap-4">
+                            <button
+                                onClick={() => navigate('/reconciliation/mje')}
+                                className="text-white/70 hover:text-white p-2 rounded-md hover:bg-white/10 transition-colors"
+                                title="Back to MJE Dashboard"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                                </svg>
+                            </button>
+                            <div>
+                                <h1 className="text-lg font-bold text-white">MJE Drilldown</h1>
+                                {activeInitialFilterTags.length > 0 ? (
+                                    <div className="flex flex-wrap gap-1.5 mt-1">
+                                        {activeInitialFilterTags.slice(0, 3).map((tag, i) => (
+                                            <span key={i} className="bg-white/15 rounded-full px-2 py-0.5 text-[10px] text-white">
+                                                {tag.label}: {tag.value}
+                                            </span>
+                                        ))}
+                                        {activeInitialFilterTags.length > 3 && (
+                                            <span className="text-[10px] text-white/70">+{activeInitialFilterTags.length - 3} more</span>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-white/60">All Journal Entries</p>
                                 )}
                             </div>
-                        ) : (
-                            <p style={{ margin: 0, fontSize: 11, opacity: 0.7 }}>All Journal Entries</p>
+                        </div>
+                        {/* Centered Brand */}
+                        <h2
+                            className="absolute left-1/2 transform -translate-x-1/2 text-xl font-medium text-white cursor-pointer hover:text-gray-200 transition-colors"
+                            onClick={() => navigate('/')}
+                            title="Go to Home"
+                        >
+                            AskFinanceTech
+                        </h2>
+                        <div className="flex items-center gap-3">
+                            <button
+                                onClick={handleExportCSV}
+                                disabled={rows.length === 0}
+                                className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-white/10 hover:bg-white/20 border border-white/20 transition-colors disabled:opacity-50"
+                            >
+                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                CSV
+                            </button>
+                            <button
+                                onClick={handleExportPDF}
+                                disabled={rows.length === 0 || exporting}
+                                className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-white/10 hover:bg-white/20 border border-white/20 transition-colors disabled:opacity-50 disabled:cursor-wait"
+                            >
+                                {exporting ? (
+                                    <>
+                                        <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                                        Exporting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                        </svg>
+                                        PDF
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* ---- Collapsible Filter Panel (ARCS-style, sticky below header) ---- */}
+            <div className="sticky top-[52px] z-40">
+                <div className="bg-white rounded-b-lg shadow">
+                    {/* Filter Header (always visible, click to expand/collapse) */}
+                    <div
+                        className="flex items-center justify-between px-6 py-3 cursor-pointer hover:bg-gray-50 transition-colors"
+                        onClick={() => setFiltersExpanded(!filtersExpanded)}
+                    >
+                        <div className="flex items-center gap-2">
+                            <svg
+                                className={`w-4 h-4 transition-transform ${filtersExpanded ? 'rotate-90' : ''}`}
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            >
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                            <h3 className="font-semibold text-gray-700">Filters</h3>
+                            {activeFilterCount > 0 && (
+                                <span className="bg-indigo-100 text-indigo-800 text-xs px-2 py-0.5 rounded-full">
+                                    {activeFilterCount} active
+                                </span>
+                            )}
+                        </div>
+                        {activeFilterCount > 0 && (
+                            <button
+                                onClick={(e) => { e.stopPropagation(); setLocalFilters({}); }}
+                                className="text-sm text-gray-500 hover:text-gray-700"
+                            >
+                                Clear all
+                            </button>
                         )}
                     </div>
-                </div>
-                {/* Centered Brand */}
-                <h2 
-                    style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontSize: 20, fontWeight: 500, color: '#fff', cursor: 'pointer', margin: 0, transition: 'color 0.2s' }}
-                    onClick={() => navigate('/')}
-                    onMouseEnter={e => { (e.currentTarget as HTMLHeadingElement).style.color = 'rgba(255,255,255,0.8)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLHeadingElement).style.color = '#fff'; }}
-                    title="Go to Home"
-                >
-                    AskFinanceTech
-                </h2>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                    {/* Granularity Toggle (Header / Line) */}
-                    <div style={{
-                        display: 'flex', alignItems: 'center', gap: 10,
-                        background: 'rgba(255,255,255,0.1)', borderRadius: 24, padding: '4px 6px',
-                    }}>
-                        <span style={{
-                            fontSize: 12, fontWeight: 600, color: granularity === 'header' ? '#fff' : 'rgba(255,255,255,0.5)',
-                            transition: 'color 0.2s',
-                        }}>Header</span>
-                        <button
-                            onClick={() => setGranularity(g => g === 'header' ? 'line' : 'header')}
-                            aria-label={`Switch to ${granularity === 'header' ? 'line' : 'header'} level`}
-                            style={{
-                                position: 'relative', width: 44, height: 24, borderRadius: 12,
-                                border: 'none', cursor: 'pointer', padding: 0,
-                                background: granularity === 'line'
-                                    ? 'linear-gradient(135deg, #22d3ee, #6366f1)'
-                                    : 'rgba(255,255,255,0.3)',
-                                transition: 'background 0.3s ease',
-                                boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.2)',
-                            }}
-                        >
-                            <div style={{
-                                position: 'absolute', top: 2,
-                                left: granularity === 'line' ? 22 : 2,
-                                width: 20, height: 20, borderRadius: '50%',
-                                background: '#fff',
-                                boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
-                                transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                            }} />
-                        </button>
-                        <span style={{
-                            fontSize: 12, fontWeight: 600, color: granularity === 'line' ? '#fff' : 'rgba(255,255,255,0.5)',
-                            transition: 'color 0.2s',
-                        }}>Line</span>
-                    </div>
 
-                    <button
-                        onClick={handleExportCSV}
-                        disabled={rows.length === 0}
-                        style={{ ...btnStyle, padding: '8px 14px', fontSize: 12, opacity: rows.length === 0 ? 0.5 : 1 }}
-                        onMouseEnter={e => { if (rows.length > 0) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
-                    >
-                        📥 CSV
-                    </button>
-                    <button
-                        onClick={handleExportPDF}
-                        disabled={rows.length === 0 || exporting}
-                        style={{ ...btnStyle, padding: '8px 14px', fontSize: 12, opacity: (rows.length === 0 || exporting) ? 0.5 : 1 }}
-                        onMouseEnter={e => { if (rows.length > 0 && !exporting) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.25)'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.15)'; }}
-                    >
-                        {exporting ? '⏳...' : '📄 PDF'}
-                    </button>
-                </div>
-            </div>
+                    {/* Filter Controls (collapsible) */}
+                    {filtersExpanded && (
+                        <div className="border-t px-6 py-3">
+                            <div className="flex items-end justify-between gap-4">
+                                {/* Filter Dropdowns (left-justified) */}
+                                <div className="flex flex-wrap items-end gap-3">
+                                    <MultiSelect
+                                        label="Poster ID"
+                                        options={dataBasedOptions.posterIds}
+                                        selected={(localFilters.userId as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('userId', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Accounting Period"
+                                        options={availablePeriods.length > 0 ? availablePeriods : dataBasedOptions.periods}
+                                        selected={(localFilters.period as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('period', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Financial Year"
+                                        options={(filterOptions?.years ?? []).map(String)}
+                                        selected={(localFilters.year as string[]) ?? []}
+                                        onChange={handleYearChange}
+                                    />
+                                    <MultiSelect
+                                        label="Region"
+                                        options={filterOptions?.regions ?? dataBasedOptions.regions}
+                                        selected={(localFilters.region as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('region', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Account Type"
+                                        options={filterOptions?.entryTypes ?? dataBasedOptions.entryTypes}
+                                        selected={(localFilters.entryType as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('entryType', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Currency"
+                                        options={filterOptions?.currencies ?? dataBasedOptions.currencies}
+                                        selected={(localFilters.currency as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('currency', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Category Type"
+                                        options={filterOptions?.hfmProducts ?? []}
+                                        selected={(localFilters.hfmProduct as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('hfmProduct', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Ledger Type"
+                                        options={filterOptions?.ledgerTypes ?? []}
+                                        selected={(localFilters.ledgerType as string[]) ?? []}
+                                        onChange={handleLedgerTypeChange}
+                                    />
+                                    <MultiSelect
+                                        label="Ledger Name"
+                                        options={availableLedgerNames.length > 0 ? availableLedgerNames : dataBasedOptions.ledgers}
+                                        selected={(localFilters.ledgerName as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('ledgerName', v)}
+                                    />
+                                    <MultiSelect
+                                        label="Department"
+                                        options={filterOptions?.departments ?? []}
+                                        selected={(localFilters.department as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('department', v)}
+                                    />
+                                </div>
 
-            {/* Filter bar */}
-            <div style={{
-                background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(12px)',
-                padding: '12px 28px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                borderBottom: '1px solid #e5e7eb',
-                display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center',
-            }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#6366f1', display: 'inline-block' }} /> Filters
-                    {activeFilterCount > 0 && (
-                        <span style={{
-                            background: '#6366f1', color: '#fff', borderRadius: 10,
-                            padding: '1px 8px', fontSize: 10, fontWeight: 700, marginLeft: 2,
-                        }}>{activeFilterCount} active</span>
+                                {/* Toggles (right-justified) */}
+                                <div className="flex items-end gap-3 flex-shrink-0">
+                                    {/* Data Range Toggle */}
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">Data Range</label>
+                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
+                                            <button
+                                                onClick={() => setDataRange('6m')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    dataRange === '6m'
+                                                        ? 'bg-white text-indigo-700 shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                6 Months
+                                            </button>
+                                            <button
+                                                onClick={() => setDataRange('all')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    dataRange === 'all'
+                                                        ? 'bg-amber-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                All Data
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Granularity Toggle */}
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">Granularity</label>
+                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
+                                            <button
+                                                onClick={() => setGranularity('header')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    granularity === 'header'
+                                                        ? 'bg-white text-indigo-700 shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Header
+                                            </button>
+                                            <button
+                                                onClick={() => setGranularity('line')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    granularity === 'line'
+                                                        ? 'bg-teal-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Line
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Reversal Entries Toggle */}
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">Reversal Entries <span className="text-gray-400 italic">(under review)</span></label>
+                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
+                                            <button
+                                                onClick={() => setReversalMode('include')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    reversalMode === 'include'
+                                                        ? 'bg-white text-indigo-700 shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Include
+                                            </button>
+                                            <button
+                                                onClick={() => setReversalMode('exclude')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    reversalMode === 'exclude'
+                                                        ? 'bg-red-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Exclude
+                                            </button>
+                                            <button
+                                                onClick={() => setReversalMode('only')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    reversalMode === 'only'
+                                                        ? 'bg-amber-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Only
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     )}
-                </span>
-
-                {/* Poster ID */}
-                <MultiSelect
-                    label="Poster ID"
-                    options={dataBasedOptions.posterIds}
-                    selected={(localFilters.userId as string[]) ?? []}
-                    onChange={v => updateArrayFilter('userId', v)}
-                />
-
-                {/* Financial Year */}
-                <MultiSelect
-                    label="Financial Year"
-                    options={(filterOptions?.years ?? []).map(String)}
-                    selected={(localFilters.year as string[]) ?? []}
-                    onChange={handleYearChange}
-                />
-
-                {/* Period (scoped to selected years) */}
-                <MultiSelect
-                    label="Period"
-                    options={availablePeriods.length > 0 ? availablePeriods : dataBasedOptions.periods}
-                    selected={(localFilters.period as string[]) ?? []}
-                    onChange={v => updateArrayFilter('period', v)}
-                />
-
-                {/* Region */}
-                <MultiSelect
-                    label="Region"
-                    options={filterOptions?.regions ?? dataBasedOptions.regions}
-                    selected={(localFilters.region as string[]) ?? []}
-                    onChange={v => updateArrayFilter('region', v)}
-                />
-
-                {/* Entry Type */}
-                <MultiSelect
-                    label="Entry Type"
-                    options={filterOptions?.entryTypes ?? dataBasedOptions.entryTypes}
-                    selected={(localFilters.entryType as string[]) ?? []}
-                    onChange={v => updateArrayFilter('entryType', v)}
-                />
-
-                {/* Account */}
-                <MultiSelect
-                    label="Account"
-                    options={filterOptions?.accounts ?? dataBasedOptions.accounts}
-                    selected={(localFilters.account as string[]) ?? []}
-                    onChange={v => updateArrayFilter('account', v)}
-                />
-
-                {/* Ledger */}
-                <MultiSelect
-                    label="Ledger"
-                    options={filterOptions?.ledgerNames ?? dataBasedOptions.ledgers}
-                    selected={(localFilters.ledgerName as string[]) ?? []}
-                    onChange={v => updateArrayFilter('ledgerName', v)}
-                />
-
-                {/* Currency */}
-                <MultiSelect
-                    label="Currency"
-                    options={filterOptions?.currencies ?? dataBasedOptions.currencies}
-                    selected={(localFilters.currency as string[]) ?? []}
-                    onChange={v => updateArrayFilter('currency', v)}
-                />
-
-                {/* Clear filters */}
-                <button onClick={() => setLocalFilters({})} style={{
-                    padding: '7px 16px', borderRadius: 8, border: '1px solid #d1d5db', background: '#f8fafc',
-                    cursor: 'pointer', fontSize: 12, color: '#64748b', fontWeight: 600, transition: 'all 0.15s',
-                }}
-                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#e2e8f0'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#f8fafc'; }}
-                >✕ Clear</button>
+                </div>
             </div>
 
-            {/* Main content - scrollable */}
-            <div style={{ flex: 1, overflow: 'auto', padding: '24px 32px' }}>
+            {/* Main content */}
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
                 {loading ? (
                     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 80 }}>
                         <div style={{

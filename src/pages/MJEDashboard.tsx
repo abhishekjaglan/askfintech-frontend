@@ -199,8 +199,8 @@ const MJEDashboard: React.FC = () => {
     const setGranularity = useMJEFilterStore(s => s.setGranularity);
     const dataRange = useMJEFilterStore(s => s.dataRange);
     const setDataRange = useMJEFilterStore(s => s.setDataRange);
-    const includeReversals = useMJEFilterStore(s => s.includeReversals);
-    const setIncludeReversals = useMJEFilterStore(s => s.setIncludeReversals);
+    const reversalMode = useMJEFilterStore(s => s.reversalMode);
+    const setReversalMode = useMJEFilterStore(s => s.setReversalMode);
     const clearFilters = useMJEFilterStore(s => s.clearFilters);
     const [groupBy] = useState<'day' | 'week' | 'month'>('week');
     const [filtersExpanded, setFiltersExpanded] = useState(true);
@@ -219,8 +219,8 @@ const MJEDashboard: React.FC = () => {
         const base: MJEFilters = { ...filters };
 
         // Reversal filter
-        if (!includeReversals) {
-            base.includeReversals = 'false';
+        if (reversalMode !== 'include') {
+            base.includeReversals = reversalMode;
         }
 
         // If user manually selected periods, use those regardless of toggle
@@ -236,7 +236,7 @@ const MJEDashboard: React.FC = () => {
             return { ...base, period: last6Periods };
         }
         return base;
-    }, [filters, dataRange, last6Periods, includeReversals]);
+    }, [filters, dataRange, last6Periods, reversalMode]);
 
     // Dashboard content ref for PDF export
     const dashboardContentRef = useRef<HTMLDivElement>(null);
@@ -665,9 +665,9 @@ const MJEDashboard: React.FC = () => {
                                         <label className="block text-xs font-medium text-gray-700 mb-1">Reversal Entries <span className="text-gray-400 italic">(under review)</span></label>
                                         <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
                                             <button
-                                                onClick={() => setIncludeReversals(true)}
+                                                onClick={() => setReversalMode('include')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    includeReversals
+                                                    reversalMode === 'include'
                                                         ? 'bg-white text-indigo-700 shadow-sm'
                                                         : 'text-gray-600 hover:text-gray-900'
                                                 }`}
@@ -675,14 +675,24 @@ const MJEDashboard: React.FC = () => {
                                                 Include
                                             </button>
                                             <button
-                                                onClick={() => setIncludeReversals(false)}
+                                                onClick={() => setReversalMode('exclude')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    !includeReversals
+                                                    reversalMode === 'exclude'
                                                         ? 'bg-red-600 text-white shadow-sm'
                                                         : 'text-gray-600 hover:text-gray-900'
                                                 }`}
                                             >
                                                 Exclude
+                                            </button>
+                                            <button
+                                                onClick={() => setReversalMode('only')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    reversalMode === 'only'
+                                                        ? 'bg-amber-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Only
                                             </button>
                                         </div>
                                     </div>
