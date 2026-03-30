@@ -29,7 +29,8 @@ export const ATR_COLORS = {
   aging1: '#90EE90',            // Light Green - 1-30 days
   aging2: '#FFD700',            // Yellow - 31-60 days
   aging3: '#FFA500',            // Orange - 61-90 days
-  aging4: '#DC143C',            // Red - 91+ days
+  aging4: '#FF4500',            // Orange Red - 91-180 days
+  aging5: '#DC143C',            // Red - 180+ days
   
   // Legacy aging buckets
   age030: '#228B22',            // Green - healthy
@@ -51,7 +52,7 @@ export const STATUS_ORDER = [
   'Closed (Auto)',
 ];
 
-export const AGING_BUCKETS = ['0-30 Days', '31-60 Days', '61-90 Days', '91+ Days'];
+export const AGING_BUCKETS = ['Current', '1-30 Days', '31-60 Days', '61-90 Days', '91-180 Days', '180+ Days'];
 
 export const DAYS_LATE_BUCKETS = ['1', '2', '3', '4', '5-30', '30+'];
 
@@ -197,10 +198,12 @@ export function getStatusColor(status: string): string {
  * Get aging bucket color
  */
 export function getAgingColor(bucket: string): string {
-  if (bucket.includes('0-30')) return ATR_COLORS.age030;
-  if (bucket.includes('31-60')) return ATR_COLORS.age3160;
-  if (bucket.includes('61-90')) return ATR_COLORS.age6190;
-  return ATR_COLORS.age91plus;
+  if (bucket === 'Current') return ATR_COLORS.current;
+  if (bucket.includes('1-30')) return ATR_COLORS.aging1;
+  if (bucket.includes('31-60')) return ATR_COLORS.aging2;
+  if (bucket.includes('61-90')) return ATR_COLORS.aging3;
+  if (bucket.includes('91-180')) return ATR_COLORS.aging4;
+  return ATR_COLORS.aging5;
 }
 
 /**

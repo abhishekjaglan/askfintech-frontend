@@ -42,8 +42,8 @@ const AgingAmountCard: React.FC<Props> = ({ filters }) => {
     if (!data.length) return {};
 
     const pivoted = pivotForStackedChart(data as unknown as Record<string, unknown>[], 'region', 'aging_bucket', 'abs_amount');
-    const agingBuckets = ['Current', '1-30 Days', '31-60 Days', '61-90 Days', '91+ Days'];
-    const colors = [ATR_COLORS.current, ATR_COLORS.aging1, ATR_COLORS.aging2, ATR_COLORS.aging3, ATR_COLORS.aging4];
+    const agingBuckets = ['Current', '1-30 Days', '31-60 Days', '61-90 Days', '91-180 Days', '180+ Days'];
+    const colors = [ATR_COLORS.current, ATR_COLORS.aging1, ATR_COLORS.aging2, ATR_COLORS.aging3, ATR_COLORS.aging4, ATR_COLORS.aging5];
 
     return {
       tooltip: {
