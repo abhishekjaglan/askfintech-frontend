@@ -246,6 +246,10 @@ function parseFiltersFromParams(params: URLSearchParams): MJEFilters {
     filters.ledgerType = get('ledgerType');
     filters.department = get('department');
     filters.dollarBucket = params.get('dollarBucket') || undefined;
+    const dollarBucketColumn = params.get('dollarBucketColumn');
+    if (dollarBucketColumn === 'net' || dollarBucketColumn === 'debit' || dollarBucketColumn === 'credit' || dollarBucketColumn === 'smart') {
+        filters.dollarBucketColumn = dollarBucketColumn;
+    }
     
     return filters;
 }
@@ -715,7 +719,13 @@ const MJEDrilldown: React.FC = () => {
         if (initialFilters.hfmProduct?.length) tags.push({ label: 'Category Type', value: initialFilters.hfmProduct.join(', ') });
         if (initialFilters.year?.length) tags.push({ label: 'Year', value: initialFilters.year.join(', ') });
         if (initialFilters.ledgerType?.length) tags.push({ label: 'Ledger Type', value: initialFilters.ledgerType.join(', ') });
-        if (initialFilters.dollarBucket) tags.push({ label: 'Dollar Bucket', value: initialFilters.dollarBucket });
+        if (initialFilters.dollarBucket) {
+            // Show which column was used for bucketing (if specified)
+            const colLabel = initialFilters.dollarBucketColumn && initialFilters.dollarBucketColumn !== 'net'
+                ? ` (${initialFilters.dollarBucketColumn.charAt(0).toUpperCase() + initialFilters.dollarBucketColumn.slice(1)})`
+                : '';
+            tags.push({ label: `Dollar Bucket${colLabel}`, value: initialFilters.dollarBucket });
+        }
         return tags;
     }, [initialFilters]);
 
@@ -1052,9 +1062,9 @@ const MJEDrilldown: React.FC = () => {
                         </div>
 
                         {/* Table */}
-                        <div ref={tableRef} style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb' }}>
+                        <div ref={tableRef} style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid #e5e7eb', maxHeight: 'calc(100vh - 280px)', overflowY: 'auto' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-                                <thead>
+                                <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
                                     {table.getHeaderGroups().map((hg: HeaderGroup<DrilldownRow>) => (
                                         <React.Fragment key={hg.id}>
                                             {/* Header row */}
@@ -1092,6 +1102,7 @@ const MJEDrilldown: React.FC = () => {
                                                     <th key={`filter-${header.id}`} style={{
                                                         padding: '6px 8px', background: '#fafbfc',
                                                         borderBottom: '2px solid #e2e8f0',
+                                                        boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
                                                     }}>
                                                         {header.column.getCanFilter() && (
                                                             <input
