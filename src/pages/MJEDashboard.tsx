@@ -318,6 +318,7 @@ const MJEDashboard: React.FC = () => {
             if (additionalFilters.posterId)                             f.userId = [additionalFilters.posterId];
             if (additionalFilters.account && field !== 'account')       f.account = [additionalFilters.account];
             if (additionalFilters.dollarBucket)                         f.dollarBucket = additionalFilters.dollarBucket;
+            if (additionalFilters.dollarBucketColumn)                   f.dollarBucketColumn = additionalFilters.dollarBucketColumn as MJEFilters['dollarBucketColumn'];
         }
 
         // Encode all filters as URL params
@@ -331,6 +332,7 @@ const MJEDashboard: React.FC = () => {
         if (f.hfmProduct?.length)   params.set('hfmProduct', f.hfmProduct.join(','));
         if (f.department?.length)   params.set('department', f.department.join(','));
         if (f.dollarBucket)         params.set('dollarBucket', f.dollarBucket);
+        if (f.dollarBucketColumn)   params.set('dollarBucketColumn', f.dollarBucketColumn);
         if (f.period?.length)       params.set('period', f.period.join(','));
         if (f.year?.length)         params.set('year', f.year.join(','));
         if (f.ledgerName?.length)   params.set('ledgerName', f.ledgerName.join(','));
@@ -755,7 +757,7 @@ const MJEDashboard: React.FC = () => {
                     <RegionDonutCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                 </div>
 
-                {/* ---- Dollar Threshold × Region ---- */}
+                {/* ---- Dollar Threshold × Region (with toggle for Net/Debit/Credit/Smart) ---- */}
                 <DollarThresholdCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- Department Breakdown (full-width) ---- */}

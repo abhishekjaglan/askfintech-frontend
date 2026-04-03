@@ -13,6 +13,15 @@ import apiClient from './api';
 
 export type Granularity = 'header' | 'line';
 
+/**
+ * Threshold column type for dollar bucket calculations.
+ * - 'net': Use net USD amount (debit - credit) — default
+ * - 'debit': Use debit USD amount only
+ * - 'credit': Use credit USD amount only
+ * - 'smart': Try debit first, then credit, then net (prefers non-zero)
+ */
+export type ThresholdColumn = 'net' | 'debit' | 'credit' | 'smart';
+
 export interface MJEFilters {
     dateFrom?: string;
     dateTo?: string;
@@ -28,6 +37,7 @@ export interface MJEFilters {
     ledgerType?: string[];
     department?: string[];
     dollarBucket?: string;
+    dollarBucketColumn?: ThresholdColumn; // which column was used for bucketing (for drilldown filtering)
     includeReversals?: string;  // 'true' | 'false'
 }
 
@@ -217,6 +227,7 @@ function buildParams(
     if (filters.ledgerType?.length) params.ledgerType = filters.ledgerType.join(',');
     if (filters.department?.length) params.department = filters.department.join(',');
     if (filters.dollarBucket) params.dollarBucket = filters.dollarBucket;
+    if (filters.dollarBucketColumn) params.dollarBucketColumn = filters.dollarBucketColumn;
     if (filters.includeReversals) params.includeReversals = filters.includeReversals;
 
     if (granularity) params.granularity = granularity;
@@ -371,10 +382,11 @@ export async function fetchUserCompanyTrend(
 
 export async function fetchDollarThresholdByRegion(
     filters: MJEFilters,
-    granularity: Granularity = 'header'
+    granularity: Granularity = 'header',
+    thresholdColumn: ThresholdColumn = 'net'
 ): Promise<DollarThresholdRow[]> {
     const res = await apiClient.get('/mje/dollar-thresholds', {
-        params: buildParams(filters, {}, granularity),
+        params: buildParams(filters, { thresholdColumn }, granularity),
     });
     return res.data.data;
 }

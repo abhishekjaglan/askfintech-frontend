@@ -87,7 +87,8 @@ export const Section: React.FC<{
     title: string; subtitle?: string; children: React.ReactNode;
     style?: React.CSSProperties; full?: boolean;
     headerRight?: React.ReactNode;
-}> = ({ title, subtitle, children, style, full, headerRight }) => (
+    underReview?: boolean;
+}> = ({ title, subtitle, children, style, full, headerRight, underReview }) => (
     <div style={{
         background: '#ffffff', borderRadius: 16, padding: '24px 28px',
         boxShadow: '0 1px 4px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03)',
@@ -102,6 +103,7 @@ export const Section: React.FC<{
                 }}>
                     <span style={{ width: 4, height: 20, borderRadius: 3, background: 'linear-gradient(180deg, #1e3a5f, #0d9488)', display: 'inline-block' }} />
                     {title}
+                    {underReview && <span style={{ marginLeft: 8, color: '#94a3b8', fontStyle: 'italic', fontSize: 13, fontWeight: 400 }}>(under review)</span>}
                 </h3>
                 {subtitle && <p style={{ margin: '4px 0 0 12px', fontSize: 12, color: '#94a3b8', fontWeight: 400 }}>{subtitle}</p>}
             </div>
