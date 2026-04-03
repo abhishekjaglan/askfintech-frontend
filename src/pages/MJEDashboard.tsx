@@ -18,6 +18,7 @@ import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom';
 import {
     fetchFilterOptions,
+    fetchLastRefresh as fetchMJELastRefresh,
     type MJEFilters,
     type FilterOptions
 } from '../services/mjeAnalyticsApi';
@@ -41,6 +42,7 @@ import {
     ManagerBreakdownCard,
 } from '../components/mje';
 import MJEChatPanel from '../components/mje/MJEChatPanel';
+import DataLoadStatusBanner from '../components/DataLoadStatusBanner';
 
 // ===================================================================
 // Multi-select dropdown primitive
@@ -241,6 +243,18 @@ const MJEDashboard: React.FC = () => {
     // Dashboard content ref for PDF export
     const dashboardContentRef = useRef<HTMLDivElement>(null);
     const [exporting, setExporting] = useState(false);
+    const [lastRefresh, setLastRefresh] = useState<string | null>(null);
+
+    // Fetch last refresh time from MJE analytics
+    useEffect(() => {
+        const fetchLastRefresh = async () => {
+            try {
+                const data = await fetchMJELastRefresh();
+                setLastRefresh(data?.lastRefresh || null);
+            } catch { /* ignore */ }
+        };
+        fetchLastRefresh();
+    }, []);
 
     // Build filter summary for PDF export
     const filterSummary = useMemo(() => {
@@ -460,7 +474,17 @@ const MJEDashboard: React.FC = () => {
                             </button>
                             <div>
                                 <h1 className="text-lg font-bold text-white">MJE Analytics Dashboard</h1>
-                                <p className="text-xs text-white/60">Manual Journal Entry Trend Analysis</p>
+                                <div className="flex items-center gap-3">
+                                    <p className="text-xs text-white/60">Manual Journal Entry Trend Analysis</p>
+                                    <div className="flex items-center gap-1 text-xs text-white/50">
+                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" strokeWidth="2"/><polyline points="12 6 12 12 16 14" strokeWidth="2"/></svg>
+                                        <span>
+                                            Last refresh: {lastRefresh
+                                                ? new Date(lastRefresh).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) + ' ET'
+                                                : '...'}
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         {/* Centered Brand */}
@@ -705,6 +729,9 @@ const MJEDashboard: React.FC = () => {
 
             {/* ---- Main Content ---- */}
             <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+            {/* Data Load Status Banner */}
+            <DataLoadStatusBanner jobName="MJE_INCREMENTAL" dataSourceName="MJE Data" />
+
             <div ref={dashboardContentRef} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22 }}>
 
                 {/* Wait for filter options when 6m is selected, to avoid fetching all data first */}

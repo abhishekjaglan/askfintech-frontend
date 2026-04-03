@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { useConversationStore } from '../stores/conversationStore';
+import apiClient from '../services/api';
 
 interface TopNavbarProps {
      onNewChat?: () => void;
@@ -9,12 +10,63 @@ interface TopNavbarProps {
      isLeftSidebarCollapsed?: boolean;
 }
 
+/**
+ * Format UTC timestamp to EST display string
+ */
+function formatToEST(isoString: string | null): string {
+     if (!isoString) return 'N/A';
+     try {
+          const date = new Date(isoString);
+          return date.toLocaleString('en-US', {
+               timeZone: 'America/New_York',
+               month: 'short',
+               day: 'numeric',
+               hour: '2-digit',
+               minute: '2-digit',
+               hour12: true
+          }) + ' ET';
+     } catch {
+          return 'N/A';
+     }
+}
+
 const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCollapsed }) => {
      const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+     const [lastRefresh, setLastRefresh] = useState<string | null>(null);
      const profileMenuRef = useRef<HTMLDivElement>(null);
      const navigate = useNavigate();
+     const location = useLocation();
      const { user, logout } = useAuthStore();
      const { clearActiveConversation, reset: resetConversations } = useConversationStore();
+
+     // Determine which dashboard we're on
+     const isATRDashboard = location.pathname.startsWith('/atr');
+     const isMJEDashboard = location.pathname.startsWith('/mje-dashboard');
+     const showLastRefresh = isATRDashboard || isMJEDashboard;
+
+     // Fetch last refresh time based on current route
+     useEffect(() => {
+          if (!showLastRefresh) {
+               setLastRefresh(null);
+               return;
+          }
+
+          const fetchLastRefresh = async () => {
+               try {
+                    if (isMJEDashboard) {
+                         const res = await apiClient.get('/mje/last-refresh');
+                         setLastRefresh(res.data?.data?.lastRefresh || null);
+                    } else {
+                         const res = await apiClient.get('/atr/kpis/current');
+                         setLastRefresh(res.data?.data?.last_load_time || null);
+                    }
+               } catch (err) {
+                    console.error('Failed to fetch last refresh:', err);
+               }
+          };
+
+          fetchLastRefresh();
+     }, [location.pathname, isMJEDashboard, showLastRefresh]);
 
      // Get user initials
      const getInitials = () => {
@@ -84,6 +136,29 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                </h1>
 
                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    {/* Last Refresh Time for Dashboard Pages */}
+                    {showLastRefresh && (
+                         <div 
+                              style={{
+                                   display: 'flex',
+                                   alignItems: 'center',
+                                   gap: '6px',
+                                   padding: '6px 12px',
+                                   backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                                   borderRadius: '6px',
+                                   fontSize: '12px',
+                                   color: 'rgba(255, 255, 255, 0.7)'
+                              }}
+                              title="Last data refresh time"
+                         >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                   <circle cx="12" cy="12" r="10"></circle>
+                                   <polyline points="12 6 12 12 16 14"></polyline>
+                              </svg>
+                              <span>Last refresh: {formatToEST(lastRefresh)}</span>
+                         </div>
+                    )}
+
                     {/* Reconciliation Button */}
                     <button 
                          onClick={() => navigate('/reconciliation')}
