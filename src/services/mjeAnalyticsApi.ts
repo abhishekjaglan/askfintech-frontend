@@ -238,6 +238,11 @@ export async function fetchFilterOptions(): Promise<FilterOptions> {
     return res.data.data;
 }
 
+export async function fetchLastRefresh(): Promise<{ lastRefresh: string | null }> {
+    const res = await apiClient.get('/mje/last-refresh');
+    return res.data.data;
+}
+
 export async function fetchKPIs(
     filters: MJEFilters,
     granularity: Granularity = 'header'

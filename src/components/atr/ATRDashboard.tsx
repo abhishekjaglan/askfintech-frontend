@@ -32,6 +32,7 @@ import RejectionsByOrgUnitCard from './RejectionsByOrgUnitCard';
 import RejectionsByRegionCard from './RejectionsByRegionCard';
 import BalanceByOrgUnitCard from './BalanceByOrgUnitCard';
 import BalanceByRegionCard from './BalanceByRegionCard';
+import DataLoadStatusBanner from '../DataLoadStatusBanner';
 
 const TABS = [
   { id: 'current', label: 'Current Status' },
@@ -97,6 +98,9 @@ const ATRDashboard: React.FC = () => {
 
       {/* Main Content */}
       <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+        {/* Data Load Status Banner for Close Task sync */}
+        <DataLoadStatusBanner jobName="CLOSE_TASK_SYNC" dataSourceName="Close Task Data" />
+
         {/* Filters */}
         <ATRFilterPanel filters={filters} onChange={handleFiltersChange} />
 
