@@ -41,150 +41,8 @@ import {
     ManagerBreakdownCard,
 } from '../components/mje';
 import MJEChatPanel from '../components/mje/MJEChatPanel';
+import MJEFilterDropdowns from '../components/mje/MJEFilterDropdowns';
 import DataLoadStatusBanner from '../components/DataLoadStatusBanner';
-
-// ===================================================================
-// Multi-select dropdown primitive
-// ===================================================================
-
-interface MultiSelectProps {
-    label: string;
-    options: string[];
-    selected: string[];
-    onChange: (v: string[]) => void;
-    formatOption?: (o: string) => string;
-}
-
-const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onChange, formatOption = (o) => o }) => {
-    const [open, setOpen] = useState(false);
-    const [search, setSearch] = useState('');
-    const ref = useRef<HTMLDivElement>(null);
-    const searchRef = useRef<HTMLInputElement>(null);
-
-    // close on outside click, reset search
-    useEffect(() => {
-        const handler = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) {
-                setOpen(false);
-                setSearch('');
-            }
-        };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, []);
-
-    // Auto-focus search input when dropdown opens
-    useEffect(() => {
-        if (open && searchRef.current) searchRef.current.focus();
-    }, [open]);
-
-    const toggle = (val: string) => {
-        onChange(
-            selected.includes(val)
-                ? selected.filter(v => v !== val)
-                : [...selected, val],
-        );
-    };
-
-    const filtered = search
-        ? options.filter(o => formatOption(o).toLowerCase().includes(search.toLowerCase()))
-        : options;
-
-    return (
-        <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
-            <button
-                onClick={() => setOpen(o => !o)}
-                style={{
-                    ...inputStyle,
-                    display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer',
-                    background: selected.length ? '#eef2ff' : '#ffffff',
-                    borderColor: selected.length ? '#6366f1' : '#d1d5db',
-                }}
-            >
-                {label}
-                {selected.length > 0 && (
-                    <span style={{
-                        background: '#6366f1', color: '#fff', borderRadius: 10,
-                        padding: '0 7px', fontSize: 10, fontWeight: 700, lineHeight: '18px',
-                    }}>{selected.length}</span>
-                )}
-                <span style={{ marginLeft: 4, fontSize: 10, color: '#94a3b8' }}>▾</span>
-            </button>
-
-            {open && (
-                <div style={{
-                    position: 'absolute', top: '100%', left: 0, zIndex: 100,
-                    background: '#fff', border: '1px solid #e5e7eb', borderRadius: 10,
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)', minWidth: 220, marginTop: 4,
-                    display: 'flex', flexDirection: 'column',
-                }}>
-                    {/* Search */}
-                    <div style={{ padding: '8px 10px 6px', borderBottom: '1px solid #f1f5f9', flexShrink: 0 }}>
-                        <input
-                            ref={searchRef}
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                            placeholder="Search…"
-                            style={{
-                                width: '100%', boxSizing: 'border-box',
-                                padding: '5px 10px', borderRadius: 6, border: '1px solid #e2e8f0',
-                                fontSize: 12, color: '#374151', outline: 'none', background: '#f8fafc',
-                            }}
-                            onKeyDown={e => e.stopPropagation()}
-                        />
-                    </div>
-                    {/* All / +Visible / Clear */}
-                    <div style={{ display: 'flex', gap: 8, padding: '4px 14px 6px', borderBottom: '1px solid #f1f5f9', flexShrink: 0 }}>
-                        <button onClick={() => onChange([...options])}
-                            style={{ fontSize: 11, color: '#2563eb', cursor: 'pointer', background: 'none', border: 'none', fontWeight: 600 }}>
-                            All
-                        </button>
-                        {search && filtered.length > 0 && (
-                            <button onClick={() => {
-                                const extra = filtered.filter(o => !selected.includes(o));
-                                if (extra.length > 0) onChange([...selected, ...extra]);
-                            }}
-                                style={{ fontSize: 11, color: '#0284c7', cursor: 'pointer', background: 'none', border: 'none', fontWeight: 600 }}>
-                                +Visible
-                            </button>
-                        )}
-                        <button onClick={() => onChange([])}
-                            style={{ fontSize: 11, color: '#ef4444', cursor: 'pointer', background: 'none', border: 'none', fontWeight: 600 }}>
-                            Clear
-                        </button>
-                    </div>
-                    {/* Options list */}
-                    <div style={{ maxHeight: 220, overflowY: 'auto' }}>
-                        {filtered.map(opt => (
-                            <label key={opt} style={{
-                                display: 'flex', alignItems: 'center', gap: 8, padding: '5px 14px',
-                                cursor: 'pointer', fontSize: 12, color: '#334155',
-                                background: selected.includes(opt) ? '#f0f4ff' : 'transparent',
-                                transition: 'background 0.1s',
-                            }}
-                            onMouseEnter={e => { if (!selected.includes(opt)) (e.currentTarget as HTMLLabelElement).style.background = '#f8fafc'; }}
-                            onMouseLeave={e => { if (!selected.includes(opt)) (e.currentTarget as HTMLLabelElement).style.background = 'transparent'; }}
-                            >
-                                <input
-                                    type="checkbox"
-                                    checked={selected.includes(opt)}
-                                    onChange={() => toggle(opt)}
-                                    style={{ accentColor: '#6366f1' }}
-                                />
-                                <span style={{ fontWeight: selected.includes(opt) ? 600 : 400 }}>{formatOption(opt)}</span>
-                            </label>
-                        ))}
-                        {filtered.length === 0 && (
-                            <div style={{ padding: '12px 14px', color: '#94a3b8', fontSize: 12, fontStyle: 'italic' }}>
-                                {search ? `No results for "${search}"` : 'No options'}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-};
 
 // ===================================================================
 // Main Dashboard
@@ -305,6 +163,7 @@ const MJEDashboard: React.FC = () => {
             case 'account':     f.account = [value]; break;
             case 'hfmProduct':  f.hfmProduct = [value]; break;
             case 'department':  f.department = [value]; break;
+            case 'hrDepartment': f.hrDepartment = [value]; break;
             case 'ledgerName':  f.ledgerName = [value]; break;
             case 'period':      f.period = [value]; break;
             // 'manager' has no standard filter — handled via drilldownField/Value in backend
@@ -330,6 +189,7 @@ const MJEDashboard: React.FC = () => {
         if (f.account?.length)      params.set('account', f.account.join(','));
         if (f.hfmProduct?.length)   params.set('hfmProduct', f.hfmProduct.join(','));
         if (f.department?.length)   params.set('department', f.department.join(','));
+        if (f.hrDepartment?.length) params.set('hrDepartment', f.hrDepartment.join(','));
         if (f.dollarBucket)         params.set('dollarBucket', f.dollarBucket);
         if (f.dollarBucketColumn)   params.set('dollarBucketColumn', f.dollarBucketColumn);
         if (f.period?.length)       params.set('period', f.period.join(','));
@@ -356,7 +216,7 @@ const MJEDashboard: React.FC = () => {
             }
             return next;
         });
-    }, []);
+    }, [setFilters]);
 
     // @ts-expect-error — kept for date filter (currently commented out)
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -366,7 +226,7 @@ const MJEDashboard: React.FC = () => {
             if (val) { Object.assign(next, { [key]: val }); } else { delete next[key]; }
             return next;
         });
-    }, []);
+    }, [setFilters]);
 
     // When year changes, auto-fill ONLY the periods (YYYYMM) that belong to
     // the selected year(s).  e.g. year 2026 → keep only 202601, 202602, …
@@ -392,7 +252,7 @@ const MJEDashboard: React.FC = () => {
             }
             return next;
         });
-    }, [filterOptions?.periods]);
+    }, [filterOptions?.periods, setFilters]);
 
     // When year(s) are selected, narrow the Period dropdown to only those years
     const availablePeriods = useMemo(() => {
@@ -438,7 +298,7 @@ const MJEDashboard: React.FC = () => {
             }
             return next;
         });
-    }, [filterOptions?.ledgerNames]);
+    }, [filterOptions?.ledgerNames, setFilters]);
 
     // Narrow the Ledger Name dropdown to only names belonging to the selected type(s).
     const availableLedgerNames = useMemo(() => {
@@ -561,75 +421,14 @@ const MJEDashboard: React.FC = () => {
                             <div className="flex items-end justify-between gap-4">
                                 {/* Filter Dropdowns (left-justified) */}
                                 <div className="flex flex-wrap items-end gap-3">
-                                    <MultiSelect
-                                        label="Accounting Period"
-                                        options={availablePeriods}
-                                        selected={(filters.period as string[]) ?? []}
-                                        onChange={v => updateArrayFilter('period', v)}
-                                    />
-                                    <MultiSelect
-                                        label="Financial Year"
-                                        options={(filterOptions?.years ?? []).map(String)}
-                                        selected={(filters.year as string[]) ?? []}
-                                        onChange={handleYearChange}
-                                    />
-                                    {/* Date range filters (commented out)
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
-                                        <input type="date" value={filters.dateFrom || ''} onChange={e => updateFilter('dateFrom', e.target.value)}
-                                            className="w-full px-3 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
-                                        <input type="date" value={filters.dateTo || ''} onChange={e => updateFilter('dateTo', e.target.value)}
-                                            className="w-full px-3 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                                    </div>
-                                    */}
-                                    <MultiSelect
-                                        label="Region"
-                                        options={filterOptions?.regions ?? []}
-                                        selected={(filters.region as string[]) ?? []}
-                                        onChange={v => updateArrayFilter('region', v)}
-                                    />
-                                    <MultiSelect
-                                        label="Account Type"
-                                        options={filterOptions?.entryTypes ?? []}
-                                        selected={(filters.entryType as string[]) ?? []}
-                                        onChange={v => updateArrayFilter('entryType', v)}
-                                    />
-                                    <MultiSelect
-                                        label="Currency"
-                                        options={filterOptions?.currencies ?? []}
-                                        selected={(filters.currency as string[]) ?? []}
-                                        onChange={v => updateArrayFilter('currency', v)}
-                                    />
-                                    <MultiSelect
-                                        label="Category Type"
-                                        options={filterOptions?.hfmProducts ?? []}
-                                        selected={(filters.hfmProduct as string[]) ?? []}
-                                        onChange={v => updateArrayFilter('hfmProduct', v)}
-                                    />
-                                    <MultiSelect
-                                        label="Ledger Type"
-                                        options={filterOptions?.ledgerTypes ?? []}
-                                        selected={(filters.ledgerType as string[]) ?? []}
-                                        onChange={handleLedgerTypeChange}
-                                    />
-                                    <MultiSelect
-                                        label="Ledger Name"
-                                        options={availableLedgerNames}
-                                        selected={(filters.ledgerName as string[]) ?? []}
-                                        onChange={v => updateArrayFilter('ledgerName', v)}
-                                    />
-                                    <MultiSelect
-                                        label="Posted By"
-                                        options={(filterOptions?.posterIds ?? []).map(p => p.id)}
-                                        selected={(filters.userId as string[]) ?? []}
-                                        onChange={v => updateArrayFilter('userId', v)}
-                                        formatOption={id => {
-                                            const match = filterOptions?.posterIds?.find(p => p.id === id);
-                                            return match ? `${match.name} (${match.id})` : id;
-                                        }}
+                                    <MJEFilterDropdowns
+                                        filters={filters}
+                                        filterOptions={filterOptions}
+                                        updateArrayFilter={updateArrayFilter}
+                                        availablePeriods={availablePeriods}
+                                        availableLedgerNames={availableLedgerNames}
+                                        onYearChange={handleYearChange}
+                                        onLedgerTypeChange={handleLedgerTypeChange}
                                     />
                                 </div>
 
@@ -803,16 +602,6 @@ const MJEDashboard: React.FC = () => {
             <MJEChatPanel />
         </div>
     );
-};
-
-// ===================================================================
-// Inline styles
-// ===================================================================
-
-const inputStyle: React.CSSProperties = {
-    padding: '7px 12px', borderRadius: 8, border: '1px solid #d1d5db',
-    background: '#ffffff', fontSize: 12, color: '#374151', outline: 'none', minWidth: 110,
-    transition: 'border-color 0.15s, box-shadow 0.15s',
 };
 
 export default MJEDashboard;

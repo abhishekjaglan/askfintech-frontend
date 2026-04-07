@@ -14,36 +14,45 @@ interface Props {
     onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
 }
 
+const PAGE_SIZE = 10;
+
 const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<UserActivityRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
     const chartRef = useRef<HTMLDivElement>(null);
+    const [page, setPage] = useState(0);
 
     // Sync with parent granularity
     useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
+    // Reset page when filters change
+    useEffect(() => setPage(0), [filters, localGranularity]);
+
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchUserActivity(filters, 10, localGranularity)
+        fetchUserActivity(filters, 200, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
     }, [filters, localGranularity]);
 
+    const totalPages = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
+    const pageData = useMemo(() => data.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), [data, page]);
+
     const handleChartClick = useCallback((params: any) => {
         if (onDrilldown && params.dataIndex !== undefined) {
-            const row = data[params.dataIndex];
+            const row = pageData[params.dataIndex];
             if (row) {
                 onDrilldown('userId', row.user_id);
             }
         }
-    }, [onDrilldown, data]);
+    }, [onDrilldown, pageData]);
 
     const option = useMemo(() => {
-        if (!data.length) return null;
+        if (!pageData.length) return null;
         return {
             tooltip: {
                 trigger: 'axis' as const,
@@ -52,7 +61,7 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
                 borderColor: '#e5e7eb',
                 textStyle: { color: '#1e293b', fontSize: 13 },
                 formatter: (params: any) => {
-                    const row = data[params[0].dataIndex];
+                    const row = pageData[params[0].dataIndex];
                     const displayName = row.employee_name || row.user_id;
                     const empType = row.employee_type === 'NCR Employee' ? 'NCR Employee' : (row.employee_type ? 'Accenture' : null);
                     let html = `<strong>${displayName}</strong>`;
@@ -75,11 +84,11 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
                 },
             },
             grid: { left: 80, right: 40, top: 30, bottom: 60 },
-            xAxis: { type: 'category' as const, data: data.map(r => r.employee_name || r.user_id), axisLabel: { rotate: 45, fontSize: 11, color: '#334155', fontWeight: 500 as const }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
+            xAxis: { type: 'category' as const, data: pageData.map(r => r.employee_name || r.user_id), axisLabel: { rotate: 45, fontSize: 11, color: '#334155', fontWeight: 500 as const }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
             yAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             series: [{
                 type: 'bar' as const,
-                data: data.map((r, i) => ({
+                data: pageData.map((r, i) => ({
                     value: r.entry_count,
                     itemStyle: {
                         color: { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][0] }, { offset: 1, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][1] }] },
@@ -90,7 +99,7 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
                 label: { show: true, position: 'top' as const, fontSize: 10, color: '#64748b', formatter: '{c}' },
             }],
         };
-    }, [data]);
+    }, [pageData]);
 
     const handleExportCSV = () => {
         exportToCSV(data, 'user_activity_top10', [
@@ -119,7 +128,7 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
 
     return (
         <Section
-            title="User Activity — Top 10"
+            title={`User Activity (${data.length} total)`}
             headerRight={
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
@@ -140,6 +149,27 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
                     />
                 ) : <NoData />}
             </div>
+            {totalPages > 1 && (
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 8, paddingBottom: 4 }}>
+                    <button
+                        onClick={() => setPage(p => Math.max(0, p - 1))}
+                        disabled={page === 0}
+                        style={{ padding: '4px 12px', borderRadius: 6, border: '1px solid #cbd5e1', background: page === 0 ? '#f1f5f9' : '#fff', color: page === 0 ? '#94a3b8' : '#334155', cursor: page === 0 ? 'default' : 'pointer', fontSize: 13, fontWeight: 500 }}
+                    >
+                        ◀ Prev
+                    </button>
+                    <span style={{ fontSize: 13, color: '#475569', fontWeight: 500 }}>
+                        Page {page + 1} of {totalPages}
+                    </span>
+                    <button
+                        onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+                        disabled={page >= totalPages - 1}
+                        style={{ padding: '4px 12px', borderRadius: 6, border: '1px solid #cbd5e1', background: page >= totalPages - 1 ? '#f1f5f9' : '#fff', color: page >= totalPages - 1 ? '#94a3b8' : '#334155', cursor: page >= totalPages - 1 ? 'default' : 'pointer', fontSize: 13, fontWeight: 500 }}
+                    >
+                        Next ▶
+                    </button>
+                </div>
+            )}
         </Section>
     );
 };

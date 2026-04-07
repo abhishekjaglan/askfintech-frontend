@@ -36,6 +36,7 @@ export interface MJEFilters {
     ledgerName?: string[];
     ledgerType?: string[];
     department?: string[];
+    hrDepartment?: string[];
     dollarBucket?: string;
     dollarBucketColumn?: ThresholdColumn; // which column was used for bucketing (for drilldown filtering)
     includeReversals?: string;  // 'true' | 'false'
@@ -160,6 +161,7 @@ export interface FilterOptions {
     departments: string[];
     ledgerNames: string[];
     ledgerTypes: string[];
+    hrDepartments: string[];
     posterIds: { id: string; name: string }[];
 }
 
@@ -190,7 +192,7 @@ export interface DollarThresholdRow {
 }
 
 export interface ManagerBreakdownRow {
-    manager: string;
+    department: string;
     user_count: number;
     total_entries: number;
     total_usd_volume: number;
