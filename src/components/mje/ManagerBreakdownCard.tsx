@@ -1,7 +1,7 @@
 /**
- * Manager Breakdown — grouped bar chart (Top 10 managers).
- * Shows entry count, total users, and USD volume per manager.
- * Click a bar to drill down into that manager's entries.
+ * HR Department Breakdown — grouped bar chart (Top 10 departments).
+ * Shows entry count, total users, and USD volume per HR department.
+ * Click a bar to drill down into that department's entries.
  */
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
@@ -16,39 +16,46 @@ interface Props {
     onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
 }
 
+const PAGE_SIZE = 10;
+
 const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<ManagerBreakdownRow[]>([]);
     const [loading, setLoading] = useState(true);
     const chartRef = useRef<HTMLDivElement>(null);
     const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
+    const [page, setPage] = useState(0);
 
     // Sync with parent granularity
     useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
 
+    // Reset page when filters change
+    useEffect(() => setPage(0), [filters, localGranularity]);
+
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchManagerBreakdown(filters, 10, localGranularity)
+        fetchManagerBreakdown(filters, 200, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
     }, [filters, localGranularity]);
 
+    const sorted = useMemo(() => [...data].sort((a, b) => b.total_entries - a.total_entries), [data]);
+    const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+    const pageData = useMemo(() => sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), [sorted, page]);
+
     const handleChartClick = useCallback((params: any) => {
         if (onDrilldown && params.dataIndex !== undefined) {
-            const sorted = [...data].sort((a, b) => b.total_entries - a.total_entries).slice(0, 10);
-            const row = sorted[params.dataIndex];
-            if (row?.manager) {
-                onDrilldown('manager', row.manager);
+            const row = pageData[params.dataIndex];
+            if (row?.department) {
+                onDrilldown('hrDepartment', row.department);
             }
         }
-    }, [onDrilldown, data]);
+    }, [onDrilldown, pageData]);
 
     const option = useMemo(() => {
-        if (!data.length) return null;
-
-        const sorted = [...data].sort((a, b) => b.total_entries - a.total_entries).slice(0, 10);
+        if (!pageData.length) return null;
 
         return {
             tooltip: {
@@ -59,9 +66,9 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
                 textStyle: { color: '#1e293b', fontSize: 13 },
                 formatter: (params: any) => {
                     const idx = params[0]?.dataIndex ?? 0;
-                    const row = sorted[idx];
+                    const row = pageData[idx];
                     if (!row) return '';
-                    return `<strong>${row.manager || 'Unknown'}</strong>`
+                    return `<strong>${row.department || 'Unknown'}</strong>`
                         + `<br/>Entries: <strong>${row.total_entries.toLocaleString()}</strong>`
                         + `<br/>Users: <strong>${row.user_count.toLocaleString()}</strong>`
                         + `<br/>USD Volume: <strong>$${Number(row.total_usd_volume).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong>`;
@@ -70,8 +77,8 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
             grid: { left: 80, right: 40, top: 30, bottom: 60 },
             xAxis: {
                 type: 'category' as const,
-                data: sorted.map(r => {
-                    const name = r.manager || 'Unknown';
+                data: pageData.map(r => {
+                    const name = r.department || 'Unknown';
                     return name.length > 20 ? name.slice(0, 20) + '\u2026' : name;
                 }),
                 axisLabel: { rotate: 45, fontSize: 11, color: '#334155', fontWeight: 500 as const, interval: 0 },
@@ -86,7 +93,7 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
             },
             series: [{
                 type: 'bar' as const,
-                data: sorted.map((r, i) => ({
+                data: pageData.map((r, i) => ({
                     value: r.total_entries,
                     itemStyle: {
                         color: {
@@ -103,11 +110,11 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
                 label: { show: true, position: 'top' as const, fontSize: 10, color: '#64748b', formatter: '{c}' },
             }],
         };
-    }, [data]);
+    }, [pageData]);
 
     const handleExportCSV = useCallback(() => {
-        exportToCSV(data, 'manager_breakdown', [
-            { key: 'manager', header: 'Manager' },
+        exportToCSV(data, 'hr_department_breakdown', [
+            { key: 'department', header: 'Department' },
             { key: 'user_count', header: 'Users' },
             { key: 'total_entries', header: 'Entry Count' },
             { key: 'total_usd_volume', header: 'USD Volume' },
@@ -119,8 +126,8 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
 
     const handleExportPDF = useCallback(async () => {
         if (chartRef.current) {
-            await exportToPDF(chartRef.current, `manager-breakdown-${new Date().toISOString().slice(0, 10)}`, {
-                title: 'Activity by Manager',
+            await exportToPDF(chartRef.current, `hr-department-breakdown-${new Date().toISOString().slice(0, 10)}`, {
+                title: 'Activity by Department',
                 orientation: 'landscape',
                 format: 'a4',
             });
@@ -129,8 +136,8 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
 
     return (
         <Section
-            title="Activity by Manager (Top 10)"
-            subtitle="Entry count per manager. Hover for users & USD volume. Click to drill down."
+            title={`Activity by Department (${sorted.length} total)`}
+            subtitle="Entry count per HR department. Hover for users & USD volume. Click to drill down."
             headerRight={
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
@@ -151,6 +158,27 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
                     />
                 ) : <NoData />}
             </div>
+            {totalPages > 1 && (
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 8, paddingBottom: 4 }}>
+                    <button
+                        onClick={() => setPage(p => Math.max(0, p - 1))}
+                        disabled={page === 0}
+                        style={{ padding: '4px 12px', borderRadius: 6, border: '1px solid #cbd5e1', background: page === 0 ? '#f1f5f9' : '#fff', color: page === 0 ? '#94a3b8' : '#334155', cursor: page === 0 ? 'default' : 'pointer', fontSize: 13, fontWeight: 500 }}
+                    >
+                        ◀ Prev
+                    </button>
+                    <span style={{ fontSize: 13, color: '#475569', fontWeight: 500 }}>
+                        Page {page + 1} of {totalPages}
+                    </span>
+                    <button
+                        onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+                        disabled={page >= totalPages - 1}
+                        style={{ padding: '4px 12px', borderRadius: 6, border: '1px solid #cbd5e1', background: page >= totalPages - 1 ? '#f1f5f9' : '#fff', color: page >= totalPages - 1 ? '#94a3b8' : '#334155', cursor: page >= totalPages - 1 ? 'default' : 'pointer', fontSize: 13, fontWeight: 500 }}
+                    >
+                        Next ▶
+                    </button>
+                </div>
+            )}
         </Section>
     );
 };
