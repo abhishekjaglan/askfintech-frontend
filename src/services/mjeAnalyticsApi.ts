@@ -160,6 +160,7 @@ export interface FilterOptions {
     departments: string[];
     ledgerNames: string[];
     ledgerTypes: string[];
+    posterIds: { id: string; name: string }[];
 }
 
 export interface DepartmentRow {

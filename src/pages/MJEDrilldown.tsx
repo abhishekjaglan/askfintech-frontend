@@ -64,14 +64,15 @@ const inputStyle: React.CSSProperties = {
 // Helpers
 // -------------------------------------------------------------------
 
-const fmtUSD = (n: number) => {
-    if (n == null || isNaN(n)) return '$0.00';
+const fmtUSD = (n: number | string) => {
+    const v = Number(n);
+    if (v == null || isNaN(v)) return '$0.00';
     return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'USD',
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
-    }).format(n);
+    }).format(v);
 };
 
 // Format integer without commas (for IDs and Period)
@@ -82,7 +83,10 @@ const fmtInt = (n: number | string) => {
     return String(Math.floor(num));
 };
 
-const fmtNum = (n: number) => (n == null || isNaN(n) ? '0' : n.toLocaleString());
+const fmtNum = (n: number | string) => {
+    const v = Number(n);
+    return (v == null || isNaN(v)) ? '0' : v.toLocaleString();
+};
 
 // Stable column helper — defined at module level to avoid useMemo dependency warnings
 const columnHelper = createColumnHelper<DrilldownRow>();
@@ -96,9 +100,10 @@ interface MultiSelectProps {
     options: string[];
     selected: string[];
     onChange: (v: string[]) => void;
+    formatOption?: (o: string) => string;
 }
 
-const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onChange }) => {
+const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onChange, formatOption = (o) => o }) => {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
     const ref = useRef<HTMLDivElement>(null);
@@ -128,7 +133,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onC
     };
 
     const filtered = search
-        ? options.filter(o => o.toLowerCase().includes(search.toLowerCase()))
+        ? options.filter(o => formatOption(o).toLowerCase().includes(search.toLowerCase()))
         : options;
 
     return (
@@ -209,7 +214,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onC
                                     onChange={() => toggle(opt)}
                                     style={{ accentColor: '#6366f1' }}
                                 />
-                                <span style={{ fontWeight: selected.includes(opt) ? 600 : 400 }}>{opt}</span>
+                                <span style={{ fontWeight: selected.includes(opt) ? 600 : 400 }}>{formatOption(opt)}</span>
                             </label>
                         ))}
                         {filtered.length === 0 && (
@@ -715,7 +720,6 @@ const MJEDrilldown: React.FC = () => {
             tags.push({ label: 'Date Range', value: `${initialFilters.dateFrom} to ${initialFilters.dateTo}` });
         else if (initialFilters.dateFrom) tags.push({ label: 'From', value: initialFilters.dateFrom });
         else if (initialFilters.dateTo) tags.push({ label: 'To', value: initialFilters.dateTo });
-        if (initialFilters.department?.length) tags.push({ label: 'Department', value: initialFilters.department.join(', ') });
         if (initialFilters.hfmProduct?.length) tags.push({ label: 'Category Type', value: initialFilters.hfmProduct.join(', ') });
         if (initialFilters.year?.length) tags.push({ label: 'Year', value: initialFilters.year.join(', ') });
         if (initialFilters.ledgerType?.length) tags.push({ label: 'Ledger Type', value: initialFilters.ledgerType.join(', ') });
@@ -845,10 +849,14 @@ const MJEDrilldown: React.FC = () => {
                                 {/* Filter Dropdowns (left-justified) */}
                                 <div className="flex flex-wrap items-end gap-3">
                                     <MultiSelect
-                                        label="Poster ID"
-                                        options={dataBasedOptions.posterIds}
+                                        label="Posted By"
+                                        options={filterOptions?.posterIds?.map(p => p.id) ?? dataBasedOptions.posterIds}
                                         selected={(localFilters.userId as string[]) ?? []}
                                         onChange={v => updateArrayFilter('userId', v)}
+                                        formatOption={id => {
+                                            const match = filterOptions?.posterIds?.find(p => p.id === id);
+                                            return match ? `${match.name} (${match.id})` : id;
+                                        }}
                                     />
                                     <MultiSelect
                                         label="Accounting Period"
@@ -897,12 +905,6 @@ const MJEDrilldown: React.FC = () => {
                                         options={availableLedgerNames.length > 0 ? availableLedgerNames : dataBasedOptions.ledgers}
                                         selected={(localFilters.ledgerName as string[]) ?? []}
                                         onChange={v => updateArrayFilter('ledgerName', v)}
-                                    />
-                                    <MultiSelect
-                                        label="Department"
-                                        options={filterOptions?.departments ?? []}
-                                        selected={(localFilters.department as string[]) ?? []}
-                                        onChange={v => updateArrayFilter('department', v)}
                                     />
                                 </div>
 

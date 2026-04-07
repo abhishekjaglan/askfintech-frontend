@@ -75,10 +75,6 @@ const KPISummaryCard: React.FC<Props> = ({ filters, granularity }) => {
                     sub={`↑ ${fmtUSD(Number(data.summary.total_debits_usd))} debits  ↓ ${fmtUSD(Number(data.summary.total_credits_usd))} credits`}
                     accent="#22c55e" />
                 <KPICard label="Unique Users" value={fmtNum(data.summary.unique_users)} accent="#f59e0b" />
-                <KPICard label="Accounts" value={fmtNum(data.summary.unique_accounts)} accent="#06b6d4" />
-                <KPICard label="Regions" value={fmtNum(data.summary.unique_regions)} accent="#8b5cf6" />
-                <KPICard label="Entry Types" value={fmtNum(data.summary.unique_entry_types)} accent="#ef4444" />
-                <KPICard label="Currencies" value={fmtNum(data.summary.unique_currencies)} accent="#14b8a6" />
             </div>
 
             {data.byPeriod.length > 0 && (

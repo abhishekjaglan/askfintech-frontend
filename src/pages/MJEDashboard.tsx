@@ -35,7 +35,6 @@ import {
     UserActivityCard,
     HFMProductCard,
     // AccountTrendsCard,
-    DepartmentCard,
     UserCompanyTrendCard,
     MatrixTableCard,
     TopUsersTableCard,
@@ -53,9 +52,10 @@ interface MultiSelectProps {
     options: string[];
     selected: string[];
     onChange: (v: string[]) => void;
+    formatOption?: (o: string) => string;
 }
 
-const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onChange }) => {
+const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onChange, formatOption = (o) => o }) => {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
     const ref = useRef<HTMLDivElement>(null);
@@ -87,7 +87,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onC
     };
 
     const filtered = search
-        ? options.filter(o => o.toLowerCase().includes(search.toLowerCase()))
+        ? options.filter(o => formatOption(o).toLowerCase().includes(search.toLowerCase()))
         : options;
 
     return (
@@ -171,7 +171,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({ label, options, selected, onC
                                     onChange={() => toggle(opt)}
                                     style={{ accentColor: '#6366f1' }}
                                 />
-                                <span style={{ fontWeight: selected.includes(opt) ? 600 : 400 }}>{opt}</span>
+                                <span style={{ fontWeight: selected.includes(opt) ? 600 : 400 }}>{formatOption(opt)}</span>
                             </label>
                         ))}
                         {filtered.length === 0 && (
@@ -262,7 +262,6 @@ const MJEDashboard: React.FC = () => {
         if (dataRange === '6m') parts.push('Last 6 months');
         if ((filters.region as string[])?.length) parts.push(`Region: ${(filters.region as string[]).join(', ')}`);
         if ((filters.entryType as string[])?.length) parts.push(`Type: ${(filters.entryType as string[]).join(', ')}`);
-        if ((filters.department as string[])?.length) parts.push(`Dept: ${(filters.department as string[]).join(', ')}`);
         if (parts.length === 0) return dataRange === 'all' ? 'All data' : 'Last 6 months';
         return parts.join(' | ');
     }, [filters, dataRange]);
@@ -623,10 +622,14 @@ const MJEDashboard: React.FC = () => {
                                         onChange={v => updateArrayFilter('ledgerName', v)}
                                     />
                                     <MultiSelect
-                                        label="Department"
-                                        options={filterOptions?.departments ?? []}
-                                        selected={(filters.department as string[]) ?? []}
-                                        onChange={v => updateArrayFilter('department', v)}
+                                        label="Posted By"
+                                        options={(filterOptions?.posterIds ?? []).map(p => p.id)}
+                                        selected={(filters.userId as string[]) ?? []}
+                                        onChange={v => updateArrayFilter('userId', v)}
+                                        formatOption={id => {
+                                            const match = filterOptions?.posterIds?.find(p => p.id === id);
+                                            return match ? `${match.name} (${match.id})` : id;
+                                        }}
                                     />
                                 </div>
 
@@ -760,8 +763,7 @@ const MJEDashboard: React.FC = () => {
                 {/* ---- Dollar Threshold × Region (with toggle for Net/Debit/Credit/Smart) ---- */}
                 <DollarThresholdCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
-                {/* ---- Department Breakdown (full-width) ---- */}
-                <DepartmentCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
+
 
                 {/* ---- Top Accounts (full-width) ---- */}
                 <TopAccountsCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
