@@ -31,16 +31,20 @@ export const PALETTE_GRADIENT: [string, string][] = [
 // Formatters
 // -------------------------------------------------------------------
 
-export const fmtUSD = (n: number) => {
-    if (n == null || isNaN(n)) return '$0';
-    const abs = Math.abs(n);
-    if (abs >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
-    if (abs >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-    if (abs >= 1_000) return `$${(n / 1_000).toFixed(1)}K`;
-    return `$${n.toFixed(0)}`;
+export const fmtUSD = (n: number | string) => {
+    const v = Number(n);
+    if (v == null || isNaN(v)) return '$0';
+    const abs = Math.abs(v);
+    if (abs >= 1_000_000_000) return `$${(v / 1_000_000_000).toFixed(1)}B`;
+    if (abs >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
+    if (abs >= 1_000) return `$${(v / 1_000).toFixed(1)}K`;
+    return `$${v.toFixed(0)}`;
 };
 
-export const fmtNum = (n: number) => (n == null || isNaN(n) ? '0' : n.toLocaleString());
+export const fmtNum = (n: number | string) => {
+    const v = Number(n);
+    return (v == null || isNaN(v)) ? '0' : v.toLocaleString();
+};
 
 /**
  * Format a period string (could be ISO date or datetime) to date-only.
