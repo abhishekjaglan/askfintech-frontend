@@ -1,8 +1,9 @@
 /**
  * Threshold Company Table Card
- * Parent rows: one per company (total entries, batches, unique posters).
- * Expand: shows dollar buckets with entries, batches, unique posters,
- *         approved batch count, and ordered approver list.
+ * Parent rows: one per company (total entries).
+ * Expand: shows dollar buckets with entry count + approver distribution
+ *         (how many headers were approved by 0, 1, 2... approvers).
+ * Click a bucket row → drills down to header-level data with approver info.
  */
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import {
@@ -19,7 +20,6 @@ import {
     type MJEFilters,
     type ThresholdCompanySummaryRow,
     type ThresholdCompanyBucketRow,
-    type ThresholdBucketApprover,
     type Granularity,
     type ThresholdColumn,
 } from '../../services/mjeAnalyticsApi';
@@ -89,24 +89,21 @@ const CompanyFilter: React.FC<{
     />
 );
 
-/** Render a single approver badge */
-const ApproverBadge: React.FC<{ approver: ThresholdBucketApprover }> = ({ approver }) => (
-    <span className="inline-flex items-center gap-1 bg-white border border-gray-200 rounded-full px-2.5 py-1 text-xs">
-        <span className="w-5 h-5 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-[10px]">
-            {approver.approval_order}
-        </span>
-        <span className="text-gray-800 font-medium truncate max-w-[140px]" title={approver.user_name || approver.user_id}>
-            {approver.user_name || approver.user_id}
-        </span>
-        <span className="text-gray-400 text-[10px]">({approver.approval_count})</span>
-    </span>
-);
+/** Color-coded badge for approver count = N */
+function approverCountColor(n: number): string {
+    if (n === 0) return 'bg-red-50 text-red-700 border-red-200';
+    if (n === 1) return 'bg-amber-50 text-amber-700 border-amber-200';
+    if (n === 2) return 'bg-green-50 text-green-700 border-green-200';
+    return 'bg-blue-50 text-blue-700 border-blue-200';
+}
 
-/** Expanded detail: bucket rows with approver lists */
+/** Expanded detail: bucket rows with approver distribution + drilldown click */
 const BucketDetail: React.FC<{
+    companyName: string;
     buckets: ThresholdCompanyBucketRow[];
     loading: boolean;
-}> = ({ buckets, loading }) => {
+    onBucketClick: (companyName: string, dollarBucket: string) => void;
+}> = ({ companyName, buckets, loading, onBucketClick }) => {
     if (loading) {
         return (
             <div className="flex items-center justify-center py-6 text-gray-500 text-sm">
@@ -129,38 +126,43 @@ const BucketDetail: React.FC<{
                     <tr className="text-xs text-gray-500 border-b border-gray-200">
                         <th className="text-left py-2 px-3 font-semibold w-[130px]">Dollar Bucket</th>
                         <th className="text-right py-2 px-3 font-semibold w-[80px]">Entries</th>
-                        <th className="text-right py-2 px-3 font-semibold w-[80px]">Batches</th>
-                        <th className="text-right py-2 px-3 font-semibold w-[80px]">Posters</th>
-                        <th className="text-right py-2 px-3 font-semibold w-[90px]">Approved</th>
-                        <th className="text-left py-2 px-3 font-semibold">Approvers (in order)</th>
+                        <th className="text-left py-2 px-3 font-semibold">Approver Distribution (click bucket to drilldown)</th>
                     </tr>
                 </thead>
                 <tbody>
                     {buckets.map(bucket => (
-                        <tr key={bucket.bucket_id} className="border-b border-gray-100 hover:bg-gray-50">
+                        <tr
+                            key={bucket.bucket_id}
+                            className="border-b border-gray-100 hover:bg-indigo-50 cursor-pointer transition-colors"
+                            onClick={() => onBucketClick(companyName, bucket.dollar_bucket)}
+                            title={`Click to drilldown into ${bucket.dollar_bucket} for ${companyName}`}
+                        >
                             <td className="py-2.5 px-3">
                                 <span className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-xs font-medium">
                                     {bucket.dollar_bucket}
                                 </span>
                             </td>
-                            <td className="text-right py-2.5 px-3 text-gray-700">{fmtNum(bucket.entry_count)}</td>
-                            <td className="text-right py-2.5 px-3 text-gray-700">{fmtNum(bucket.batch_count)}</td>
-                            <td className="text-right py-2.5 px-3 text-gray-700">{fmtNum(bucket.unique_posters)}</td>
-                            <td className="text-right py-2.5 px-3">
-                                <span className={bucket.approved_batches > 0 ? 'text-green-700 font-medium' : 'text-gray-400'}>
-                                    {fmtNum(bucket.approved_batches)}
-                                </span>
+                            <td className="text-right py-2.5 px-3 text-gray-700 font-medium">
+                                {fmtNum(bucket.entry_count)}
                             </td>
                             <td className="py-2.5 px-3">
-                                {bucket.approvers.length === 0 ? (
-                                    <span className="text-gray-400 text-xs italic">No approvers</span>
-                                ) : (
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {bucket.approvers.map(a => (
-                                            <ApproverBadge key={`${a.user_id}-${a.approval_order}`} approver={a} />
-                                        ))}
-                                    </div>
-                                )}
+                                <div className="flex flex-wrap gap-2">
+                                    {bucket.approver_distribution.map(d => (
+                                        <span
+                                            key={d.approver_count}
+                                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium ${approverCountColor(d.approver_count)}`}
+                                        >
+                                            <span className="font-bold">{d.approver_count}</span>
+                                            <span className="opacity-70">
+                                                {d.approver_count === 1 ? 'approver' : 'approvers'}:
+                                            </span>
+                                            <span className="font-bold">{fmtNum(d.header_count)}</span>
+                                            <span className="opacity-60">
+                                                {d.header_count === 1 ? 'entry' : 'entries'}
+                                            </span>
+                                        </span>
+                                    ))}
+                                </div>
                             </td>
                         </tr>
                     ))}
@@ -173,6 +175,7 @@ const BucketDetail: React.FC<{
 const ThresholdCompanyTableCard: React.FC<Props> = ({
     filters,
     granularity: defaultGranularity,
+    onDrilldown,
 }) => {
     const [data, setData] = useState<ThresholdCompanySummaryRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -204,13 +207,12 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
         return () => { cancelled = true; };
     }, [filters, localGranularity]);
 
-    // Clear bucket cache when thresholdColumn changes (buckets depend on it)
+    // Clear bucket cache when thresholdColumn changes
     useEffect(() => {
         setBucketCache({});
         setExpanded({});
     }, [thresholdColumn]);
 
-    // Fetch bucket details when a company row is expanded
     const fetchBucketsForCompany = useCallback(async (companyName: string) => {
         if (bucketCache[companyName] || bucketLoading[companyName]) return;
 
@@ -247,6 +249,15 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
         });
     }, [isRowExpanded, fetchBucketsForCompany]);
 
+    /** Navigate to drilldown when a bucket row is clicked */
+    const handleBucketDrilldown = useCallback((companyName: string, dollarBucket: string) => {
+        if (!onDrilldown) return;
+        onDrilldown('companyName', companyName, {
+            dollarBucket,
+            dollarBucketColumn: thresholdColumn,
+        });
+    }, [onDrilldown, thresholdColumn]);
+
     const columnHelper = createColumnHelper<ThresholdCompanySummaryRow>();
 
     const columns = useMemo(() => [
@@ -256,15 +267,7 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
             filterFn: 'includesString',
         }),
         columnHelper.accessor('total_entries', {
-            header: 'Entries',
-            cell: info => fmtNum(info.getValue()),
-        }),
-        columnHelper.accessor('total_batches', {
-            header: 'Batches',
-            cell: info => fmtNum(info.getValue()),
-        }),
-        columnHelper.accessor('unique_posters', {
-            header: 'Unique Posters',
+            header: 'Total Entries',
             cell: info => fmtNum(info.getValue()),
         }),
         columnHelper.display({
@@ -300,31 +303,28 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
     });
 
     const handleExportCSV = () => {
-        // Flatten company + bucket data for export
         const rows: Record<string, string | number>[] = [];
         for (const company of data) {
             const buckets = bucketCache[company.company_name] || [];
             if (buckets.length > 0) {
                 for (const b of buckets) {
-                    rows.push({
-                        company_name: company.company_name,
-                        dollar_bucket: b.dollar_bucket,
-                        entries: b.entry_count,
-                        batches: b.batch_count,
-                        unique_posters: b.unique_posters,
-                        approved_batches: b.approved_batches,
-                        approvers: b.approvers.map(a => a.user_name || a.user_id).join(' → '),
-                    });
+                    for (const d of b.approver_distribution) {
+                        rows.push({
+                            company_name: company.company_name,
+                            dollar_bucket: b.dollar_bucket,
+                            entries: b.entry_count,
+                            approver_count: d.approver_count,
+                            header_count: d.header_count,
+                        });
+                    }
                 }
             } else {
                 rows.push({
                     company_name: company.company_name,
                     dollar_bucket: '',
                     entries: company.total_entries,
-                    batches: company.total_batches,
-                    unique_posters: company.unique_posters,
-                    approved_batches: '',
-                    approvers: '',
+                    approver_count: '',
+                    header_count: '',
                 });
             }
         }
@@ -332,17 +332,15 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
             { key: 'company_name', header: 'Company' },
             { key: 'dollar_bucket', header: 'Dollar Bucket' },
             { key: 'entries', header: 'Entries' },
-            { key: 'batches', header: 'Batches' },
-            { key: 'unique_posters', header: 'Unique Posters' },
-            { key: 'approved_batches', header: 'Approved Batches' },
-            { key: 'approvers', header: 'Approvers (ordered)' },
+            { key: 'approver_count', header: '# Approvers' },
+            { key: 'header_count', header: '# Entries with N Approvers' },
         ]);
     };
 
     const handleExportPDF = async () => {
         if (tableRef.current) {
             await exportToPDF(tableRef.current, `threshold-company-${new Date().toISOString().slice(0, 10)}`, {
-                title: 'Dollar Threshold by Company — Detailed View',
+                title: 'Dollar Threshold by Company',
                 orientation: 'landscape',
                 format: 'a3',
             });
@@ -354,7 +352,7 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
     return (
         <Section
             title="Dollar Threshold by Company"
-            subtitle={`${subtitle} • Click row to expand bucket details`}
+            subtitle={`${subtitle} • Click company to expand, click bucket to drilldown`}
             full
             headerRight={data.length > 0 ? (
                 <div className="flex items-center gap-3">
@@ -437,8 +435,10 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
                                                 <tr style={{ background: '#f8fafc' }}>
                                                     <td colSpan={columns.length} style={{ padding: 0, borderBottom: '1px solid #e2e8f0' }}>
                                                         <BucketDetail
+                                                            companyName={companyName}
                                                             buckets={buckets}
                                                             loading={isLoadingBuckets}
+                                                            onBucketClick={handleBucketDrilldown}
                                                         />
                                                     </td>
                                                 </tr>
