@@ -37,6 +37,7 @@ export interface MJEFilters {
     ledgerType?: string[];
     department?: string[];
     hrDepartment?: string[];
+    companyName?: string[];
     dollarBucket?: string;
     dollarBucketColumn?: ThresholdColumn; // which column was used for bucketing (for drilldown filtering)
     includeReversals?: string;  // 'true' | 'false'
@@ -194,25 +195,18 @@ export interface DollarThresholdRow {
 export interface ThresholdCompanySummaryRow {
     company_name: string;
     total_entries: number;
-    total_batches: number;
-    unique_posters: number;
 }
 
-export interface ThresholdBucketApprover {
-    user_id: string;
-    user_name: string;
-    approval_count: number;
-    approval_order: number;
+export interface ApproverDistributionEntry {
+    approver_count: number;
+    header_count: number;
 }
 
 export interface ThresholdCompanyBucketRow {
     bucket_id: number;
     dollar_bucket: string;
     entry_count: number;
-    batch_count: number;
-    unique_posters: number;
-    approved_batches: number;
-    approvers: ThresholdBucketApprover[];
+    approver_distribution: ApproverDistributionEntry[];
 }
 
 export interface ManagerBreakdownRow {
@@ -242,17 +236,18 @@ function buildParams(
 
     if (filters.dateFrom) params.dateFrom = filters.dateFrom;
     if (filters.dateTo) params.dateTo = filters.dateTo;
-    if (filters.region?.length) params.region = filters.region.join(',');
-    if (filters.entryType?.length) params.entryType = filters.entryType.join(',');
-    if (filters.userId?.length) params.userId = filters.userId.join(',');
-    if (filters.currency?.length) params.currency = filters.currency.join(',');
-    if (filters.account?.length) params.account = filters.account.join(',');
-    if (filters.hfmProduct?.length) params.hfmProduct = filters.hfmProduct.join(',');
-    if (filters.period?.length) params.period = filters.period.join(',');
-    if (filters.year?.length) params.year = filters.year.join(',');
-    if (filters.ledgerName?.length) params.ledgerName = filters.ledgerName.join(',');
-    if (filters.ledgerType?.length) params.ledgerType = filters.ledgerType.join(',');
-    if (filters.department?.length) params.department = filters.department.join(',');
+    if (filters.region?.length) params.region = filters.region.join('|');
+    if (filters.entryType?.length) params.entryType = filters.entryType.join('|');
+    if (filters.userId?.length) params.userId = filters.userId.join('|');
+    if (filters.currency?.length) params.currency = filters.currency.join('|');
+    if (filters.account?.length) params.account = filters.account.join('|');
+    if (filters.hfmProduct?.length) params.hfmProduct = filters.hfmProduct.join('|');
+    if (filters.period?.length) params.period = filters.period.join('|');
+    if (filters.year?.length) params.year = filters.year.join('|');
+    if (filters.ledgerName?.length) params.ledgerName = filters.ledgerName.join('|');
+    if (filters.ledgerType?.length) params.ledgerType = filters.ledgerType.join('|');
+    if (filters.department?.length) params.department = filters.department.join('|');
+    if (filters.companyName?.length) params.companyName = filters.companyName.join('|');
     if (filters.dollarBucket) params.dollarBucket = filters.dollarBucket;
     if (filters.dollarBucketColumn) params.dollarBucketColumn = filters.dollarBucketColumn;
     if (filters.includeReversals) params.includeReversals = filters.includeReversals;
@@ -453,6 +448,8 @@ export interface DrilldownRow {
     net_usd: number;
     description: string;
     line_count?: number;
+    approver_count?: number;
+    approver_names?: string;
 }
 
 export interface DrilldownResult {

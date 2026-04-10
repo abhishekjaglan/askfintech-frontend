@@ -82,11 +82,11 @@ const columnHelper = createColumnHelper<DrilldownRow>();
 
 /**
  * Parse filters from URL search params.
- * Multi-select values are stored as comma-separated strings.
+ * Multi-select values are stored as pipe-separated strings.
  */
 function parseFiltersFromParams(params: URLSearchParams): MJEFilters {
     const filters: MJEFilters = {};
-    const get = (k: string) => params.get(k)?.split(',').filter(Boolean);
+    const get = (k: string) => params.get(k)?.split('|').filter(Boolean);
     
     filters.dateFrom = params.get('dateFrom') || undefined;
     filters.dateTo = params.get('dateTo') || undefined;
@@ -102,6 +102,7 @@ function parseFiltersFromParams(params: URLSearchParams): MJEFilters {
     filters.ledgerType = get('ledgerType');
     filters.department = get('department');
     filters.hrDepartment = get('hrDepartment');
+    filters.companyName = get('companyName');
     filters.dollarBucket = params.get('dollarBucket') || undefined;
     const dollarBucketColumn = params.get('dollarBucketColumn');
     if (dollarBucketColumn === 'net' || dollarBucketColumn === 'debit' || dollarBucketColumn === 'credit' || dollarBucketColumn === 'smart') {
@@ -399,6 +400,26 @@ const MJEDrilldown: React.FC = () => {
             header: 'Lines',
             cell: info => fmtNum(info.getValue() ?? 0),
         }),
+        columnHelper.accessor('approver_count', {
+            header: 'Approvers',
+            cell: info => {
+                const val = info.getValue() ?? 0;
+                return (
+                    <span className={val > 0 ? 'text-green-700 font-medium' : 'text-gray-400'}>
+                        {val}
+                    </span>
+                );
+            },
+        }),
+        columnHelper.accessor('approver_names', {
+            header: 'Approver Names (in order)',
+            cell: info => {
+                const val = info.getValue();
+                if (!val) return <span className="text-gray-400 italic">—</span>;
+                return <span className="text-sm">{val}</span>;
+            },
+            minSize: 250,
+        }),
     ], []);
 
     // Line-level columns (raw rows)
@@ -487,6 +508,26 @@ const MJEDrilldown: React.FC = () => {
             },
             filterFn: 'includesString',
         }),
+        columnHelper.accessor('approver_count', {
+            header: 'Approvers',
+            cell: info => {
+                const val = info.getValue() ?? 0;
+                return (
+                    <span className={val > 0 ? 'text-green-700 font-medium' : 'text-gray-400'}>
+                        {val}
+                    </span>
+                );
+            },
+        }),
+        columnHelper.accessor('approver_names', {
+            header: 'Approver Names (in order)',
+            cell: info => {
+                const val = info.getValue();
+                if (!val) return <span className="text-gray-400 italic">—</span>;
+                return <span className="text-sm">{val}</span>;
+            },
+            minSize: 250,
+        }),
     ], []);
 
     const columns = granularity === 'header' ? headerColumns : lineColumns;
@@ -520,6 +561,8 @@ const MJEDrilldown: React.FC = () => {
                 { key: 'credit_usd', header: 'Credit (USD)' },
                 { key: 'net_usd', header: 'Net (USD)' },
                 { key: 'line_count', header: 'Lines' },
+                { key: 'approver_count', header: 'Approvers' },
+                { key: 'approver_names', header: 'Approver Names (in order)' },
             ]
             : [
                 { key: 'poster_name', header: 'Posted By' },
@@ -537,6 +580,8 @@ const MJEDrilldown: React.FC = () => {
                 { key: 'credit_usd', header: 'Credit (USD)' },
                 { key: 'net_usd', header: 'Net (USD)' },
                 { key: 'description', header: 'Line Description' },
+                { key: 'approver_count', header: 'Approvers' },
+                { key: 'approver_names', header: 'Approver Names (in order)' },
             ];
         exportToCSV(dataToExport, `mje-drilldown-${drilldownField || 'all'}-${new Date().toISOString().slice(0, 10)}`, csvColumns);
     }, [table, drilldownField, granularity]);

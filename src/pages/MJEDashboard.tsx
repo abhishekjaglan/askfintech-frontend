@@ -167,6 +167,7 @@ const MJEDashboard: React.FC = () => {
             case 'hrDepartment': f.hrDepartment = [value]; break;
             case 'ledgerName':  f.ledgerName = [value]; break;
             case 'period':      f.period = [value]; break;
+            case 'companyName': f.companyName = [value]; break;
             // 'manager' has no standard filter — handled via drilldownField/Value in backend
         }
 
@@ -178,25 +179,27 @@ const MJEDashboard: React.FC = () => {
             if (additionalFilters.account && field !== 'account')       f.account = [additionalFilters.account];
             if (additionalFilters.dollarBucket)                         f.dollarBucket = additionalFilters.dollarBucket;
             if (additionalFilters.dollarBucketColumn)                   f.dollarBucketColumn = additionalFilters.dollarBucketColumn as MJEFilters['dollarBucketColumn'];
+            if (additionalFilters.companyName)                            f.companyName = [additionalFilters.companyName];
         }
 
         // Encode all filters as URL params
         if (f.dateFrom)             params.set('dateFrom', f.dateFrom);
         if (f.dateTo)               params.set('dateTo', f.dateTo);
-        if (f.region?.length)       params.set('region', f.region.join(','));
-        if (f.entryType?.length)    params.set('entryType', f.entryType.join(','));
-        if (f.userId?.length)       params.set('userId', f.userId.join(','));
-        if (f.currency?.length)     params.set('currency', f.currency.join(','));
-        if (f.account?.length)      params.set('account', f.account.join(','));
-        if (f.hfmProduct?.length)   params.set('hfmProduct', f.hfmProduct.join(','));
-        if (f.department?.length)   params.set('department', f.department.join(','));
-        if (f.hrDepartment?.length) params.set('hrDepartment', f.hrDepartment.join(','));
+        if (f.region?.length)       params.set('region', f.region.join('|'));
+        if (f.entryType?.length)    params.set('entryType', f.entryType.join('|'));
+        if (f.userId?.length)       params.set('userId', f.userId.join('|'));
+        if (f.currency?.length)     params.set('currency', f.currency.join('|'));
+        if (f.account?.length)      params.set('account', f.account.join('|'));
+        if (f.hfmProduct?.length)   params.set('hfmProduct', f.hfmProduct.join('|'));
+        if (f.department?.length)   params.set('department', f.department.join('|'));
+        if (f.hrDepartment?.length) params.set('hrDepartment', f.hrDepartment.join('|'));
         if (f.dollarBucket)         params.set('dollarBucket', f.dollarBucket);
         if (f.dollarBucketColumn)   params.set('dollarBucketColumn', f.dollarBucketColumn);
-        if (f.period?.length)       params.set('period', f.period.join(','));
-        if (f.year?.length)         params.set('year', f.year.join(','));
-        if (f.ledgerName?.length)   params.set('ledgerName', f.ledgerName.join(','));
-        if (f.ledgerType?.length)   params.set('ledgerType', f.ledgerType.join(','));
+        if (f.companyName?.length)  params.set('companyName', f.companyName.join('|'));
+        if (f.period?.length)       params.set('period', f.period.join('|'));
+        if (f.year?.length)         params.set('year', f.year.join('|'));
+        if (f.ledgerName?.length)   params.set('ledgerName', f.ledgerName.join('|'));
+        if (f.ledgerType?.length)   params.set('ledgerType', f.ledgerType.join('|'));
 
         navigate(`/dashboard/mje/drilldown?${params.toString()}`);
     }, [effectiveFilters, navigate]);
