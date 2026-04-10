@@ -191,6 +191,30 @@ export interface DollarThresholdRow {
     entry_count: number;
 }
 
+export interface ThresholdCompanySummaryRow {
+    company_name: string;
+    total_entries: number;
+    total_batches: number;
+    unique_posters: number;
+}
+
+export interface ThresholdBucketApprover {
+    user_id: string;
+    user_name: string;
+    approval_count: number;
+    approval_order: number;
+}
+
+export interface ThresholdCompanyBucketRow {
+    bucket_id: number;
+    dollar_bucket: string;
+    entry_count: number;
+    batch_count: number;
+    unique_posters: number;
+    approved_batches: number;
+    approvers: ThresholdBucketApprover[];
+}
+
 export interface ManagerBreakdownRow {
     department: string;
     user_count: number;
@@ -467,4 +491,37 @@ export async function fetchDrilldownData(
         hasMore: res.data.hasMore,
         nextCursor: res.data.nextCursor,
     };
+}
+
+// -------------------------------------------------------------------
+// Threshold by Company (with Approver Counts)
+// -------------------------------------------------------------------
+
+/**
+ * Fetch company-level summaries for the threshold table (one row per company).
+ */
+export async function fetchThresholdByCompany(
+    filters: MJEFilters,
+    granularity: Granularity = 'header',
+): Promise<ThresholdCompanySummaryRow[]> {
+    const res = await apiClient.get('/mje/threshold-company', {
+        params: buildParams(filters, {}, granularity),
+    });
+    return res.data.data;
+}
+
+/**
+ * Fetch bucket-level detail for a specific company (on expand).
+ * Returns bucket rows with entry/batch counts, unique posters, and ordered approver lists.
+ */
+export async function fetchThresholdCompanyBuckets(
+    filters: MJEFilters,
+    company: string,
+    granularity: Granularity = 'header',
+    thresholdColumn: ThresholdColumn = 'net'
+): Promise<ThresholdCompanyBucketRow[]> {
+    const res = await apiClient.get('/mje/threshold-company/buckets', {
+        params: buildParams(filters, { company, thresholdColumn }, granularity),
+    });
+    return res.data.data;
 }
