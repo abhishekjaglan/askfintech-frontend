@@ -29,6 +29,7 @@ import {
     KPISummaryCard,
     EntriesByRegionCard,
     DollarThresholdCard,
+    ThresholdCompanyTableCard,
     TopAccountsCard,
     RegionDonutCard,
     EntryTypeTrendsCard,
@@ -562,6 +563,8 @@ const MJEDashboard: React.FC = () => {
                 {/* ---- Dollar Threshold × Region (with toggle for Net/Debit/Credit/Smart) ---- */}
                 <DollarThresholdCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
+                {/* ---- Dollar Threshold by Company (with Approver Counts) ---- */}
+                <ThresholdCompanyTableCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
 
                 {/* ---- Top Accounts (full-width) ---- */}
