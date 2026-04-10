@@ -185,7 +185,7 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
     const tableRef = useRef<HTMLDivElement>(null);
 
     const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
-    const [thresholdColumn, setThresholdColumn] = useState<ThresholdColumn>('net');
+    const [thresholdColumn, setThresholdColumn] = useState<ThresholdColumn>('smart');
 
     // Bucket details cache: key = company_name
     const [bucketCache, setBucketCache] = useState<Record<string, ThresholdCompanyBucketRow[]>>({});
@@ -258,6 +258,32 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
         });
     }, [onDrilldown, thresholdColumn]);
 
+    // Load All: fetch bucket data for every company (for export)
+    const [expandAllLoading, setExpandAllLoading] = useState(false);
+    const allBucketsLoaded = data.length > 0 && data.every(c => !!bucketCache[c.company_name]);
+
+    const handleLoadAll = useCallback(async () => {
+        const missing = data.filter(c => !bucketCache[c.company_name] && !bucketLoading[c.company_name]);
+        if (missing.length === 0) return;
+        setExpandAllLoading(true);
+        try {
+            const results = await Promise.all(
+                missing.map(c =>
+                    fetchThresholdCompanyBuckets(filters, c.company_name, localGranularity, thresholdColumn)
+                        .then(buckets => ({ name: c.company_name, buckets }))
+                        .catch(() => ({ name: c.company_name, buckets: [] as ThresholdCompanyBucketRow[] }))
+                )
+            );
+            setBucketCache(prev => {
+                const next = { ...prev };
+                for (const r of results) next[r.name] = r.buckets;
+                return next;
+            });
+        } finally {
+            setExpandAllLoading(false);
+        }
+    }, [data, bucketCache, bucketLoading, filters, localGranularity, thresholdColumn]);
+
     const columnHelper = createColumnHelper<ThresholdCompanySummaryRow>();
 
     const columns = useMemo(() => [
@@ -302,10 +328,30 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
         getRowCanExpand: () => true,
     });
 
-    const handleExportCSV = () => {
+    const handleExportCSV = async () => {
+        // Fetch bucket data for any companies not yet loaded
+        const cache = { ...bucketCache };
+        const missing = data.filter(c => !cache[c.company_name]);
+        if (missing.length > 0) {
+            setExpandAllLoading(true);
+            try {
+                const results = await Promise.all(
+                    missing.map(c =>
+                        fetchThresholdCompanyBuckets(filters, c.company_name, localGranularity, thresholdColumn)
+                            .then(buckets => ({ name: c.company_name, buckets }))
+                            .catch(() => ({ name: c.company_name, buckets: [] as ThresholdCompanyBucketRow[] }))
+                    )
+                );
+                for (const r of results) cache[r.name] = r.buckets;
+                setBucketCache(cache);
+            } finally {
+                setExpandAllLoading(false);
+            }
+        }
+
         const rows: Record<string, string | number>[] = [];
         for (const company of data) {
-            const buckets = bucketCache[company.company_name] || [];
+            const buckets = cache[company.company_name] || [];
             if (buckets.length > 0) {
                 for (const b of buckets) {
                     for (const d of b.approver_distribution) {
@@ -357,6 +403,16 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
             headerRight={data.length > 0 ? (
                 <div className="flex items-center gap-3">
                     <CompanyFilter value={globalFilter} onChange={setGlobalFilter} />
+                    {!allBucketsLoaded && (
+                        <button
+                            onClick={handleLoadAll}
+                            disabled={expandAllLoading}
+                            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                            title="Load bucket details for all companies (required for full CSV export)"
+                        >
+                            {expandAllLoading ? 'Loading...' : 'Expand All'}
+                        </button>
+                    )}
                     <ThresholdColumnToggle value={thresholdColumn} onChange={setThresholdColumn} />
                     <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
                     <CardExportMenu

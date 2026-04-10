@@ -23,9 +23,9 @@ interface MJEFilterState {
 
 export const useMJEFilterStore = create<MJEFilterState>((set) => ({
     filters: {},
-    granularity: 'header',
+    granularity: 'batch',
     dataRange: '6m',
-    reversalMode: 'include',
+    reversalMode: 'exclude',
 
     setFilters: (filtersOrUpdater) =>
         set((state) => ({

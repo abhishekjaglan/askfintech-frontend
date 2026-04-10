@@ -470,6 +470,16 @@ const MJEDashboard: React.FC = () => {
                                         <label className="block text-xs font-medium text-gray-700 mb-1">Granularity</label>
                                         <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
                                             <button
+                                                onClick={() => setGranularity('batch')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    granularity === 'batch'
+                                                        ? 'bg-violet-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Batch
+                                            </button>
+                                            <button
                                                 onClick={() => setGranularity('header')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                                                     granularity === 'header'

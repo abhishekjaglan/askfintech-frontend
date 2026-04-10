@@ -11,7 +11,7 @@ import apiClient from './api';
 // Types
 // -------------------------------------------------------------------
 
-export type Granularity = 'header' | 'line';
+export type Granularity = 'header' | 'line' | 'batch';
 
 /**
  * Threshold column type for dollar bucket calculations.
