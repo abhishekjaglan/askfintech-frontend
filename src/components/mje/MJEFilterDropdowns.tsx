@@ -193,7 +193,7 @@ const MJEFilterDropdowns: React.FC<MJEFilterDropdownsProps> = ({
     return (
         <>
             <MultiSelect
-                label="Posted By"
+                label="Created By"
                 options={filterOptions?.posterIds?.map(p => p.id) ?? dataBasedOptions?.posterIds ?? []}
                 selected={(filters.userId as string[]) ?? []}
                 onChange={v => updateArrayFilter('userId', v)}
