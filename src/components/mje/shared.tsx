@@ -157,8 +157,8 @@ export const pageBtnStyle: React.CSSProperties = {
  * A compact pill-style toggle that matches the dashboard design.
  */
 export const GranularityToggle: React.FC<{
-    value: 'header' | 'line';
-    onChange: (v: 'header' | 'line') => void;
+    value: 'header' | 'line' | 'batch';
+    onChange: (v: 'header' | 'line' | 'batch') => void;
 }> = ({ value, onChange }) => (
     <div style={{
         display: 'inline-flex',
@@ -169,10 +169,24 @@ export const GranularityToggle: React.FC<{
         fontWeight: 600,
     }}>
         <button
+            onClick={() => onChange('batch')}
+            style={{
+                padding: '4px 10px',
+                border: 'none',
+                cursor: 'pointer',
+                background: value === 'batch' ? '#7c3aed' : '#f8fafc',
+                color: value === 'batch' ? '#fff' : '#64748b',
+                transition: 'all 0.15s',
+            }}
+        >
+            Batch
+        </button>
+        <button
             onClick={() => onChange('header')}
             style={{
                 padding: '4px 10px',
                 border: 'none',
+                borderLeft: '1px solid #e2e8f0',
                 cursor: 'pointer',
                 background: value === 'header' ? '#1e3a5f' : '#f8fafc',
                 color: value === 'header' ? '#fff' : '#64748b',

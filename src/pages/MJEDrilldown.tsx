@@ -530,7 +530,99 @@ const MJEDrilldown: React.FC = () => {
         }),
     ], []);
 
-    const columns = granularity === 'header' ? headerColumns : lineColumns;
+    // Batch-level columns (grouped by batch name)
+    const batchColumns = useMemo(() => [
+        columnHelper.accessor('poster_id', {
+            header: 'Posted By',
+            cell: info => {
+                const row = info.row.original;
+                const name = row.poster_name;
+                const id = info.getValue();
+                if (name) return `${name}${id ? ` (${id})` : ''}`;
+                return id || '—';
+            },
+            filterFn: 'includesString',
+        }),
+        columnHelper.accessor('journal_entry_batch_name', {
+            header: 'Batch Name',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+            minSize: 300,
+        }),
+        columnHelper.accessor('gl_posted_date_utc', {
+            header: 'Posted Date',
+            cell: info => info.getValue()?.slice(0, 10) || '—',
+            size: 90,
+            maxSize: 100,
+        }),
+        columnHelper.accessor('accounting_period_year_month', {
+            header: 'Period',
+            cell: info => fmtInt(info.getValue()),
+            filterFn: 'includesString',
+            size: 70,
+            maxSize: 80,
+        }),
+        columnHelper.accessor('region', {
+            header: 'Region',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+        }),
+        columnHelper.accessor('ledger_name', {
+            header: 'Ledger',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+        }),
+        columnHelper.accessor('company', {
+            header: 'Company',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+        }),
+        columnHelper.accessor('currency', {
+            header: 'Currency',
+            cell: info => info.getValue() || '—',
+            filterFn: 'includesString',
+            size: 70,
+            maxSize: 80,
+        }),
+        columnHelper.accessor('debit_usd', {
+            header: 'Debit (USD)',
+            cell: info => fmtUSD(info.getValue()),
+        }),
+        columnHelper.accessor('credit_usd', {
+            header: 'Credit (USD)',
+            cell: info => fmtUSD(info.getValue()),
+        }),
+        columnHelper.accessor('net_usd', {
+            header: 'Net (USD)',
+            cell: info => fmtUSD(info.getValue()),
+        }),
+        columnHelper.accessor('line_count', {
+            header: 'Lines',
+            cell: info => fmtNum(info.getValue() ?? 0),
+        }),
+        columnHelper.accessor('approver_count', {
+            header: 'Approvers',
+            cell: info => {
+                const val = info.getValue() ?? 0;
+                return (
+                    <span className={val > 0 ? 'text-green-700 font-medium' : 'text-gray-400'}>
+                        {val}
+                    </span>
+                );
+            },
+        }),
+        columnHelper.accessor('approver_names', {
+            header: 'Approver Names (in order)',
+            cell: info => {
+                const val = info.getValue();
+                if (!val) return <span className="text-gray-400 italic">—</span>;
+                return <span className="text-sm">{val}</span>;
+            },
+            minSize: 250,
+        }),
+    ], []);
+
+    const columns = granularity === 'batch' ? batchColumns : granularity === 'header' ? headerColumns : lineColumns;
 
     const table = useReactTable({
         data: rows,
@@ -546,11 +638,31 @@ const MJEDrilldown: React.FC = () => {
     // Export handlers
     const handleExportCSV = useCallback(() => {
         const dataToExport = table.getFilteredRowModel().rows.map(r => r.original);
-        const csvColumns = granularity === 'header'
+        const csvColumns = granularity === 'line'
             ? [
                 { key: 'poster_name', header: 'Posted By' },
                 { key: 'poster_id', header: 'Poster ID' },
                 { key: 'journal_entry_header_name', header: 'Header Name' },
+                { key: 'gl_posted_date_utc', header: 'Posted Date' },
+                { key: 'accounting_period_year_month', header: 'Period' },
+                { key: 'region', header: 'Region' },
+                { key: 'entry_type', header: 'Entry Type' },
+                { key: 'account', header: 'Account' },
+                { key: 'ledger_name', header: 'Ledger' },
+                { key: 'company', header: 'Company' },
+                { key: 'currency', header: 'Currency' },
+                { key: 'debit_usd', header: 'Debit (USD)' },
+                { key: 'credit_usd', header: 'Credit (USD)' },
+                { key: 'net_usd', header: 'Net (USD)' },
+                { key: 'description', header: 'Line Description' },
+                { key: 'approver_count', header: 'Approvers' },
+                { key: 'approver_names', header: 'Approver Names (in order)' },
+            ]
+            : granularity === 'batch'
+            ? [
+                { key: 'poster_name', header: 'Posted By' },
+                { key: 'poster_id', header: 'Poster ID' },
+                { key: 'journal_entry_batch_name', header: 'Batch Name' },
                 { key: 'gl_posted_date_utc', header: 'Posted Date' },
                 { key: 'accounting_period_year_month', header: 'Period' },
                 { key: 'region', header: 'Region' },
@@ -571,15 +683,13 @@ const MJEDrilldown: React.FC = () => {
                 { key: 'gl_posted_date_utc', header: 'Posted Date' },
                 { key: 'accounting_period_year_month', header: 'Period' },
                 { key: 'region', header: 'Region' },
-                { key: 'entry_type', header: 'Entry Type' },
-                { key: 'account', header: 'Account' },
                 { key: 'ledger_name', header: 'Ledger' },
                 { key: 'company', header: 'Company' },
                 { key: 'currency', header: 'Currency' },
                 { key: 'debit_usd', header: 'Debit (USD)' },
                 { key: 'credit_usd', header: 'Credit (USD)' },
                 { key: 'net_usd', header: 'Net (USD)' },
-                { key: 'description', header: 'Line Description' },
+                { key: 'line_count', header: 'Lines' },
                 { key: 'approver_count', header: 'Approvers' },
                 { key: 'approver_names', header: 'Approver Names (in order)' },
             ];
@@ -791,6 +901,16 @@ const MJEDrilldown: React.FC = () => {
                                         <label className="block text-xs font-medium text-gray-700 mb-1">Granularity</label>
                                         <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
                                             <button
+                                                onClick={() => setGranularity('batch')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    granularity === 'batch'
+                                                        ? 'bg-violet-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Batch
+                                            </button>
+                                            <button
                                                 onClick={() => setGranularity('header')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                                                     granularity === 'header'
@@ -892,7 +1012,7 @@ const MJEDrilldown: React.FC = () => {
                             marginBottom: 16, paddingBottom: 16, borderBottom: '1px solid #f1f5f9',
                         }}>
                             <div style={{ fontSize: 14, color: '#64748b' }}>
-                                <strong style={{ color: '#1e293b' }}>{fmtNum(rows.length)}</strong> {granularity === 'header' ? 'headers' : 'rows'} loaded
+                                <strong style={{ color: '#1e293b' }}>{fmtNum(rows.length)}</strong> {granularity === 'header' ? 'headers' : granularity === 'batch' ? 'batches' : 'rows'} loaded
                                 {hasMore && <span> · More available</span>}
                                 {columnFilters.length > 0 && (
                                     <span> · <strong>{fmtNum(table.getFilteredRowModel().rows.length)}</strong> shown after filters</span>

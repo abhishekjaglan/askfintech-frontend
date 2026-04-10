@@ -71,7 +71,7 @@ const ThresholdColumnToggle: React.FC<{
 const DollarThresholdCard: React.FC<Props> = ({
     filters,
     granularity: defaultGranularity,
-    initialThresholdColumn = 'net',
+    initialThresholdColumn = 'smart',
     onDrilldown,
 }) => {
     const [data, setData] = useState<DollarThresholdRow[]>([]);
