@@ -328,7 +328,7 @@ const MJEDrilldown: React.FC = () => {
     // Header-level columns (grouped by header name)
     const headerColumns = useMemo(() => [
         columnHelper.accessor('poster_id', {
-            header: 'Posted By',
+            header: 'Created By',
             cell: info => {
                 const row = info.row.original;
                 const name = row.poster_name;
@@ -425,7 +425,7 @@ const MJEDrilldown: React.FC = () => {
     // Line-level columns (raw rows)
     const lineColumns = useMemo(() => [
         columnHelper.accessor('poster_id', {
-            header: 'Posted By',
+            header: 'Created By',
             cell: info => {
                 const row = info.row.original;
                 const name = row.poster_name;
@@ -533,7 +533,7 @@ const MJEDrilldown: React.FC = () => {
     // Batch-level columns (grouped by batch name)
     const batchColumns = useMemo(() => [
         columnHelper.accessor('poster_id', {
-            header: 'Posted By',
+            header: 'Created By',
             cell: info => {
                 const row = info.row.original;
                 const name = row.poster_name;
@@ -640,8 +640,8 @@ const MJEDrilldown: React.FC = () => {
         const dataToExport = table.getFilteredRowModel().rows.map(r => r.original);
         const csvColumns = granularity === 'line'
             ? [
-                { key: 'poster_name', header: 'Posted By' },
-                { key: 'poster_id', header: 'Poster ID' },
+                { key: 'poster_name', header: 'Created By' },
+                { key: 'poster_id', header: 'Creator ID' },
                 { key: 'journal_entry_header_name', header: 'Header Name' },
                 { key: 'gl_posted_date_utc', header: 'Posted Date' },
                 { key: 'accounting_period_year_month', header: 'Period' },
@@ -660,8 +660,8 @@ const MJEDrilldown: React.FC = () => {
             ]
             : granularity === 'batch'
             ? [
-                { key: 'poster_name', header: 'Posted By' },
-                { key: 'poster_id', header: 'Poster ID' },
+                { key: 'poster_name', header: 'Created By' },
+                { key: 'poster_id', header: 'Creator ID' },
                 { key: 'journal_entry_batch_name', header: 'Batch Name' },
                 { key: 'gl_posted_date_utc', header: 'Posted Date' },
                 { key: 'accounting_period_year_month', header: 'Period' },
@@ -677,8 +677,8 @@ const MJEDrilldown: React.FC = () => {
                 { key: 'approver_names', header: 'Approver Names (in order)' },
             ]
             : [
-                { key: 'poster_name', header: 'Posted By' },
-                { key: 'poster_id', header: 'Poster ID' },
+                { key: 'poster_name', header: 'Created By' },
+                { key: 'poster_id', header: 'Creator ID' },
                 { key: 'journal_entry_header_name', header: 'Header Name' },
                 { key: 'gl_posted_date_utc', header: 'Posted Date' },
                 { key: 'accounting_period_year_month', header: 'Period' },
