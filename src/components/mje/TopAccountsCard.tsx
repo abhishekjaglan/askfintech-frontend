@@ -48,13 +48,13 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity: defaultGranula
     const option = useMemo(() => {
         if (!data.length) return null;
         const sorted = [...data].reverse();
-        const valKey = metric === 'volume' ? 'usd_volume' : 'entry_count';
+        const valKey = metric === 'volume' ? 'usd_volume' : 'journal_count';
         return {
             tooltip: { trigger: 'axis' as const, axisPointer: { type: 'shadow' as const }, backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
             grid: { left: 220, right: 60, top: 10, bottom: 20 },
             xAxis: {
                 type: 'value' as const,
-                name: metric === 'volume' ? 'USD Volume' : 'Journal Entries',
+                name: metric === 'volume' ? 'USD Volume' : 'Journals',
                 nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 },
                 axisLabel: {
                     color: '#475569', fontSize: 12,
@@ -109,7 +109,7 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity: defaultGranula
     const handleExportCSV = () => {
         exportToCSV(data, `top_accounts_level${acctLevel}_by_${metric}`, [
             { key: 'account', header: 'Account' },
-            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'journal_count', header: 'Journal Count' },
             { key: 'usd_volume', header: 'USD Volume' },
             { key: 'total_debits', header: 'Total Debits' },
             { key: 'total_credits', header: 'Total Credits' },
@@ -121,7 +121,7 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity: defaultGranula
     const handleExportPDF = async () => {
         if (chartRef.current) {
             await exportToPDF(chartRef.current, `top_accounts_level${acctLevel}_by_${metric}`, {
-                title: `Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'} - ${LEVEL_LABELS[acctLevel]}`,
+                title: `Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Journal Count'} - ${LEVEL_LABELS[acctLevel]}`,
                 orientation: 'landscape',
             });
         }
@@ -129,7 +129,7 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity: defaultGranula
 
     return (
         <Section 
-            title={`Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Entry Count'}`} 
+            title={`Top Accounts by ${metric === 'volume' ? 'Dollar Value' : 'Journal Count'}`} 
             subtitle={`Account ${LEVEL_LABELS[acctLevel]} hierarchy. Click a bar to drill down.`} 
             full
             headerRight={

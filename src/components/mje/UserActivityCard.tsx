@@ -72,7 +72,7 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
                         const badgeColor = empType === 'NCR Employee' ? '#0369a1' : '#7c3aed';
                         html += ` <span style="background:${badgeColor};color:#fff;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:4px;">${empType}</span>`;
                     }
-                    html += `<br/>Entries: <strong>${row.entry_count.toLocaleString()}</strong>`;
+                    html += `<br/>Journals: <strong>${row.journal_count.toLocaleString()}</strong>`;
                     html += `<br/>USD Volume: <strong>$${row.usd_volume.toLocaleString()}</strong>`;
                     if (row.hr_department) {
                         html += `<br/>Department: ${row.hr_department}`;
@@ -85,11 +85,11 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
             },
             grid: { left: 80, right: 40, top: 30, bottom: 60 },
             xAxis: { type: 'category' as const, data: pageData.map(r => r.employee_name || r.user_id), axisLabel: { rotate: 45, fontSize: 11, color: '#334155', fontWeight: 500 as const }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
-            yAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            yAxis: { type: 'value' as const, name: 'Journals', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             series: [{
                 type: 'bar' as const,
                 data: pageData.map((r, i) => ({
-                    value: r.entry_count,
+                    value: r.journal_count,
                     itemStyle: {
                         color: { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][0] }, { offset: 1, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][1] }] },
                         borderRadius: [4, 4, 0, 0],
@@ -108,7 +108,7 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
             { key: 'employee_type', header: 'Employee Type' },
             { key: 'hr_department', header: 'Department' },
             { key: 'manager_level_03', header: 'Manager' },
-            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'journal_count', header: 'Journal Count' },
             { key: 'usd_volume', header: 'USD Volume' },
             { key: 'unique_accounts', header: 'Unique Accounts' },
             { key: 'unique_regions', header: 'Unique Regions' },

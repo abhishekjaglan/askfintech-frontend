@@ -56,13 +56,13 @@ const DepartmentCard: React.FC<Props> = ({ filters, granularity: defaultGranular
 
     const option = useMemo(() => {
         if (!data.length) return null;
-        const sorted = [...data].sort((a, b) => a.entry_count - b.entry_count);
+        const sorted = [...data].sort((a, b) => a.journal_count - b.journal_count);
         const top = sorted.slice(-20);
         sortedDataRef.current = top;
         return {
             tooltip: { trigger: 'axis' as const, axisPointer: { type: 'shadow' as const }, backgroundColor: 'rgba(255,255,255,0.97)', borderColor: '#e5e7eb', textStyle: { color: '#1e293b', fontSize: 13 } },
             grid: { left: 240, right: 80, top: 20, bottom: 20 },
-            xAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            xAxis: { type: 'value' as const, name: 'Journals', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             yAxis: {
                 type: 'category' as const,
                 data: top.map(r => r.department?.length > 35 ? r.department.slice(0, 35) + '…' : r.department),
@@ -71,7 +71,7 @@ const DepartmentCard: React.FC<Props> = ({ filters, granularity: defaultGranular
             series: [{
                 type: 'bar' as const,
                 data: top.map((r, i) => ({
-                    value: r.entry_count,
+                    value: r.journal_count,
                     itemStyle: {
                         color: { type: 'linear' as const, x: 0, y: 0, x2: 1, y2: 0, colorStops: [{ offset: 0, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][0] }, { offset: 1, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][1] }] },
                         borderRadius: [0, 6, 6, 0],
@@ -86,7 +86,7 @@ const DepartmentCard: React.FC<Props> = ({ filters, granularity: defaultGranular
     const handleExportCSV = () => {
         exportToCSV(data, `department_breakdown_level${deptLevel}`, [
             { key: 'department', header: 'Department' },
-            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'journal_count', header: 'Journal Count' },
             { key: 'usd_volume', header: 'USD Volume' },
             { key: 'unique_users', header: 'Unique Users' },
             { key: 'unique_regions', header: 'Unique Regions' },
@@ -96,7 +96,7 @@ const DepartmentCard: React.FC<Props> = ({ filters, granularity: defaultGranular
     const handleExportPDF = async () => {
         if (chartRef.current) {
             await exportToPDF(chartRef.current, `department_breakdown_level${deptLevel}`, {
-                title: `Journal Entries by Department - ${LEVEL_LABELS[deptLevel]}`,
+                title: `Journals by Department - ${LEVEL_LABELS[deptLevel]}`,
                 orientation: 'landscape',
             });
         }
@@ -104,8 +104,8 @@ const DepartmentCard: React.FC<Props> = ({ filters, granularity: defaultGranular
 
     return (
         <Section 
-            title="Journal Entries by Department" 
-            subtitle={`Department ${LEVEL_LABELS[deptLevel]} breakdown — top departments by distinct journal entry count`} 
+            title="Journals by Department" 
+            subtitle={`Department ${LEVEL_LABELS[deptLevel]} breakdown — top departments by distinct journal count`} 
             full
             headerRight={
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

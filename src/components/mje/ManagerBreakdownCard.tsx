@@ -1,7 +1,7 @@
 /**
  * HR Department Breakdown — grouped bar chart (Top 10 departments).
- * Shows entry count, total users, and USD volume per HR department.
- * Click a bar to drill down into that department's entries.
+ * Shows journal count, total users, and USD volume per HR department.
+ * Click a bar to drill down into that department's journals.
  */
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
@@ -41,7 +41,7 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
         return () => { cancelled = true; };
     }, [filters, localGranularity]);
 
-    const sorted = useMemo(() => [...data].sort((a, b) => b.total_entries - a.total_entries), [data]);
+    const sorted = useMemo(() => [...data].sort((a, b) => b.total_journals - a.total_journals), [data]);
     const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
     const pageData = useMemo(() => sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), [sorted, page]);
 
@@ -69,7 +69,7 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
                     const row = pageData[idx];
                     if (!row) return '';
                     return `<strong>${row.department || 'Unknown'}</strong>`
-                        + `<br/>Entries: <strong>${row.total_entries.toLocaleString()}</strong>`
+                        + `<br/>Journals: <strong>${row.total_journals.toLocaleString()}</strong>`
                         + `<br/>Users: <strong>${row.user_count.toLocaleString()}</strong>`
                         + `<br/>USD Volume: <strong>$${Number(row.total_usd_volume).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong>`;
                 },
@@ -86,7 +86,7 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
             },
             yAxis: {
                 type: 'value' as const,
-                name: 'Journal Entries',
+                name: 'Journals',
                 nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 },
                 axisLabel: { color: '#475569', fontSize: 12 },
                 splitLine: { lineStyle: { color: '#f1f5f9' } },
@@ -94,7 +94,7 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
             series: [{
                 type: 'bar' as const,
                 data: pageData.map((r, i) => ({
-                    value: r.total_entries,
+                    value: r.total_journals,
                     itemStyle: {
                         color: {
                             type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1,
@@ -116,7 +116,7 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
         exportToCSV(data, 'hr_department_breakdown', [
             { key: 'department', header: 'Department' },
             { key: 'user_count', header: 'Users' },
-            { key: 'total_entries', header: 'Entry Count' },
+            { key: 'total_journals', header: 'Journal Count' },
             { key: 'total_usd_volume', header: 'USD Volume' },
             { key: 'unique_accounts', header: 'Unique Accounts' },
             { key: 'unique_regions', header: 'Unique Regions' },
@@ -137,7 +137,7 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
     return (
         <Section
             title={`Activity by Department (${sorted.length} total)`}
-            subtitle="Entry count per HR department. Hover for users & USD volume. Click to drill down."
+            subtitle="Journal count per HR department. Hover for users & USD volume. Click to drill down."
             headerRight={
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />

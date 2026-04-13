@@ -52,13 +52,13 @@ const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity: 
         const combos = [...new Set(data.map(r => `${r.user_id}|||${r.company_name}`))];
         const periods = [...new Set(data.map(r => fmtDate(r.period)))].sort();
 
-        // Compute total entry count per combo for opacity ranking
+        // Compute total journal count per combo for opacity ranking
         const comboTotals: Record<string, number> = {};
         for (const combo of combos) {
             const [uid, cname] = combo.split('|||');
             comboTotals[combo] = data
                 .filter(r => r.user_id === uid && r.company_name === cname)
-                .reduce((sum, r) => sum + r.entry_count, 0);
+                .reduce((sum, r) => sum + r.journal_count, 0);
         }
         const maxTotal = Math.max(...Object.values(comboTotals), 1);
 
@@ -124,7 +124,7 @@ const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity: 
             legend: { data: rankedCombos.map(c => getComboDisplay(c)), bottom: 0, type: 'scroll' as const, textStyle: { fontSize: 11, color: '#475569', fontWeight: 500 } },
             grid: { left: 70, right: 30, top: 20, bottom: 90 },
             xAxis: { type: 'category' as const, data: periods, axisLabel: { rotate: 30, fontSize: 12, color: '#475569', fontWeight: 700 as const, margin: 20 }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
-            yAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            yAxis: { type: 'value' as const, name: 'Journals', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             series: rankedCombos.map((combo, i) => {
                 const [uid, cname] = combo.split('|||');
                 const opacity = getOpacity(combo);
@@ -136,7 +136,7 @@ const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity: 
                     areaStyle: { opacity: opacity * 0.12 },
                     data: periods.map(p => {
                         const row = data.find(r => fmtDate(r.period) === p && r.user_id === uid && r.company_name === cname);
-                        return row ? row.entry_count : 0;
+                        return row ? row.journal_count : 0;
                     }),
                     itemStyle: { color: baseColor, opacity },
                     emphasis: { lineStyle: { width: 3.5, opacity: 1 }, itemStyle: { opacity: 1 } },
@@ -155,7 +155,7 @@ const UserCompanyTrendCard: React.FC<Props> = ({ filters, groupBy, granularity: 
             { key: 'hr_department', header: 'Department' },
             { key: 'manager_level_03', header: 'Manager' },
             { key: 'company_name', header: 'Company Name' },
-            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'journal_count', header: 'Journal Count' },
         ]);
     };
 
