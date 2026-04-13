@@ -1,7 +1,7 @@
 /**
  * Threshold Company Table Card
- * Parent rows: one per company (total entries).
- * Expand: shows dollar buckets with entry count + approver distribution
+ * Parent rows: one per company (total journals).
+ * Expand: shows dollar buckets with journal count + approver distribution
  *         (how many headers were approved by 0, 1, 2... approvers).
  * Click a bucket row → drills down to header-level data with approver info.
  */
@@ -125,7 +125,7 @@ const BucketDetail: React.FC<{
                 <thead>
                     <tr className="text-xs text-gray-500 border-b border-gray-200">
                         <th className="text-left py-2 px-3 font-semibold w-[130px]">Dollar Bucket</th>
-                        <th className="text-right py-2 px-3 font-semibold w-[80px]">Entries</th>
+                        <th className="text-right py-2 px-3 font-semibold w-[80px]">Journals</th>
                         <th className="text-left py-2 px-3 font-semibold">Approver Distribution (click bucket to drilldown)</th>
                     </tr>
                 </thead>
@@ -143,7 +143,7 @@ const BucketDetail: React.FC<{
                                 </span>
                             </td>
                             <td className="text-right py-2.5 px-3 text-gray-700 font-medium">
-                                {fmtNum(bucket.entry_count)}
+                                {fmtNum(bucket.journal_count)}
                             </td>
                             <td className="py-2.5 px-3">
                                 <div className="flex flex-wrap gap-2">
@@ -158,7 +158,7 @@ const BucketDetail: React.FC<{
                                             </span>
                                             <span className="font-bold">{fmtNum(d.header_count)}</span>
                                             <span className="opacity-60">
-                                                {d.header_count === 1 ? 'entry' : 'entries'}
+                                                {d.header_count === 1 ? 'journal' : 'journals'}
                                             </span>
                                         </span>
                                     ))}
@@ -179,7 +179,7 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
 }) => {
     const [data, setData] = useState<ThresholdCompanySummaryRow[]>([]);
     const [loading, setLoading] = useState(true);
-    const [sorting, setSorting] = useState<SortingState>([{ id: 'total_entries', desc: true }]);
+    const [sorting, setSorting] = useState<SortingState>([{ id: 'total_journals', desc: true }]);
     const [expanded, setExpanded] = useState<ExpandedState>({});
     const [globalFilter, setGlobalFilter] = useState('');
     const tableRef = useRef<HTMLDivElement>(null);
@@ -289,11 +289,15 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
     const columns = useMemo(() => [
         columnHelper.accessor('company_name', {
             header: 'Company',
-            cell: info => info.getValue() || '—',
+            cell: info => {
+                const code = info.row.original.company_code;
+                const name = info.getValue() || '—';
+                return code ? `${name} (${code})` : name;
+            },
             filterFn: 'includesString',
         }),
-        columnHelper.accessor('total_entries', {
-            header: 'Total Entries',
+        columnHelper.accessor('total_journals', {
+            header: 'Total Journals',
             cell: info => fmtNum(info.getValue()),
         }),
         columnHelper.display({
@@ -357,8 +361,9 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
                     for (const d of b.approver_distribution) {
                         rows.push({
                             company_name: company.company_name,
+                            company_code: company.company_code || '',
                             dollar_bucket: b.dollar_bucket,
-                            entries: b.entry_count,
+                            journals: b.journal_count,
                             approver_count: d.approver_count,
                             header_count: d.header_count,
                         });
@@ -367,8 +372,9 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
             } else {
                 rows.push({
                     company_name: company.company_name,
+                    company_code: company.company_code || '',
                     dollar_bucket: '',
-                    entries: company.total_entries,
+                    journals: company.total_journals,
                     approver_count: '',
                     header_count: '',
                 });
@@ -376,10 +382,11 @@ const ThresholdCompanyTableCard: React.FC<Props> = ({
         }
         exportToCSV(rows, 'threshold_company_table', [
             { key: 'company_name', header: 'Company' },
+            { key: 'company_code', header: 'Legal Entity Code' },
             { key: 'dollar_bucket', header: 'Dollar Bucket' },
-            { key: 'entries', header: 'Entries' },
+            { key: 'journals', header: 'Journals' },
             { key: 'approver_count', header: '# Approvers' },
-            { key: 'header_count', header: '# Entries with N Approvers' },
+            { key: 'header_count', header: '# Journals with N Approvers' },
         ]);
     };
 

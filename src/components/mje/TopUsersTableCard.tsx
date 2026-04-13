@@ -23,7 +23,7 @@ interface Props {
 const TopUsersTableCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<UserActivityRow[]>([]);
     const [loading, setLoading] = useState(true);
-    const [sorting, setSorting] = useState<SortingState>([{ id: 'entry_count', desc: true }]);
+    const [sorting, setSorting] = useState<SortingState>([{ id: 'journal_count', desc: true }]);
     const tableRef = useRef<HTMLDivElement>(null);
     const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
 
@@ -87,8 +87,8 @@ const TopUsersTableCard: React.FC<Props> = ({ filters, granularity: defaultGranu
             header: 'Manager',
             cell: info => info.getValue() || '—',
         }),
-        columnHelper.accessor('entry_count', {
-            header: 'Entry Count',
+        columnHelper.accessor('journal_count', {
+            header: 'Journal Count',
             cell: info => fmtNum(info.getValue()),
         }),
         columnHelper.accessor('usd_volume', {
@@ -135,7 +135,7 @@ const TopUsersTableCard: React.FC<Props> = ({ filters, granularity: defaultGranu
             { key: 'employee_type_display', header: 'Type' },
             { key: 'hr_department', header: 'Department' },
             { key: 'manager_level_03', header: 'Manager' },
-            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'journal_count', header: 'Journal Count' },
             { key: 'usd_volume', header: 'USD Volume' },
             { key: 'unique_accounts', header: 'Unique Accounts' },
             { key: 'unique_regions', header: 'Unique Regions' },

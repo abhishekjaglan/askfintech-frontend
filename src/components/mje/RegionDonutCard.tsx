@@ -51,7 +51,7 @@ const RegionDonutCard: React.FC<Props> = ({ filters, granularity: defaultGranula
                 label: { show: true, fontSize: 11, color: '#475569', formatter: '{b}\n{c}', overflow: 'break', width: 90 },
                 labelLine: { length: 12, length2: 8, smooth: true },
                 emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' as const }, scaleSize: 8 },
-                data: data.map((r, i) => ({ name: r.region, value: r.entry_count, itemStyle: { color: PALETTE_VIVID[i % PALETTE_VIVID.length] } })),
+                data: data.map((r, i) => ({ name: r.region, value: r.journal_count, itemStyle: { color: PALETTE_VIVID[i % PALETTE_VIVID.length] } })),
             }],
         };
     }, [data]);
@@ -59,7 +59,7 @@ const RegionDonutCard: React.FC<Props> = ({ filters, granularity: defaultGranula
     const handleExportCSV = () => {
         exportToCSV(data, 'region_distribution', [
             { key: 'region', header: 'Region' },
-            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'journal_count', header: 'Journal Count' },
             { key: 'usd_volume', header: 'USD Volume' },
             { key: 'unique_users', header: 'Unique Users' },
             { key: 'unique_accounts', header: 'Unique Accounts' },

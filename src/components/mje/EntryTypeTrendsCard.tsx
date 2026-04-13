@@ -50,7 +50,7 @@ const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity: d
             legend: { data: types, bottom: 0, textStyle: { fontSize: 12, color: '#475569', fontWeight: 500 } },
             grid: { left: 70, right: 30, top: 20, bottom: 80 },
             xAxis: { type: 'category' as const, data: periods, axisLabel: { rotate: 30, fontSize: 12, color: '#475569', fontWeight: 700 as const, margin: 20 }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
-            yAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            yAxis: { type: 'value' as const, name: 'Journals', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             dataZoom: [{ type: 'inside' as const, start: 0, end: 100 }, { type: 'slider' as const, height: 20, bottom: 28, borderColor: '#e2e8f0', fillerColor: 'rgba(37,99,235,0.08)', handleStyle: { color: '#2563eb' } }],
             animationDuration: 800, animationEasing: 'cubicInOut' as const,
             series: types.map((t, i) => ({
@@ -58,7 +58,7 @@ const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity: d
                 lineStyle: { width: 2.5 },
                 data: periods.map(p => {
                     const row = data.find(r => fmtDate(r.period) === p && r.entry_type === t);
-                    return row ? row.entry_count : 0;
+                    return row ? row.journal_count : 0;
                 }),
                 itemStyle: { color: PALETTE_VIVID[i % PALETTE_VIVID.length] },
                 areaStyle: { opacity: 0.08 },
@@ -67,18 +67,18 @@ const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity: d
     }, [data]);
 
     const handleExportCSV = () => {
-        exportToCSV(data, 'entry_type_trends', [
+        exportToCSV(data, 'journal_type_trends', [
             { key: 'period', header: 'Period' },
             { key: 'entry_type', header: 'Entry Type' },
-            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'journal_count', header: 'Journal Count' },
             { key: 'usd_volume', header: 'USD Volume' },
         ]);
     };
 
     const handleExportPDF = async () => {
         if (chartRef.current) {
-            await exportToPDF(chartRef.current, 'entry_type_trends', {
-                title: 'Entry Type Trends Over Time',
+            await exportToPDF(chartRef.current, 'journal_type_trends', {
+                title: 'Journal Type Trends Over Time',
                 orientation: 'landscape',
             });
         }
@@ -86,7 +86,7 @@ const EntryTypeTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity: d
 
     return (
         <Section
-            title="Entry Type Trends Over Time"
+            title="Journal Type Trends Over Time"
             full
             headerRight={
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

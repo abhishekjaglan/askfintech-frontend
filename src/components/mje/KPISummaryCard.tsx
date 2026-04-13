@@ -70,7 +70,7 @@ const KPISummaryCard: React.FC<Props> = ({ filters, granularity }) => {
                 />
             </div> */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-                <KPICard label="Total Journal Entries" value={fmtNum(data.summary.total_entries)} accent="#6366f1" />
+                <KPICard label="Total Journals" value={fmtNum(data.summary.total_journals)} accent="#6366f1" />
                 <KPICard label="USD Volume" value={fmtUSD(Number(data.summary.total_usd_volume))}
                     sub={`↑ ${fmtUSD(Number(data.summary.total_debits_usd))} debits  ↓ ${fmtUSD(Number(data.summary.total_credits_usd))} credits`}
                     accent="#22c55e" />
@@ -89,7 +89,7 @@ const KPISummaryCard: React.FC<Props> = ({ filters, granularity }) => {
                             padding: '4px 10px', fontSize: 11, color: '#4338ca', fontWeight: 600,
                             display: 'inline-flex', alignItems: 'center', gap: 4,
                         }}>
-                            {p.period} <span style={{ color: '#6366f1', fontWeight: 800 }}>{fmtNum(p.entry_count)}</span>
+                            {p.period} <span style={{ color: '#6366f1', fontWeight: 800 }}>{fmtNum(p.journal_count)}</span>
                         </span>
                     ))}
                 </div>

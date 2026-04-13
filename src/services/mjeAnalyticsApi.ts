@@ -44,7 +44,7 @@ export interface MJEFilters {
 }
 
 export interface KPISummary {
-    total_entries: number;
+    total_journals: number;
     total_usd_volume: number;
     unique_users: number;
     unique_regions: number;
@@ -57,7 +57,7 @@ export interface KPISummary {
 
 export interface PeriodKPI {
     period: number;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
     unique_users: number;
     unique_accounts: number;
@@ -65,7 +65,7 @@ export interface PeriodKPI {
 
 export interface TopAccountRow {
     account: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
     total_debits: number;
     total_credits: number;
@@ -76,13 +76,13 @@ export interface TopAccountRow {
 export interface AccountTrendRow {
     period: string;
     account: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
 }
 
 export interface RegionRow {
     region: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
     unique_users: number;
     unique_accounts: number;
@@ -92,13 +92,13 @@ export interface RegionRow {
 export interface RegionByEntryTypeRow {
     region: string;
     entry_type: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
 }
 
 export interface UserActivityRow {
     user_id: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
     unique_accounts: number;
     unique_regions: number;
@@ -114,7 +114,7 @@ export interface UserActivityRow {
 export interface UserTrendRow {
     period: string;
     user_id: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
     // Employee hierarchy fields (from employee_hierarchy lookup)
     employee_name?: string;
@@ -126,13 +126,13 @@ export interface UserTrendRow {
 export interface EntryTypeTrendRow {
     period: string;
     entry_type: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
 }
 
 export interface HFMProductRow {
     hfm_product: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
     unique_users: number;
     unique_regions: number;
@@ -140,7 +140,7 @@ export interface HFMProductRow {
 
 export interface CurrencyRow {
     currency: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
 }
 
@@ -168,7 +168,7 @@ export interface FilterOptions {
 
 export interface DepartmentRow {
     department: string;
-    entry_count: number;
+    journal_count: number;
     usd_volume: number;
     unique_users: number;
     unique_regions: number;
@@ -178,7 +178,7 @@ export interface UserCompanyTrendRow {
     period: string;
     user_id: string;
     company_name: string;
-    entry_count: number;
+    journal_count: number;
     // Employee hierarchy fields (from employee_hierarchy lookup)
     employee_name?: string;
     employee_type?: string;
@@ -189,12 +189,13 @@ export interface UserCompanyTrendRow {
 export interface DollarThresholdRow {
     region: string;
     dollar_bucket: string;
-    entry_count: number;
+    journal_count: number;
 }
 
 export interface ThresholdCompanySummaryRow {
     company_name: string;
-    total_entries: number;
+    company_code: string;
+    total_journals: number;
 }
 
 export interface ApproverDistributionEntry {
@@ -205,14 +206,14 @@ export interface ApproverDistributionEntry {
 export interface ThresholdCompanyBucketRow {
     bucket_id: number;
     dollar_bucket: string;
-    entry_count: number;
+    journal_count: number;
     approver_distribution: ApproverDistributionEntry[];
 }
 
 export interface ManagerBreakdownRow {
     department: string;
     user_count: number;
-    total_entries: number;
+    total_journals: number;
     total_usd_volume: number;
     unique_accounts: number;
     unique_regions: number;

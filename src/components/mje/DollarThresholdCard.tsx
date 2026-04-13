@@ -117,12 +117,12 @@ const DollarThresholdCard: React.FC<Props> = ({
             legend: { data: buckets, bottom: 0, type: 'scroll' as const, textStyle: { fontSize: 11, color: '#475569', fontWeight: 500 } },
             grid: { left: 70, right: 30, top: 20, bottom: 85 },
             xAxis: { type: 'category' as const, data: regions, axisLabel: { rotate: 15, fontSize: 13, color: '#334155', fontWeight: 600 as const, margin: 20 }, axisLine: { lineStyle: { color: '#cbd5e1' } } },
-            yAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            yAxis: { type: 'value' as const, name: 'Journals', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             series: buckets.map((bucket, i) => ({
                 name: bucket, type: 'bar' as const,
                 data: regions.map(reg => {
                     const row = data.find(r => r.region === reg && r.dollar_bucket === bucket);
-                    return row ? row.entry_count : 0;
+                    return row ? row.journal_count : 0;
                 }),
                 itemStyle: { color: PALETTE_VIVID[i % PALETTE_VIVID.length], borderRadius: [3, 3, 0, 0] },
             })),
@@ -135,7 +135,7 @@ const DollarThresholdCard: React.FC<Props> = ({
         exportToCSV(data, filePrefix, [
             { key: 'region', header: 'Region' },
             { key: 'dollar_bucket', header: 'Dollar Bucket' },
-            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'journal_count', header: 'Journal Count' },
         ]);
     };
 

@@ -37,8 +37,8 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranular
     // Apply 80/20 rule: show individual items contributing to top 80%, club the rest as "Others"
     const processedData = useMemo(() => {
         if (!data.length) return [];
-        const descending = [...data].sort((a, b) => b.entry_count - a.entry_count);
-        const total = descending.reduce((s, r) => s + r.entry_count, 0);
+        const descending = [...data].sort((a, b) => b.journal_count - a.journal_count);
+        const total = descending.reduce((s, r) => s + r.journal_count, 0);
         const threshold = total * 0.8;
 
         let cumulative = 0;
@@ -52,9 +52,9 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranular
         for (const row of descending) {
             if (cumulative < threshold) {
                 topItems.push(row);
-                cumulative += row.entry_count;
+                cumulative += row.journal_count;
             } else {
-                othersCount += row.entry_count;
+                othersCount += row.journal_count;
                 othersUsd += row.usd_volume;
                 othersUsers += row.unique_users;
                 othersRegions += row.unique_regions;
@@ -65,7 +65,7 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranular
         if (othersItemCount > 0) {
             topItems.push({
                 hfm_product: `Others (${othersItemCount} products)`,
-                entry_count: othersCount,
+                journal_count: othersCount,
                 usd_volume: othersUsd,
                 unique_users: othersUsers,
                 unique_regions: othersRegions,
@@ -97,12 +97,12 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranular
                     const p = Array.isArray(params) ? params[0] : params;
                     const item = sorted[p.dataIndex];
                     const isOthers = item.hfm_product.startsWith('Others');
-                    return `<b>${item.hfm_product}</b><br/>Entries: <b>${item.entry_count.toLocaleString()}</b>`
+                    return `<b>${item.hfm_product}</b><br/>Journals: <b>${item.journal_count.toLocaleString()}</b>`
                         + (isOthers ? '<br/><i style="color:#94a3b8">Aggregated tail (bottom 20%)</i>' : '');
                 },
             },
             grid: { left: 200, right: 80, top: 10, bottom: 20 },
-            xAxis: { type: 'value' as const, name: 'Journal Entries', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            xAxis: { type: 'value' as const, name: 'Journals', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             yAxis: {
                 type: 'category' as const,
                 data: sorted.map(r => r.hfm_product?.length > 28 ? r.hfm_product.slice(0, 28) + '…' : r.hfm_product),
@@ -113,7 +113,7 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranular
                 data: sorted.map((r, i) => {
                     const isOthers = r.hfm_product.startsWith('Others');
                     return {
-                        value: r.entry_count,
+                        value: r.journal_count,
                         itemStyle: isOthers
                             ? { color: '#cbd5e1', borderRadius: [0, 6, 6, 0], borderWidth: 1, borderColor: '#94a3b8', borderType: 'dashed' as const }
                             : {
@@ -131,7 +131,7 @@ const HFMProductCard: React.FC<Props> = ({ filters, granularity: defaultGranular
     const handleExportCSV = () => {
         exportToCSV(data, 'hfm_product_breakdown', [
             { key: 'hfm_product', header: 'Category Type' },
-            { key: 'entry_count', header: 'Entry Count' },
+            { key: 'journal_count', header: 'Journal Count' },
             { key: 'usd_volume', header: 'USD Volume' },
             { key: 'unique_users', header: 'Unique Users' },
             { key: 'unique_regions', header: 'Unique Regions' },
