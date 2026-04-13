@@ -248,6 +248,7 @@ function buildParams(
     if (filters.ledgerName?.length) params.ledgerName = filters.ledgerName.join('|');
     if (filters.ledgerType?.length) params.ledgerType = filters.ledgerType.join('|');
     if (filters.department?.length) params.department = filters.department.join('|');
+    if (filters.hrDepartment?.length) params.hrDepartment = filters.hrDepartment.join('|');
     if (filters.companyName?.length) params.companyName = filters.companyName.join('|');
     if (filters.dollarBucket) params.dollarBucket = filters.dollarBucket;
     if (filters.dollarBucketColumn) params.dollarBucketColumn = filters.dollarBucketColumn;
