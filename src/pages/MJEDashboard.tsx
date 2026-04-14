@@ -30,6 +30,7 @@ import {
     EntriesByRegionCard,
     DollarThresholdCard,
     ThresholdCompanyTableCard,
+    // ThresholdRegionTableCard,
     TopAccountsCard,
     RegionDonutCard,
     EntryTypeTrendsCard,
@@ -578,6 +579,9 @@ const MJEDashboard: React.FC = () => {
 
                 {/* ---- Dollar Threshold by Company (with Approver Counts) ---- */}
                 <ThresholdCompanyTableCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
+
+                {/* ---- Dollar Threshold by Region (with Approver Counts) ---- */}
+                {/* <ThresholdRegionTableCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} /> */}
 
 
                 {/* ---- Top Accounts (full-width) ---- */}

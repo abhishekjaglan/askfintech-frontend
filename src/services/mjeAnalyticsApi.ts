@@ -210,6 +210,11 @@ export interface ThresholdCompanyBucketRow {
     approver_distribution: ApproverDistributionEntry[];
 }
 
+export interface ThresholdRegionSummaryRow {
+    region: string;
+    total_journals: number;
+}
+
 export interface ManagerBreakdownRow {
     department: string;
     user_count: number;
@@ -521,6 +526,34 @@ export async function fetchThresholdCompanyBuckets(
 ): Promise<ThresholdCompanyBucketRow[]> {
     const res = await apiClient.get('/mje/threshold-company/buckets', {
         params: buildParams(filters, { company, thresholdColumn }, granularity),
+    });
+    return res.data.data;
+}
+
+/**
+ * Fetch region-level summaries for the threshold table (one row per region).
+ */
+export async function fetchThresholdByRegion(
+    filters: MJEFilters,
+    granularity: Granularity = 'header',
+): Promise<ThresholdRegionSummaryRow[]> {
+    const res = await apiClient.get('/mje/threshold-region', {
+        params: buildParams(filters, {}, granularity),
+    });
+    return res.data.data;
+}
+
+/**
+ * Fetch bucket-level detail for a specific region (on expand).
+ */
+export async function fetchThresholdRegionBuckets(
+    filters: MJEFilters,
+    region: string,
+    granularity: Granularity = 'header',
+    thresholdColumn: ThresholdColumn = 'net'
+): Promise<ThresholdCompanyBucketRow[]> {
+    const res = await apiClient.get('/mje/threshold-region/buckets', {
+        params: buildParams(filters, { region, thresholdColumn }, granularity),
     });
     return res.data.data;
 }

@@ -2,6 +2,7 @@ export { default as KPISummaryCard } from './KPISummaryCard';
 export { default as EntriesByRegionCard } from './EntriesByRegionCard';
 export { default as DollarThresholdCard } from './DollarThresholdCard';
 export { default as ThresholdCompanyTableCard } from './ThresholdCompanyTableCard';
+export { default as ThresholdRegionTableCard } from './ThresholdRegionTableCard';
 export { default as TopAccountsCard } from './TopAccountsCard';
 export { default as RegionDonutCard } from './RegionDonutCard';
 export { default as EntryTypeTrendsCard } from './EntryTypeTrendsCard';
