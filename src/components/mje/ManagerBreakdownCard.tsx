@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
-import { fetchManagerBreakdown, type MJEFilters, type ManagerBreakdownRow, type Granularity } from '../../services/mjeAnalyticsApi';
+import { fetchHRDepartmentBreakdown, type MJEFilters, type HRDepartmentBreakdownRow, type Granularity } from '../../services/mjeAnalyticsApi';
 import { Section, Spinner, NoData, PALETTE_GRADIENT, GranularityToggle } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
@@ -19,7 +19,7 @@ interface Props {
 const PAGE_SIZE = 10;
 
 const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
-    const [data, setData] = useState<ManagerBreakdownRow[]>([]);
+    const [data, setData] = useState<HRDepartmentBreakdownRow[]>([]);
     const [loading, setLoading] = useState(true);
     const chartRef = useRef<HTMLDivElement>(null);
     const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
@@ -34,7 +34,7 @@ const ManagerBreakdownCard: React.FC<Props> = ({ filters, granularity: defaultGr
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchManagerBreakdown(filters, 200, localGranularity)
+        fetchHRDepartmentBreakdown(filters, 200, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
