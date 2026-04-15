@@ -32,7 +32,8 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        fetchUserActivity(filters, 200, localGranularity)
+        // Fetch ALL users (limit=0) so total matches KPI, includes "(Unknown)" for NULL poster_id
+        fetchUserActivity(filters, 0, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
             .finally(() => { if (!cancelled) setLoading(false); });
@@ -62,22 +63,25 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
                 textStyle: { color: '#1e293b', fontSize: 13 },
                 formatter: (params: any) => {
                     const row = pageData[params[0].dataIndex];
+                    const isUnknown = row.user_id === '(Unknown)';
                     const displayName = row.employee_name || row.user_id;
                     const empType = row.employee_type === 'NCR Employee' ? 'NCR Employee' : (row.employee_type ? 'Accenture' : null);
                     let html = `<strong>${displayName}</strong>`;
-                    if (row.employee_name && row.user_id !== row.employee_name) {
+                    if (!isUnknown && row.employee_name && row.user_id !== row.employee_name) {
                         html += ` <span style="color:#64748b">(${row.user_id})</span>`;
                     }
-                    if (empType) {
+                    if (isUnknown) {
+                        html += ` <span style="background:#ef4444;color:#fff;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:4px;">Missing Poster ID</span>`;
+                    } else if (empType) {
                         const badgeColor = empType === 'NCR Employee' ? '#0369a1' : '#7c3aed';
                         html += ` <span style="background:${badgeColor};color:#fff;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:4px;">${empType}</span>`;
                     }
                     html += `<br/>Journals: <strong>${row.journal_count.toLocaleString()}</strong>`;
                     html += `<br/>USD Volume: <strong>$${row.usd_volume.toLocaleString()}</strong>`;
-                    if (row.hr_department) {
+                    if (row.hr_department && !isUnknown) {
                         html += `<br/>Department: ${row.hr_department}`;
                     }
-                    if (row.manager_level_03) {
+                    if (row.manager_level_03 && !isUnknown) {
                         html += `<br/>Manager: ${row.manager_level_03}`;
                     }
                     return html;
@@ -88,13 +92,18 @@ const UserActivityCard: React.FC<Props> = ({ filters, granularity: defaultGranul
             yAxis: { type: 'value' as const, name: 'Journals', nameTextStyle: { color: '#64748b', fontSize: 12, fontWeight: 600 }, axisLabel: { color: '#475569', fontSize: 12 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             series: [{
                 type: 'bar' as const,
-                data: pageData.map((r, i) => ({
-                    value: r.journal_count,
-                    itemStyle: {
-                        color: { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][0] }, { offset: 1, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][1] }] },
-                        borderRadius: [4, 4, 0, 0],
-                    },
-                })),
+                data: pageData.map((r, i) => {
+                    const isUnknown = r.user_id === '(Unknown)';
+                    return {
+                        value: r.journal_count,
+                        itemStyle: {
+                            color: isUnknown
+                                ? { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#f87171' }, { offset: 1, color: '#dc2626' }] }
+                                : { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][0] }, { offset: 1, color: PALETTE_GRADIENT[i % PALETTE_GRADIENT.length][1] }] },
+                            borderRadius: [4, 4, 0, 0],
+                        },
+                    };
+                }),
                 barMaxWidth: 32,
                 label: { show: true, position: 'top' as const, fontSize: 10, color: '#64748b', formatter: '{c}' },
             }],

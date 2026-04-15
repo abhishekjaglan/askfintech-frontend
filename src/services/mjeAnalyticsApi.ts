@@ -215,7 +215,7 @@ export interface ThresholdRegionSummaryRow {
     total_journals: number;
 }
 
-export interface ManagerBreakdownRow {
+export interface HRDepartmentBreakdownRow {
     department: string;
     user_count: number;
     total_journals: number;
@@ -420,12 +420,12 @@ export async function fetchDollarThresholdByRegion(
     return res.data.data;
 }
 
-export async function fetchManagerBreakdown(
+export async function fetchHRDepartmentBreakdown(
     filters: MJEFilters,
     limit = 30,
     granularity: Granularity = 'header'
-): Promise<ManagerBreakdownRow[]> {
-    const res = await apiClient.get('/mje/manager-breakdown', {
+): Promise<HRDepartmentBreakdownRow[]> {
+    const res = await apiClient.get('/mje/hr-department-breakdown', {
         params: buildParams(filters, { limit }, granularity),
     });
     return res.data.data;
