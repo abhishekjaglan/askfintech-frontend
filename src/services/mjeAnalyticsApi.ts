@@ -96,6 +96,19 @@ export interface RegionByEntryTypeRow {
     usd_volume: number;
 }
 
+export interface RegionByPeriodRow {
+    region: string;
+    period: number;
+    entry_type: string;
+    journal_count: number;
+    usd_volume: number;
+}
+
+export interface RegionByPeriodComparison {
+    periods: number[];
+    data: RegionByPeriodRow[];
+}
+
 export interface UserActivityRow {
     user_id: string;
     journal_count: number;
@@ -317,9 +330,12 @@ export async function fetchAccountTrends(
 
 export async function fetchRegionBreakdown(
     filters: MJEFilters,
-    granularity: Granularity = 'header'
-): Promise<{ breakdown: RegionRow[]; byEntryType: RegionByEntryTypeRow[] }> {
-    const res = await apiClient.get('/mje/region-breakdown', { params: buildParams(filters, {}, granularity) });
+    granularity: Granularity = 'header',
+    comparisonPeriods: number = 3
+): Promise<{ breakdown: RegionRow[]; byEntryType: RegionByEntryTypeRow[]; byPeriod: RegionByPeriodComparison }> {
+    const res = await apiClient.get('/mje/region-breakdown', { 
+        params: buildParams(filters, { comparisonPeriods }, granularity) 
+    });
     return res.data.data;
 }
 
