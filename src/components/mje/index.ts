@@ -14,5 +14,6 @@ export { default as UserCompanyTrendCard } from './UserCompanyTrendCard';
 export { default as MatrixTableCard } from './MatrixTableCard';
 export { default as TopUsersTableCard } from './TopUsersTableCard';
 export { default as ManagerBreakdownCard } from './ManagerBreakdownCard';
+export { default as RegionMonthComparisonCard } from './RegionMonthComparisonCard';
 export { default as MJEChatPanel } from './MJEChatPanel';
 export { default as CardExportMenu } from './CardExportMenu';

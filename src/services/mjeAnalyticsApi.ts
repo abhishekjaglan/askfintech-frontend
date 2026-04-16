@@ -22,6 +22,8 @@ export type Granularity = 'header' | 'line' | 'batch';
  */
 export type ThresholdColumn = 'net' | 'debit' | 'credit' | 'smart';
 
+export type RegionSource = 'company' | 'ledger';
+
 export interface MJEFilters {
     dateFrom?: string;
     dateTo?: string;
@@ -41,6 +43,7 @@ export interface MJEFilters {
     dollarBucket?: string;
     dollarBucketColumn?: ThresholdColumn; // which column was used for bucketing (for drilldown filtering)
     includeReversals?: string;  // 'true' | 'false'
+    regionSource?: RegionSource; // toggle between company hierarchy and ledger-based region
 }
 
 export interface KPISummary {
@@ -175,6 +178,7 @@ export interface FilterOptions {
     departments: string[];
     ledgerNames: string[];
     ledgerTypes: string[];
+    ledgerBasedRegions: string[];
     hrDepartments: string[];
     posterIds: { id: string; name: string }[];
 }
@@ -271,6 +275,7 @@ function buildParams(
     if (filters.dollarBucket) params.dollarBucket = filters.dollarBucket;
     if (filters.dollarBucketColumn) params.dollarBucketColumn = filters.dollarBucketColumn;
     if (filters.includeReversals) params.includeReversals = filters.includeReversals;
+    if (filters.regionSource) params.regionSource = filters.regionSource;
 
     if (granularity) params.granularity = granularity;
 

@@ -8,9 +8,23 @@ import { KPICard, Spinner, fmtNum, fmtUSD } from './shared';
 // import CardExportMenu from './CardExportMenu';
 // import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
-interface Props { filters: MJEFilters; granularity: Granularity; }
+/** Format period YYYYMM integer to "Jan 2026" style */
+function formatPeriod(period: number): string {
+    const str = String(period);
+    const year = str.slice(0, 4);
+    const month = parseInt(str.slice(4, 6), 10);
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${monthNames[month - 1] ?? month} ${year}`;
+}
 
-const KPISummaryCard: React.FC<Props> = ({ filters, granularity }) => {
+interface Props {
+    filters: MJEFilters;
+    granularity: Granularity;
+    /** The periods that are actively selected/queried (e.g. from the 6-month toggle) */
+    selectedPeriods?: string[];
+}
+
+const KPISummaryCard: React.FC<Props> = ({ filters, granularity, selectedPeriods }) => {
     const [data, setData] = useState<{ summary: KPISummary; byPeriod: PeriodKPI[] } | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -77,23 +91,44 @@ const KPISummaryCard: React.FC<Props> = ({ filters, granularity }) => {
                 <KPICard label="Unique Users" value={fmtNum(data.summary.unique_users)} accent="#f59e0b" />
             </div>
 
-            {data.byPeriod.length > 0 && (
+            {(() => {
+                // Merge selected periods with actual data: show all queried months (even with 0 entries)
+                const backendPeriods = data.byPeriod;
+                const periodsToShow = selectedPeriods && selectedPeriods.length > 0
+                    ? [...selectedPeriods]
+                        .map(Number)
+                        .sort((a, b) => a - b)
+                        .map(p => {
+                            const match = backendPeriods.find(bp => bp.period === p);
+                            return { period: p, journal_count: match?.journal_count ?? 0 };
+                        })
+                    : backendPeriods;
+
+                return periodsToShow.length > 0 ? (
                 <div style={{
                     background: '#ffffff', borderRadius: 12, padding: '14px 20px',
                     border: '1px solid #e8eaed', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 16,
                 }}>
                     <span style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginRight: 4 }}>By Period:</span>
-                    {data.byPeriod.map(p => (
+                    {periodsToShow.map(p => (
                         <span key={p.period} style={{
-                            background: '#f0f0ff', border: '1px solid #e0e0ff', borderRadius: 8,
-                            padding: '4px 10px', fontSize: 11, color: '#4338ca', fontWeight: 600,
+                            background: p.journal_count > 0 ? '#f0f0ff' : '#f8f8f8',
+                            border: `1px solid ${p.journal_count > 0 ? '#e0e0ff' : '#e5e5e5'}`,
+                            borderRadius: 8,
+                            padding: '4px 10px', fontSize: 11,
+                            color: p.journal_count > 0 ? '#4338ca' : '#9ca3af',
+                            fontWeight: 600,
                             display: 'inline-flex', alignItems: 'center', gap: 4,
                         }}>
-                            {p.period} <span style={{ color: '#6366f1', fontWeight: 800 }}>{fmtNum(p.journal_count)}</span>
+                            {formatPeriod(p.period)} <span style={{
+                                color: p.journal_count > 0 ? '#6366f1' : '#d1d5db',
+                                fontWeight: 800
+                            }}>{fmtNum(p.journal_count)}</span>
                         </span>
                     ))}
                 </div>
-            )}
+                ) : null;
+            })()}
         </div>
     );
 };
