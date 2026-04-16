@@ -180,7 +180,8 @@ const MJEDashboard: React.FC = () => {
             if (additionalFilters.account && field !== 'account')       f.account = [additionalFilters.account];
             if (additionalFilters.dollarBucket)                         f.dollarBucket = additionalFilters.dollarBucket;
             if (additionalFilters.dollarBucketColumn)                   f.dollarBucketColumn = additionalFilters.dollarBucketColumn as MJEFilters['dollarBucketColumn'];
-            if (additionalFilters.companyName)                            f.companyName = [additionalFilters.companyName];
+            if (additionalFilters.companyName)                          f.companyName = [additionalFilters.companyName];
+            if (additionalFilters.period && field !== 'period')         f.period = [additionalFilters.period];
         }
 
         // Encode all filters as URL params
