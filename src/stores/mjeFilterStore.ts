@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { MJEFilters, Granularity } from '../services/mjeAnalyticsApi';
+import type { MJEFilters, Granularity, RegionSource } from '../services/mjeAnalyticsApi';
 
 /** Dataset type for the MJE dashboard toggle */
 export type DatasetType = 'ncr' | 'catm';
@@ -15,6 +15,8 @@ interface MJEFilterState {
     reversalMode: 'include' | 'exclude' | 'only';
     /** Dataset type toggle (NCR vs CATM) */
     datasetType: DatasetType;
+    /** Region source toggle (company hierarchy vs ledger-based) */
+    regionSource: RegionSource;
 
     // Actions
     /** Accepts a plain object OR a callback (prev => next) like React's useState */
@@ -25,6 +27,7 @@ interface MJEFilterState {
     setDataRange: (r: '6m' | 'all') => void;
     setReversalMode: (v: 'include' | 'exclude' | 'only') => void;
     setDatasetType: (d: DatasetType) => void;
+    setRegionSource: (r: RegionSource) => void;
 }
 
 export const useMJEFilterStore = create<MJEFilterState>((set) => ({
@@ -33,6 +36,7 @@ export const useMJEFilterStore = create<MJEFilterState>((set) => ({
     dataRange: '6m',
     reversalMode: 'exclude',
     datasetType: 'ncr',
+    regionSource: 'company',
 
     setFilters: (filtersOrUpdater) =>
         set((state) => ({
@@ -62,4 +66,6 @@ export const useMJEFilterStore = create<MJEFilterState>((set) => ({
     setReversalMode: (reversalMode) => set({ reversalMode }),
 
     setDatasetType: (datasetType) => set({ datasetType, filters: {} }), // Clear filters when switching datasets
+
+    setRegionSource: (regionSource) => set({ regionSource }),
 }));

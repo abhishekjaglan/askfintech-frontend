@@ -41,6 +41,7 @@ import {
     MatrixTableCard,
     TopUsersTableCard,
     ManagerBreakdownCard,
+    RegionMonthComparisonCard,
 } from '../components/mje';
 import MJEChatPanel from '../components/mje/MJEChatPanel';
 import MJEFilterDropdowns from '../components/mje/MJEFilterDropdowns';
@@ -74,6 +75,8 @@ const MJEDashboard: React.FC = () => {
     const setReversalMode = useMJEFilterStore(s => s.setReversalMode);
     const datasetType = useMJEFilterStore(s => s.datasetType);
     const setDatasetType = useMJEFilterStore(s => s.setDatasetType);
+    const regionSource = useMJEFilterStore(s => s.regionSource);
+    const setRegionSource = useMJEFilterStore(s => s.setRegionSource);
     const clearFilters = useMJEFilterStore(s => s.clearFilters);
     const [groupBy] = useState<'day' | 'week' | 'month'>('week');
     const [filtersExpanded, setFiltersExpanded] = useState(true);
@@ -96,6 +99,11 @@ const MJEDashboard: React.FC = () => {
             base.includeReversals = reversalMode;
         }
 
+        // Region source toggle
+        if (regionSource !== 'company') {
+            base.regionSource = regionSource;
+        }
+
         // If user manually selected periods, use those regardless of toggle
         if ((filters.period as string[])?.length > 0) {
             return base;
@@ -109,7 +117,7 @@ const MJEDashboard: React.FC = () => {
             return { ...base, period: last6Periods };
         }
         return base;
-    }, [filters, dataRange, last6Periods, reversalMode]);
+    }, [filters, dataRange, last6Periods, reversalMode, regionSource]);
 
     // Dashboard content ref for PDF export
     const dashboardContentRef = useRef<HTMLDivElement>(null);
@@ -596,6 +604,33 @@ const MJEDashboard: React.FC = () => {
                                             </button>
                                         </div>
                                     </div>
+
+                                    {/* Region Source Toggle */}
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">Region Source</label>
+                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
+                                            <button
+                                                onClick={() => setRegionSource('company')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    regionSource === 'company'
+                                                        ? 'bg-white text-indigo-700 shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Hierarchy
+                                            </button>
+                                            <button
+                                                onClick={() => setRegionSource('ledger')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    regionSource === 'ledger'
+                                                        ? 'bg-blue-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Ledger
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -650,13 +685,20 @@ const MJEDashboard: React.FC = () => {
                 <>
 
                 {/* ---- KPI Summary ---- */}
-                <KPISummaryCard filters={effectiveFilters} granularity={granularity} />
+                <KPISummaryCard
+                    filters={effectiveFilters}
+                    granularity={granularity}
+                    selectedPeriods={(effectiveFilters.period as string[]) ?? last6Periods}
+                />
 
                 {/* ---- Row: Entries by Region (2/3) + Region Donut (1/3) ---- */}
                 <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 22 }}>
                     <EntriesByRegionCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                     <RegionDonutCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                 </div>
+
+                {/* ---- Region Month-over-Month Comparison ---- */}
+                <RegionMonthComparisonCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- Dollar Threshold × Region (with toggle for Net/Debit/Credit/Smart) ---- */}
                 <DollarThresholdCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
