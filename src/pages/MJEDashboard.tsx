@@ -45,6 +45,15 @@ import {
 import MJEChatPanel from '../components/mje/MJEChatPanel';
 import MJEFilterDropdowns from '../components/mje/MJEFilterDropdowns';
 import DataLoadStatusBanner from '../components/DataLoadStatusBanner' ;
+import {
+    CATMKPISummaryCard,
+    CATMSourceBreakdownCard,
+    CATMSegmentAnalysisCard,
+    CATMLedgerBreakdownCard,
+    CATMPeriodTrendsCard,
+    CATMTopUsersTableCard,
+} from '../components/catm';
+import type { CATMFilters } from '../services/catmAnalyticsApi';
 
 // ===================================================================
 // Main Dashboard
@@ -63,6 +72,8 @@ const MJEDashboard: React.FC = () => {
     const setDataRange = useMJEFilterStore(s => s.setDataRange);
     const reversalMode = useMJEFilterStore(s => s.reversalMode);
     const setReversalMode = useMJEFilterStore(s => s.setReversalMode);
+    const datasetType = useMJEFilterStore(s => s.datasetType);
+    const setDatasetType = useMJEFilterStore(s => s.setDatasetType);
     const clearFilters = useMJEFilterStore(s => s.clearFilters);
     const [groupBy] = useState<'day' | 'week' | 'month'>('week');
     const [filtersExpanded, setFiltersExpanded] = useState(true);
@@ -340,9 +351,20 @@ const MJEDashboard: React.FC = () => {
                                 </svg>
                             </button>
                             <div>
-                                <h1 className="text-lg font-bold text-white">MJE Analytics Dashboard</h1>
+                                <h1 className="text-lg font-bold text-white">
+                                    {datasetType === 'catm' ? 'CATM' : 'NCR'} MJE Analytics Dashboard
+                                    {datasetType === 'catm' && (
+                                        <span className="ml-2 text-xs font-normal bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded">
+                                            Oracle ERP
+                                        </span>
+                                    )}
+                                </h1>
                                 <div className="flex items-center gap-3">
-                                    <p className="text-xs text-white/60">Manual Journal Entry Trend Analysis</p>
+                                    <p className="text-xs text-white/60">
+                                        {datasetType === 'catm' 
+                                            ? 'CATM Manual Journal Entry Analysis' 
+                                            : 'Manual Journal Entry Trend Analysis'}
+                                    </p>
                                     <div className="flex items-center gap-1 text-xs text-white/50">
                                         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" strokeWidth="2"/><polyline points="12 6 12 12 16 14" strokeWidth="2"/></svg>
                                         <span>
@@ -392,6 +414,40 @@ const MJEDashboard: React.FC = () => {
             {/* ---- Collapsible Filter Panel (ARCS-style, sticky below header) ---- */}
             <div className="sticky top-[52px] z-40">
                 <div className="bg-white rounded-b-lg shadow">
+                    {/* Dataset Toggle (NCR vs CATM) - always visible above filters */}
+                    <div className="flex items-center justify-center px-6 py-2 border-b bg-gray-50">
+                        <div className="flex items-center gap-3">
+                            <span className="text-sm font-medium text-gray-600">Dataset:</span>
+                            <div className="inline-flex rounded-lg bg-gray-200 p-0.5">
+                                <button
+                                    onClick={() => setDatasetType('ncr')}
+                                    className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${
+                                        datasetType === 'ncr'
+                                            ? 'bg-indigo-600 text-white shadow-sm'
+                                            : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    NCR Atleos
+                                </button>
+                                <button
+                                    onClick={() => setDatasetType('catm')}
+                                    className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${
+                                        datasetType === 'catm'
+                                            ? 'bg-emerald-600 text-white shadow-sm'
+                                            : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    CATM
+                                </button>
+                            </div>
+                            {datasetType === 'catm' && (
+                                <span className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded">
+                                    Oracle ERP Data
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
                     {/* Filter Header (always visible, click to expand/collapse) */}
                     <div
                         className="flex items-center justify-between px-6 py-3 cursor-pointer hover:bg-gray-50 transition-colors"
@@ -549,9 +605,36 @@ const MJEDashboard: React.FC = () => {
 
             {/* ---- Main Content ---- */}
             <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
-            {/* Data Load Status Banner */}
-            <DataLoadStatusBanner jobName="MJE_INCREMENTAL" dataSourceName="MJE Data" />
+            {/* Data Load Status Banner - only show for NCR MJE since CATM doesn't have scheduled loads yet */}
+            {datasetType !== 'catm' && (
+                <DataLoadStatusBanner jobName="MJE_INCREMENTAL" dataSourceName="MJE Data" />
+            )}
 
+            {/* CATM Dashboard */}
+            {datasetType === 'catm' ? (
+                <div ref={dashboardContentRef} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22 }}>
+                    {/* CATM KPI Summary */}
+                    <CATMKPISummaryCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+
+                    {/* Row: Source Breakdown (2/3) + Segment Analysis (1/3) */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
+                        <CATMSourceBreakdownCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+                        <CATMSegmentAnalysisCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+                    </div>
+
+                    {/* Period Trends (full-width) */}
+                    <CATMPeriodTrendsCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+
+                    {/* Activity by Source (full-width) */}
+                    <CATMLedgerBreakdownCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+
+                    {/* Top Users Table (full-width) */}
+                    <CATMTopUsersTableCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+
+                    {/* Bottom spacer */}
+                    <div style={{ height: 40 }} />
+                </div>
+            ) : (
             <div ref={dashboardContentRef} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22 }}>
 
                 {/* Wait for filter options when 6m is selected, to avoid fetching all data first */}
@@ -617,6 +700,7 @@ const MJEDashboard: React.FC = () => {
                 </>
                 )}
             </div>
+            )}
             </div>
 
             {/* Floating MJE Chat Panel */}
