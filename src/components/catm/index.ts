@@ -20,5 +20,8 @@ export { default as CATMPeriodTrendsCard } from './CATMPeriodTrendsCard';
 // User Activity
 export { default as CATMTopUsersTableCard } from './CATMTopUsersTableCard';
 
+// Filter Dropdowns
+export { default as CATMFilterDropdowns } from './CATMFilterDropdowns';
+
 // Shared utilities
 export * from './shared';
