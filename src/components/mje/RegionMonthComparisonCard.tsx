@@ -63,12 +63,21 @@ const RegionMonthComparisonCard: React.FC<Props> = ({
         const prevPeriod = sortedPeriods[sortedPeriods.length - 2]!;
         const currPeriod = sortedPeriods[sortedPeriods.length - 1]!;
 
-        // Aggregate across all entry types — we just want total journals per region per period
+        // Use pre-aggregated totals (region × period) to avoid double-counting
+        // headers that span multiple entry types
         const regionTotals: Record<string, Record<number, number>> = {};
-        byPeriod.data.forEach(row => {
-            if (!regionTotals[row.region]) regionTotals[row.region] = {};
-            regionTotals[row.region][row.period] = (regionTotals[row.region][row.period] || 0) + row.journal_count;
-        });
+        if (byPeriod.totals && byPeriod.totals.length > 0) {
+            byPeriod.totals.forEach(row => {
+                if (!regionTotals[row.region]) regionTotals[row.region] = {};
+                regionTotals[row.region][row.period] = row.journal_count;
+            });
+        } else {
+            // Fallback for older backend that doesn't provide totals
+            byPeriod.data.forEach(row => {
+                if (!regionTotals[row.region]) regionTotals[row.region] = {};
+                regionTotals[row.region][row.period] = (regionTotals[row.region][row.period] || 0) + row.journal_count;
+            });
+        }
 
         const regions = Object.keys(regionTotals);
         // Sort by current period total descending

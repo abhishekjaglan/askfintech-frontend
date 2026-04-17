@@ -499,6 +499,7 @@ const MJEDashboard: React.FC = () => {
                                         availableLedgerNames={availableLedgerNames}
                                         onYearChange={handleYearChange}
                                         onLedgerTypeChange={handleLedgerTypeChange}
+                                        regionSource={regionSource}
                                     />
                                 </div>
 
@@ -610,7 +611,7 @@ const MJEDashboard: React.FC = () => {
                                         <label className="block text-xs font-medium text-gray-700 mb-1">Region Source</label>
                                         <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
                                             <button
-                                                onClick={() => setRegionSource('company')}
+                                                onClick={() => { setRegionSource('company'); updateArrayFilter('region', []); }}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                                                     regionSource === 'company'
                                                         ? 'bg-white text-indigo-700 shadow-sm'
@@ -620,7 +621,7 @@ const MJEDashboard: React.FC = () => {
                                                 Hierarchy
                                             </button>
                                             <button
-                                                onClick={() => setRegionSource('ledger')}
+                                                onClick={() => { setRegionSource('ledger'); updateArrayFilter('region', []); }}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                                                     regionSource === 'ledger'
                                                         ? 'bg-blue-600 text-white shadow-sm'
