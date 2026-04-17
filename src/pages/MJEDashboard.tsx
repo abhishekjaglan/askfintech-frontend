@@ -54,7 +54,10 @@ import {
     CATMPeriodTrendsCard,
     CATMTopUsersTableCard,
 } from '../components/catm';
-import type { CATMFilters } from '../services/catmAnalyticsApi';
+import type { CATMFilters, CATMFilterOptions } from '../services/catmAnalyticsApi';
+import { fetchCATMFilterOptions } from '../services/catmAnalyticsApi';
+import { useCATMFilterStore } from '../stores/catmFilterStore';
+import CATMFilterDropdowns from '../components/catm/CATMFilterDropdowns';
 
 // ===================================================================
 // Main Dashboard
@@ -80,6 +83,16 @@ const MJEDashboard: React.FC = () => {
     const clearFilters = useMJEFilterStore(s => s.clearFilters);
     const [groupBy] = useState<'day' | 'week' | 'month'>('week');
     const [filtersExpanded, setFiltersExpanded] = useState(true);
+
+    // --- CATM-specific state ---
+    const [catmFilterOptions, setCatmFilterOptions] = useState<CATMFilterOptions | null>(null);
+    const catmFilters = useCATMFilterStore(s => s.filters);
+    const setCatmFilters = useCATMFilterStore(s => s.setFilters);
+    const catmGranularity = useCATMFilterStore(s => s.granularity);
+    const setCatmGranularity = useCATMFilterStore(s => s.setGranularity);
+    const catmReversalMode = useCATMFilterStore(s => s.reversalMode);
+    const setCatmReversalMode = useCATMFilterStore(s => s.setReversalMode);
+    const clearCatmFilters = useCATMFilterStore(s => s.clearFilters);
 
     // Compute the last 6 accounting periods from available periods
     const last6Periods = useMemo(() => {
@@ -118,6 +131,15 @@ const MJEDashboard: React.FC = () => {
         }
         return base;
     }, [filters, dataRange, last6Periods, reversalMode, regionSource]);
+
+    // --- CATM effective filters ---
+    const catmEffectiveFilters = useMemo((): CATMFilters => {
+        const base: CATMFilters = { ...catmFilters };
+        if (catmReversalMode !== 'include') {
+            base.includeReversals = catmReversalMode;
+        }
+        return base;
+    }, [catmFilters, catmReversalMode]);
 
     // Dashboard content ref for PDF export
     const dashboardContentRef = useRef<HTMLDivElement>(null);
@@ -230,6 +252,11 @@ const MJEDashboard: React.FC = () => {
         fetchFilterOptions().then(setFilterOptions).catch(console.error);
     }, []);
 
+    // Load CATM filter options once
+    useEffect(() => {
+        fetchCATMFilterOptions().then(setCatmFilterOptions).catch(console.error);
+    }, []);
+
     // --- Multi-select helpers ---
     const updateArrayFilter = useCallback((key: keyof MJEFilters, vals: string[]) => {
         setFilters(prev => {
@@ -242,6 +269,19 @@ const MJEDashboard: React.FC = () => {
             return next;
         });
     }, [setFilters]);
+
+    // CATM multi-select helper
+    const updateCatmArrayFilter = useCallback((key: keyof CATMFilters, vals: string[]) => {
+        setCatmFilters(prev => {
+            const next = { ...prev };
+            if (vals.length) {
+                Object.assign(next, { [key]: vals });
+            } else {
+                delete next[key];
+            }
+            return next;
+        });
+    }, [setCatmFilters]);
 
     // @ts-expect-error — kept for date filter (currently commented out)
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -337,6 +377,38 @@ const MJEDashboard: React.FC = () => {
     const activeFilterCount = Object.values(filters).filter(v =>
         Array.isArray(v) ? v.length > 0 : Boolean(v),
     ).length;
+
+    // CATM: period year handler
+    const handleCatmPeriodYearChange = useCallback((years: string[]) => {
+        setCatmFilters(prev => {
+            const next = { ...prev };
+            if (years.length > 0) {
+                next.periodYear = years;
+                const yearNums = years.map(Number);
+                const matching = (catmFilterOptions?.periods ?? [])
+                    .filter(p => yearNums.includes(Math.floor(p / 100)))
+                    .map(String);
+                if (matching.length > 0) {
+                    next.period = matching;
+                } else {
+                    delete next.period;
+                }
+            } else {
+                delete next.periodYear;
+                delete next.period;
+            }
+            return next;
+        });
+    }, [catmFilterOptions?.periods, setCatmFilters]);
+
+    // CATM active filter count
+    const catmActiveFilterCount = Object.values(catmFilters).filter(v =>
+        Array.isArray(v) ? v.length > 0 : Boolean(v),
+    ).length;
+
+    // Unified active filter count and clear handler for the filter badge
+    const currentActiveFilterCount = datasetType === 'catm' ? catmActiveFilterCount : activeFilterCount;
+    const currentClearFilters = datasetType === 'catm' ? clearCatmFilters : clearFilters;
 
     // ===============================================================
     // Render
@@ -469,15 +541,15 @@ const MJEDashboard: React.FC = () => {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                             <h3 className="font-semibold text-gray-700">Filters</h3>
-                            {activeFilterCount > 0 && (
+                            {currentActiveFilterCount > 0 && (
                                 <span className="bg-indigo-100 text-indigo-800 text-xs px-2 py-0.5 rounded-full">
-                                    {activeFilterCount} active
+                                    {currentActiveFilterCount} active
                                 </span>
                             )}
                         </div>
-                        {activeFilterCount > 0 && (
+                        {currentActiveFilterCount > 0 && (
                             <button
-                                onClick={(e) => { e.stopPropagation(); clearFilters(); }}
+                                onClick={(e) => { e.stopPropagation(); currentClearFilters(); }}
                                 className="text-sm text-gray-500 hover:text-gray-700"
                             >
                                 Clear all
@@ -489,23 +561,33 @@ const MJEDashboard: React.FC = () => {
                     {filtersExpanded && (
                         <div className="border-t px-6 py-3">
                             <div className="flex items-end justify-between gap-4">
-                                {/* Filter Dropdowns (left-justified) */}
+                                {/* Filter Dropdowns (left-justified) — switch based on dataset */}
                                 <div className="flex flex-wrap items-end gap-3">
-                                    <MJEFilterDropdowns
-                                        filters={filters}
-                                        filterOptions={filterOptions}
-                                        updateArrayFilter={updateArrayFilter}
-                                        availablePeriods={availablePeriods}
-                                        availableLedgerNames={availableLedgerNames}
-                                        onYearChange={handleYearChange}
-                                        onLedgerTypeChange={handleLedgerTypeChange}
-                                        regionSource={regionSource}
-                                    />
+                                    {datasetType === 'catm' ? (
+                                        <CATMFilterDropdowns
+                                            filters={catmFilters}
+                                            filterOptions={catmFilterOptions}
+                                            updateArrayFilter={updateCatmArrayFilter}
+                                            onPeriodYearChange={handleCatmPeriodYearChange}
+                                        />
+                                    ) : (
+                                        <MJEFilterDropdowns
+                                            filters={filters}
+                                            filterOptions={filterOptions}
+                                            updateArrayFilter={updateArrayFilter}
+                                            availablePeriods={availablePeriods}
+                                            availableLedgerNames={availableLedgerNames}
+                                            onYearChange={handleYearChange}
+                                            onLedgerTypeChange={handleLedgerTypeChange}
+                                            regionSource={regionSource}
+                                        />
+                                    )}
                                 </div>
 
                                 {/* Toggles (right-justified) */}
                                 <div className="flex items-end gap-3 flex-shrink-0">
-                                    {/* Data Range Toggle */}
+                                    {/* Data Range Toggle — NCR only */}
+                                    {datasetType !== 'catm' && (
                                     <div>
                                         <label className="block text-xs font-medium text-gray-700 mb-1">Data Range</label>
                                         <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
@@ -531,15 +613,16 @@ const MJEDashboard: React.FC = () => {
                                             </button>
                                         </div>
                                     </div>
+                                    )}
 
-                                    {/* Granularity Toggle */}
+                                    {/* Granularity Toggle — shared (uses per-dataset store) */}
                                     <div>
                                         <label className="block text-xs font-medium text-gray-700 mb-1">Granularity</label>
                                         <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
                                             <button
-                                                onClick={() => setGranularity('batch')}
+                                                onClick={() => datasetType === 'catm' ? setCatmGranularity('batch') : setGranularity('batch')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    granularity === 'batch'
+                                                    (datasetType === 'catm' ? catmGranularity : granularity) === 'batch'
                                                         ? 'bg-violet-600 text-white shadow-sm'
                                                         : 'text-gray-600 hover:text-gray-900'
                                                 }`}
@@ -547,9 +630,9 @@ const MJEDashboard: React.FC = () => {
                                                 Batch
                                             </button>
                                             <button
-                                                onClick={() => setGranularity('header')}
+                                                onClick={() => datasetType === 'catm' ? setCatmGranularity('header') : setGranularity('header')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    granularity === 'header'
+                                                    (datasetType === 'catm' ? catmGranularity : granularity) === 'header'
                                                         ? 'bg-white text-indigo-700 shadow-sm'
                                                         : 'text-gray-600 hover:text-gray-900'
                                                 }`}
@@ -557,9 +640,9 @@ const MJEDashboard: React.FC = () => {
                                                 Header
                                             </button>
                                             <button
-                                                onClick={() => setGranularity('line')}
+                                                onClick={() => datasetType === 'catm' ? setCatmGranularity('line') : setGranularity('line')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    granularity === 'line'
+                                                    (datasetType === 'catm' ? catmGranularity : granularity) === 'line'
                                                         ? 'bg-teal-600 text-white shadow-sm'
                                                         : 'text-gray-600 hover:text-gray-900'
                                                 }`}
@@ -569,14 +652,14 @@ const MJEDashboard: React.FC = () => {
                                         </div>
                                     </div>
 
-                                    {/* Reversal Entries Toggle */}
+                                    {/* Reversal Entries Toggle — shared (uses per-dataset store) */}
                                     <div>
                                         <label className="block text-xs font-medium text-gray-700 mb-1">Reversal Entries <span className="text-gray-400 italic">(under review)</span></label>
                                         <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
                                             <button
-                                                onClick={() => setReversalMode('include')}
+                                                onClick={() => datasetType === 'catm' ? setCatmReversalMode('include') : setReversalMode('include')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    reversalMode === 'include'
+                                                    (datasetType === 'catm' ? catmReversalMode : reversalMode) === 'include'
                                                         ? 'bg-white text-indigo-700 shadow-sm'
                                                         : 'text-gray-600 hover:text-gray-900'
                                                 }`}
@@ -584,9 +667,9 @@ const MJEDashboard: React.FC = () => {
                                                 Include
                                             </button>
                                             <button
-                                                onClick={() => setReversalMode('exclude')}
+                                                onClick={() => datasetType === 'catm' ? setCatmReversalMode('exclude') : setReversalMode('exclude')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    reversalMode === 'exclude'
+                                                    (datasetType === 'catm' ? catmReversalMode : reversalMode) === 'exclude'
                                                         ? 'bg-red-600 text-white shadow-sm'
                                                         : 'text-gray-600 hover:text-gray-900'
                                                 }`}
@@ -594,9 +677,9 @@ const MJEDashboard: React.FC = () => {
                                                 Exclude
                                             </button>
                                             <button
-                                                onClick={() => setReversalMode('only')}
+                                                onClick={() => datasetType === 'catm' ? setCatmReversalMode('only') : setReversalMode('only')}
                                                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    reversalMode === 'only'
+                                                    (datasetType === 'catm' ? catmReversalMode : reversalMode) === 'only'
                                                         ? 'bg-amber-600 text-white shadow-sm'
                                                         : 'text-gray-600 hover:text-gray-900'
                                                 }`}
@@ -606,7 +689,8 @@ const MJEDashboard: React.FC = () => {
                                         </div>
                                     </div>
 
-                                    {/* Region Source Toggle */}
+                                    {/* Region Source Toggle — NCR only */}
+                                    {datasetType !== 'catm' && (
                                     <div>
                                         <label className="block text-xs font-medium text-gray-700 mb-1">Region Source</label>
                                         <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
@@ -632,6 +716,7 @@ const MJEDashboard: React.FC = () => {
                                             </button>
                                         </div>
                                     </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -650,22 +735,22 @@ const MJEDashboard: React.FC = () => {
             {datasetType === 'catm' ? (
                 <div ref={dashboardContentRef} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22 }}>
                     {/* CATM KPI Summary */}
-                    <CATMKPISummaryCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+                    <CATMKPISummaryCard filters={catmEffectiveFilters} granularity={catmGranularity} />
 
                     {/* Row: Source Breakdown (2/3) + Segment Analysis (1/3) */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
-                        <CATMSourceBreakdownCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
-                        <CATMSegmentAnalysisCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+                        <CATMSourceBreakdownCard filters={catmEffectiveFilters} granularity={catmGranularity} />
+                        <CATMSegmentAnalysisCard filters={catmEffectiveFilters} granularity={catmGranularity} />
                     </div>
 
                     {/* Period Trends (full-width) */}
-                    <CATMPeriodTrendsCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+                    <CATMPeriodTrendsCard filters={catmEffectiveFilters} granularity={catmGranularity} />
 
                     {/* Activity by Source (full-width) */}
-                    <CATMLedgerBreakdownCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+                    <CATMLedgerBreakdownCard filters={catmEffectiveFilters} granularity={catmGranularity} />
 
                     {/* Top Users Table (full-width) */}
-                    <CATMTopUsersTableCard filters={effectiveFilters as CATMFilters} granularity={granularity} />
+                    <CATMTopUsersTableCard filters={catmEffectiveFilters} granularity={catmGranularity} />
 
                     {/* Bottom spacer */}
                     <div style={{ height: 40 }} />
