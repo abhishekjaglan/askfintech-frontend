@@ -74,7 +74,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters }) => {
     // Build series data
     const series: any[] = [];
     
-    thresholds.forEach((threshold, thresholdIdx) => {
+    thresholds.forEach((threshold, _thresholdIdx) => {
       // Jan 26 data
       const jan26Data = regions.map((region) => {
         const row = ncrData.find(
