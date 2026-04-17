@@ -107,9 +107,17 @@ export interface RegionByPeriodRow {
     usd_volume: number;
 }
 
+export interface RegionByPeriodTotalRow {
+    region: string;
+    period: number;
+    journal_count: number;
+    usd_volume: number;
+}
+
 export interface RegionByPeriodComparison {
     periods: number[];
     data: RegionByPeriodRow[];
+    totals?: RegionByPeriodTotalRow[];
 }
 
 export interface UserActivityRow {

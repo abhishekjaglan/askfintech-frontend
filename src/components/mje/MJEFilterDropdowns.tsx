@@ -3,7 +3,7 @@
  * Changes here automatically apply to both pages.
  */
 import React, { useState, useRef, useEffect } from 'react';
-import type { MJEFilters, FilterOptions } from '../../services/mjeAnalyticsApi';
+import type { MJEFilters, FilterOptions, RegionSource } from '../../services/mjeAnalyticsApi';
 
 // -------------------------------------------------------------------
 // Shared input style
@@ -178,6 +178,8 @@ export interface MJEFilterDropdownsProps {
     onLedgerTypeChange: (v: string[]) => void;
     /** Fallback options from loaded data (drilldown only) */
     dataBasedOptions?: DataBasedOptions;
+    /** Current region source toggle value */
+    regionSource?: RegionSource;
 }
 
 const MJEFilterDropdowns: React.FC<MJEFilterDropdownsProps> = ({
@@ -189,7 +191,12 @@ const MJEFilterDropdowns: React.FC<MJEFilterDropdownsProps> = ({
     onYearChange,
     onLedgerTypeChange,
     dataBasedOptions,
+    regionSource = 'company',
 }) => {
+    // Switch region options based on regionSource toggle
+    const regionOptions = regionSource === 'ledger'
+        ? (filterOptions?.ledgerBasedRegions ?? dataBasedOptions?.regions ?? [])
+        : (filterOptions?.regions ?? dataBasedOptions?.regions ?? []);
     return (
         <>
             <MultiSelect
@@ -216,7 +223,7 @@ const MJEFilterDropdowns: React.FC<MJEFilterDropdownsProps> = ({
             />
             <MultiSelect
                 label="Region"
-                options={filterOptions?.regions ?? dataBasedOptions?.regions ?? []}
+                options={regionOptions}
                 selected={(filters.region as string[]) ?? []}
                 onChange={v => updateArrayFilter('region', v)}
             />
