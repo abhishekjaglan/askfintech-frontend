@@ -36,7 +36,7 @@ export const useMJEFilterStore = create<MJEFilterState>((set) => ({
     dataRange: '6m',
     reversalMode: 'exclude',
     datasetType: 'ncr',
-    regionSource: 'company',
+    regionSource: 'ledger',
 
     setFilters: (filtersOrUpdater) =>
         set((state) => ({

@@ -33,8 +33,12 @@ import RejectionsByRegionCard from './RejectionsByRegionCard';
 import BalanceByOrgUnitCard from './BalanceByOrgUnitCard';
 import BalanceByRegionCard from './BalanceByRegionCard';
 import DataLoadStatusBanner from '../DataLoadStatusBanner';
+import KeyCalloutsCard from './KeyCalloutsCard';
+import RecItemsByRegionAmountCard from './RecItemsByRegionAmountCard';
+import AgingRegionSummaryCard from './AgingRegionSummaryCard';
 
 const TABS = [
+  { id: 'callouts', label: 'Key Callouts' },
   { id: 'current', label: 'Current Status' },
   { id: 'aging', label: 'Aging & Items' },
   { id: 'historical', label: 'Historical Overview' },
@@ -43,7 +47,7 @@ const TABS = [
 
 const ATRDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('current');
+  const [activeTab, setActiveTab] = useState('callouts');
   const [filters, setFilters] = useState<ATRFilters>({});
 
   const handleFiltersChange = useCallback((newFilters: ATRFilters) => {
@@ -110,6 +114,9 @@ const ATRDashboard: React.FC = () => {
         </div>
 
         {/* Tab Content */}
+        {activeTab === 'callouts' && (
+          <KeyCalloutsTab filters={filters} />
+        )}
         {activeTab === 'current' && (
           <CurrentStatusTab filters={filters} />
         )}
@@ -131,6 +138,19 @@ const ATRDashboard: React.FC = () => {
 interface TabProps {
   filters: ATRFilters;
 }
+
+const KeyCalloutsTab: React.FC<TabProps> = ({ filters }) => (
+  <div className="space-y-6">
+    {/* Key Callouts Summary */}
+    <KeyCalloutsCard filters={filters} />
+
+    {/* Reconciling Items by Region and Amount */}
+    <RecItemsByRegionAmountCard filters={filters} />
+
+    {/* Aging Items Summary by Region */}
+    <AgingRegionSummaryCard filters={filters} />
+  </div>
+);
 
 const CurrentStatusTab: React.FC<TabProps> = ({ filters }) => (
   <div className="space-y-6">

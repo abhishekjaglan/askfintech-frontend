@@ -47,6 +47,11 @@ export { default as RejectionsByRegionCard } from './RejectionsByRegionCard';
 export { default as BalanceByOrgUnitCard } from './BalanceByOrgUnitCard';
 export { default as BalanceByRegionCard } from './BalanceByRegionCard';
 
+// Key Callouts (December 2025 Benchmark)
+export { default as KeyCalloutsCard } from './KeyCalloutsCard';
+export { default as RecItemsByRegionAmountCard } from './RecItemsByRegionAmountCard';
+export { default as AgingRegionSummaryCard } from './AgingRegionSummaryCard';
+
 // Filter Panel
 export { default as ATRFilterPanel } from './ATRFilterPanel';
 
