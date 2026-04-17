@@ -487,6 +487,86 @@ export async function fetchItemsByAmount(filters: ATRFilters): Promise<ItemsByDi
   return data.data;
 }
 
+// =============================================================================
+// KEY CALLOUTS (December 2025 Benchmark)
+// =============================================================================
+
+export interface KeyCalloutsData {
+  count_recons: number;
+  count_late_recons: number;
+  avg_days_late: number;
+  count_rec_items: number;
+  items_aged_60_plus: number;
+  count_recons_pct_change: number | null;
+  count_late_recons_pct_change: number | null;
+  avg_days_late_pct_change: number | null;
+  count_rec_items_pct_change: number | null;
+  items_aged_60_plus_pct_change: number | null;
+  benchmark_period: number;
+  benchmark_count_rec_items: number;
+  benchmark_items_aged_60_plus: number;
+}
+
+export interface KeyCalloutsHistoricalRow {
+  period_year_month: number;
+  count_recons: number;
+  count_late_recons: number;
+  avg_days_late: number | null;
+  count_rec_items: number;
+  items_aged_60_plus: number;
+}
+
+export interface KPITargetProgress {
+  metric_name: string;
+  target: number;
+  baseline: number;
+  current: number;
+  gap: number;
+  closed: number;
+  progress_pct: number;
+}
+
+export interface ItemsByRegionAmountRow {
+  region: string;
+  value_threshold: string;
+  period_year_month: number;
+  item_count: number;
+  source: string;
+}
+
+export interface AgingRegionSummaryRow {
+  region: string;
+  aging_bucket: string;
+  period_year_month: number;
+  item_count: number;
+  pct_aged_60_plus: number | null;
+}
+
+export async function fetchKeyCallouts(filters: ATRFilters): Promise<KeyCalloutsData> {
+  const { data } = await apiClient.get('/atr/key-callouts', { params: filtersToParams(filters) });
+  return data.data;
+}
+
+export async function fetchKeyCalloutsHistorical(filters: ATRFilters): Promise<KeyCalloutsHistoricalRow[]> {
+  const { data } = await apiClient.get('/atr/key-callouts/historical', { params: filtersToParams(filters) });
+  return data.data;
+}
+
+export async function fetchKPITargetProgress(filters: ATRFilters): Promise<KPITargetProgress[]> {
+  const { data } = await apiClient.get('/atr/key-callouts/target-progress', { params: filtersToParams(filters) });
+  return data.data;
+}
+
+export async function fetchItemsByRegionAmount(filters: ATRFilters): Promise<ItemsByRegionAmountRow[]> {
+  const { data } = await apiClient.get('/atr/items-by-region-amount', { params: filtersToParams(filters) });
+  return data.data;
+}
+
+export async function fetchAgingRegionSummary(filters: ATRFilters): Promise<AgingRegionSummaryRow[]> {
+  const { data } = await apiClient.get('/atr/aging-region-summary', { params: filtersToParams(filters) });
+  return data.data;
+}
+
 // Cache Management
 export async function invalidateCache(): Promise<void> {
   await apiClient.post('/atr/cache/invalidate');
