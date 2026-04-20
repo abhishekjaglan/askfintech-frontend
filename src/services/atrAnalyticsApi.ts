@@ -488,10 +488,12 @@ export async function fetchItemsByAmount(filters: ATRFilters): Promise<ItemsByDi
 }
 
 // =============================================================================
-// KEY CALLOUTS (December 2025 Benchmark)
+// KEY CALLOUTS
 // =============================================================================
 
 export interface KeyCalloutsData {
+  current_period: number;
+  comparison_period: number;
   count_recons: number;
   count_late_recons: number;
   avg_days_late: number;
@@ -542,8 +544,10 @@ export interface AgingRegionSummaryRow {
   pct_aged_60_plus: number | null;
 }
 
-export async function fetchKeyCallouts(filters: ATRFilters): Promise<KeyCalloutsData> {
-  const { data } = await apiClient.get('/atr/key-callouts', { params: filtersToParams(filters) });
+export async function fetchKeyCallouts(filters: ATRFilters, comparePeriod?: number): Promise<KeyCalloutsData> {
+  const params: Record<string, string> = filtersToParams(filters);
+  if (comparePeriod) params.comparePeriod = String(comparePeriod);
+  const { data } = await apiClient.get('/atr/key-callouts', { params });
   return data.data;
 }
 
@@ -552,18 +556,24 @@ export async function fetchKeyCalloutsHistorical(filters: ATRFilters): Promise<K
   return data.data;
 }
 
-export async function fetchKPITargetProgress(filters: ATRFilters): Promise<KPITargetProgress[]> {
-  const { data } = await apiClient.get('/atr/key-callouts/target-progress', { params: filtersToParams(filters) });
+export async function fetchKPITargetProgress(filters: ATRFilters, comparePeriod?: number): Promise<KPITargetProgress[]> {
+  const params: Record<string, string> = filtersToParams(filters);
+  if (comparePeriod) params.comparePeriod = String(comparePeriod);
+  const { data } = await apiClient.get('/atr/key-callouts/target-progress', { params });
   return data.data;
 }
 
-export async function fetchItemsByRegionAmount(filters: ATRFilters): Promise<ItemsByRegionAmountRow[]> {
-  const { data } = await apiClient.get('/atr/items-by-region-amount', { params: filtersToParams(filters) });
+export async function fetchItemsByRegionAmount(filters: ATRFilters, comparePeriod?: number): Promise<ItemsByRegionAmountRow[]> {
+  const params: Record<string, string> = filtersToParams(filters);
+  if (comparePeriod) params.comparePeriod = String(comparePeriod);
+  const { data } = await apiClient.get('/atr/items-by-region-amount', { params });
   return data.data;
 }
 
-export async function fetchAgingRegionSummary(filters: ATRFilters): Promise<AgingRegionSummaryRow[]> {
-  const { data } = await apiClient.get('/atr/aging-region-summary', { params: filtersToParams(filters) });
+export async function fetchAgingRegionSummary(filters: ATRFilters, comparePeriod?: number): Promise<AgingRegionSummaryRow[]> {
+  const params: Record<string, string> = filtersToParams(filters);
+  if (comparePeriod) params.comparePeriod = String(comparePeriod);
+  const { data } = await apiClient.get('/atr/aging-region-summary', { params });
   return data.data;
 }
 

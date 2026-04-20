@@ -1,22 +1,31 @@
 /**
  * Reconciling Items by Region and Amount Card
  * Grouped bar chart showing items count by region, amount grouping, and month
- * Jan 26 vs Feb 26 comparison with CATM shown separately
+ * Dynamically resolves current vs comparison period.
+ * All regions from data are shown with thin bars.
  */
 
 import React, { useEffect, useState, useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { CardWrapper } from './shared';
-import { ATR_COLORS, formatNumber } from './atrUtils';
+import { ATR_COLORS, formatNumber, formatPeriod } from './atrUtils';
 import type { EChartsTooltipParam } from './echartsTypes';
 import { fetchItemsByRegionAmount } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, ItemsByRegionAmountRow } from '../../services/atrAnalyticsApi';
 
 interface Props {
   filters: ATRFilters;
+  comparePeriod?: number;
 }
 
-const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters }) => {
+const THRESHOLD_ORDER = ['$<10K', '$>10K<100K', '$>100K'];
+const THRESHOLD_COLORS: Record<string, [string, string]> = {
+  '$<10K': ['#b0b0b0', '#1a7a6d'],
+  '$>10K<100K': ['#cccccc', '#2da99a'],
+  '$>100K': ['#e0e0e0', '#5cc4b6'],
+};
+
+const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod }) => {
   const [data, setData] = useState<ItemsByRegionAmountRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +36,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters }) => {
       setLoading(true);
       setError(null);
       try {
-        const result = await fetchItemsByRegionAmount(filters);
+        const result = await fetchItemsByRegionAmount(filters, comparePeriod);
         if (!cancelled) setData(result);
       } catch (err: unknown) {
         if (!cancelled) setError((err as Error)?.message || 'Failed to load data');
@@ -37,94 +46,67 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters }) => {
     };
     loadData();
     return () => { cancelled = true; };
-  }, [filters]);
+  }, [filters, comparePeriod]);
 
-  // Process data for NCR regions (NAMER, EUROPE, APAC)
-  const { ncrData, catmTotal, regionTotals } = useMemo(() => {
-    const ncrRows = data.filter((d) => d.source === 'NCR');
-    const catmRows = data.filter((d) => d.source === 'CATM');
-    
-    // Calculate region totals for Feb 26
+  const { regions, periods, regionTotals, chartOption } = useMemo(() => {
+    if (!data.length)
+      return { regions: [], periods: [], regionTotals: {} as Record<string, number>, chartOption: {} };
+
+    // Derive unique regions and periods from data
+    const allRegions = [...new Set(data.map((d) => d.region))].sort();
+    const allPeriods = [...new Set(data.map((d) => d.period_year_month))].sort((a, b) => a - b);
+    const [compPeriod, curPeriod] = allPeriods.length >= 2
+      ? [allPeriods[0], allPeriods[1]]
+      : [allPeriods[0], allPeriods[0]];
+
+    // Region totals for the current period
     const totals: Record<string, number> = {};
-    ncrRows
-      .filter((d) => d.period_year_month === 202602)
+    data
+      .filter((d) => d.period_year_month === curPeriod)
       .forEach((d) => {
         totals[d.region] = (totals[d.region] || 0) + d.item_count;
       });
-    
-    // Calculate CATM total for Feb 26
-    const catmFebTotal = catmRows
-      .filter((d) => d.period_year_month === 202602)
-      .reduce((sum, d) => sum + d.item_count, 0);
-    
-    return {
-      ncrData: ncrRows,
-      catmTotal: catmFebTotal,
-      regionTotals: totals,
-    };
-  }, [data]);
 
-  // Group chart by region and threshold
-  const chartOption = useMemo(() => {
-    if (!ncrData.length) return {};
-
-    const regions = ['NAMER', 'EUROPE', 'APAC'];
-    const thresholds = ['$<10K', '$>10K<100K', '$>100K'];
-    
-    // Build series data
+    // Build series: for each threshold, a comp-period bar (gray) and a current-period bar (teal)
     const series: any[] = [];
-    
-    thresholds.forEach((threshold, _thresholdIdx) => {
-      // Jan 26 data
-      const jan26Data = regions.map((region) => {
-        const row = ncrData.find(
-          (d) => d.region === region && d.value_threshold === threshold && d.period_year_month === 202601
+
+    THRESHOLD_ORDER.forEach((threshold) => {
+      const [compColor, curColor] = THRESHOLD_COLORS[threshold] || ['#ccc', ATR_COLORS.primary];
+
+      const compData = allRegions.map((region) => {
+        const row = data.find(
+          (d) => d.region === region && d.value_threshold === threshold && d.period_year_month === compPeriod
         );
         return row?.item_count || 0;
       });
-      
-      // Feb 26 data
-      const feb26Data = regions.map((region) => {
-        const row = ncrData.find(
-          (d) => d.region === region && d.value_threshold === threshold && d.period_year_month === 202602
+
+      const curData = allRegions.map((region) => {
+        const row = data.find(
+          (d) => d.region === region && d.value_threshold === threshold && d.period_year_month === curPeriod
         );
         return row?.item_count || 0;
       });
-      
-      // Jan 26 series (light gray)
+
       series.push({
-        name: `Jan 26 ${threshold}`,
+        name: `${formatPeriod(compPeriod)} ${threshold}`,
         type: 'bar',
-        data: jan26Data,
-        itemStyle: { color: '#C0C0C0' },
-        barWidth: '15%',
-        barGap: '10%',
-        label: {
-          show: true,
-          position: 'top',
-          fontSize: 10,
-          color: '#666',
-        },
+        data: compData,
+        itemStyle: { color: compColor },
+        barWidth: 8,
+        label: { show: true, position: 'top', fontSize: 9, color: '#888' },
       });
-      
-      // Feb 26 series (dark teal)
+
       series.push({
-        name: `Feb 26 ${threshold}`,
+        name: `${formatPeriod(curPeriod)} ${threshold}`,
         type: 'bar',
-        data: feb26Data,
-        itemStyle: { color: ATR_COLORS.primary },
-        barWidth: '15%',
-        barGap: '10%',
-        label: {
-          show: true,
-          position: 'top',
-          fontSize: 10,
-          color: '#333',
-        },
+        data: curData,
+        itemStyle: { color: curColor },
+        barWidth: 8,
+        label: { show: true, position: 'top', fontSize: 9, color: '#333' },
       });
     });
 
-    return {
+    const option = {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
@@ -132,22 +114,24 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters }) => {
           const region = params[0]?.axisValueLabel || '';
           let content = `<strong>${region}</strong><br/>`;
           params.forEach((p: EChartsTooltipParam) => {
-            content += `${p.marker} ${p.seriesName}: ${formatNumber(p.value as number)}<br/>`;
+            if ((p.value as number) > 0) {
+              content += `${p.marker} ${p.seriesName}: ${formatNumber(p.value as number)}<br/>`;
+            }
           });
           return content;
         },
       },
       legend: {
-        data: thresholds.flatMap((t) => [`Jan 26 ${t}`, `Feb 26 ${t}`]),
+        data: series.map((s) => s.name),
         bottom: 0,
         type: 'scroll',
-        textStyle: { fontSize: 10 },
+        textStyle: { fontSize: 9 },
       },
-      grid: { left: 60, right: 20, top: 80, bottom: 60 },
+      grid: { left: 60, right: 20, top: 40, bottom: 70 },
       xAxis: {
         type: 'category',
-        data: regions,
-        axisLabel: { fontSize: 11 },
+        data: allRegions,
+        axisLabel: { fontSize: 10, rotate: allRegions.length > 5 ? 20 : 0 },
       },
       yAxis: {
         type: 'value',
@@ -158,55 +142,67 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters }) => {
       },
       series,
     };
-  }, [ncrData]);
+
+    return { regions: allRegions, periods: allPeriods, regionTotals: totals, chartOption: option };
+  }, [data]);
+
+  const curPeriod = periods.length >= 2 ? periods[1] : periods[0];
 
   return (
     <CardWrapper
       title="Reconciling Items by Region"
       loading={loading}
       error={error}
-      headerRight={<span className="text-xs text-gray-400">Count of Reconciling Items by Region and Amount Grouping (Absolute Value)</span>}
+      headerRight={
+        <span className="text-xs text-gray-400">
+          Count of Reconciling Items by Region and Amount Grouping (Absolute Value)
+        </span>
+      }
     >
       <div className="space-y-4">
         {/* Region Totals Row */}
-        <div className="grid grid-cols-4 gap-4">
-          <div className="bg-gray-50 rounded-lg p-3 text-center">
-            <div className="text-xs text-gray-500 uppercase">Total for NAMER</div>
-            <div className="text-xl font-bold text-gray-900">{formatNumber(regionTotals['NAMER'] || 0)}</div>
+        {regions.length > 0 && (
+          <div className="flex flex-wrap gap-3">
+            {regions.map((region) => (
+              <div
+                key={region}
+                className="bg-gray-50 rounded-lg p-3 text-center flex-1 min-w-[100px]"
+              >
+                <div className="text-xs text-gray-500 uppercase truncate">{region}</div>
+                <div className="text-lg font-bold text-gray-900">
+                  {formatNumber(regionTotals[region] || 0)}
+                </div>
+                {curPeriod && (
+                  <div className="text-[10px] text-gray-400">{formatPeriod(curPeriod)}</div>
+                )}
+              </div>
+            ))}
           </div>
-          <div className="bg-gray-50 rounded-lg p-3 text-center">
-            <div className="text-xs text-gray-500 uppercase">Total for EUROPE</div>
-            <div className="text-xl font-bold text-gray-900">{formatNumber(regionTotals['EUROPE'] || 0)}</div>
-          </div>
-          <div className="bg-gray-50 rounded-lg p-3 text-center">
-            <div className="text-xs text-gray-500 uppercase">Total for APAC</div>
-            <div className="text-xl font-bold text-gray-900">{formatNumber(regionTotals['APAC'] || 0)}</div>
-          </div>
-          <div className="bg-teal-50 rounded-lg p-3 text-center border border-teal-200">
-            <div className="text-xs text-gray-500 uppercase">Total for CATM</div>
-            <div className="text-xl font-bold text-teal-800">{formatNumber(catmTotal)}</div>
-            <div className="text-xs text-gray-400 italic">*USD value of Items for CATM are N/A*</div>
-          </div>
-        </div>
+        )}
 
         {/* Chart */}
-        {ncrData.length > 0 ? (
-          <ReactECharts option={chartOption} style={{ height: 350 }} notMerge />
+        {data.length > 0 ? (
+          <ReactECharts option={chartOption} style={{ height: 380 }} notMerge />
         ) : (
           <div className="text-center text-gray-500 py-8">No data available</div>
         )}
 
         {/* Legend explanation */}
-        <div className="flex justify-center gap-6 text-xs text-gray-500">
-          <div className="flex items-center gap-1">
-            <span className="w-3 h-3 rounded bg-gray-400"></span>
-            <span>Jan 26</span>
+        {periods.length >= 2 && (
+          <div className="flex justify-center gap-6 text-xs text-gray-500">
+            <div className="flex items-center gap-1">
+              <span className="w-3 h-3 rounded bg-gray-400"></span>
+              <span>{formatPeriod(periods[0])}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span
+                className="w-3 h-3 rounded"
+                style={{ backgroundColor: ATR_COLORS.primary }}
+              ></span>
+              <span>{formatPeriod(periods[1])}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="w-3 h-3 rounded" style={{ backgroundColor: ATR_COLORS.primary }}></span>
-            <span>Feb 26</span>
-          </div>
-        </div>
+        )}
       </div>
     </CardWrapper>
   );
