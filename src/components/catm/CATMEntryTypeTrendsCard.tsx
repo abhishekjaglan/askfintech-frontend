@@ -10,7 +10,7 @@ import {
     type CATMEntryTypeTrendRow,
     type Granularity,
 } from '../../services/catmAnalyticsApi';
-import { CATMSection, Spinner, NoData, CATM_PALETTE, fmtPeriod, GranularityToggle, fmtNum } from './shared';
+import { CATMSection, Spinner, NoData, CATM_PALETTE, fmtPeriod, GranularityToggle } from './shared';
 
 interface Props {
     filters: CATMFilters;
