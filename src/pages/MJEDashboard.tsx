@@ -48,11 +48,13 @@ import MJEFilterDropdowns from '../components/mje/MJEFilterDropdowns';
 import DataLoadStatusBanner from '../components/DataLoadStatusBanner' ;
 import {
     CATMKPISummaryCard,
-    CATMSourceBreakdownCard,
     CATMSegmentAnalysisCard,
-    CATMLedgerBreakdownCard,
     CATMPeriodTrendsCard,
     CATMTopUsersTableCard,
+    CATMUserTrendsCard,
+    CATMDepartmentBreakdownCard,
+    CATMEntryTypeTrendsCard,
+    CATMLedgerTrendsCard,
 } from '../components/catm';
 import type { CATMFilters, CATMFilterOptions } from '../services/catmAnalyticsApi';
 import { fetchCATMFilterOptions } from '../services/catmAnalyticsApi';
@@ -737,17 +739,23 @@ const MJEDashboard: React.FC = () => {
                     {/* CATM KPI Summary */}
                     <CATMKPISummaryCard filters={catmEffectiveFilters} granularity={catmGranularity} />
 
-                    {/* Row: Source Breakdown (2/3) + Segment Analysis (1/3) */}
+                    {/* Row: Period Trends + Segment Analysis */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
-                        <CATMSourceBreakdownCard filters={catmEffectiveFilters} granularity={catmGranularity} />
+                        <CATMPeriodTrendsCard filters={catmEffectiveFilters} granularity={catmGranularity} />
                         <CATMSegmentAnalysisCard filters={catmEffectiveFilters} granularity={catmGranularity} />
                     </div>
 
-                    {/* Period Trends (full-width) */}
-                    <CATMPeriodTrendsCard filters={catmEffectiveFilters} granularity={catmGranularity} />
+                    {/* Row: Entry Type Trends + Ledger Trends */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
+                        <CATMEntryTypeTrendsCard filters={catmEffectiveFilters} granularity={catmGranularity} />
+                        <CATMLedgerTrendsCard filters={catmEffectiveFilters} granularity={catmGranularity} />
+                    </div>
 
-                    {/* Activity by Source (full-width) */}
-                    <CATMLedgerBreakdownCard filters={catmEffectiveFilters} granularity={catmGranularity} />
+                    {/* User Activity Trends (full-width) */}
+                    <CATMUserTrendsCard filters={catmEffectiveFilters} granularity={catmGranularity} />
+
+                    {/* Department Breakdown (full-width) */}
+                    <CATMDepartmentBreakdownCard filters={catmEffectiveFilters} granularity={catmGranularity} />
 
                     {/* Top Users Table (full-width) */}
                     <CATMTopUsersTableCard filters={catmEffectiveFilters} granularity={catmGranularity} />
