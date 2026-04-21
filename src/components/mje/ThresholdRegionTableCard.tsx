@@ -88,6 +88,7 @@ const RegionFilter: React.FC<{
 );
 
 function approverCountColor(n: number): string {
+    if (n === -1) return 'bg-gray-50 text-gray-500 border-gray-300';
     if (n === 0) return 'bg-red-50 text-red-700 border-red-200';
     if (n === 1) return 'bg-amber-50 text-amber-700 border-amber-200';
     if (n === 2) return 'bg-green-50 text-green-700 border-green-200';
@@ -148,10 +149,19 @@ const BucketDetail: React.FC<{
                                             key={d.approver_count}
                                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium ${approverCountColor(d.approver_count)}`}
                                         >
-                                            <span className="font-bold">{d.approver_count}</span>
-                                            <span className="opacity-70">
-                                                {d.approver_count === 1 ? 'approver' : 'approvers'}:
-                                            </span>
+                                            {d.approver_count === -1 ? (
+                                                <>
+                                                    <span className="font-bold">Data N/A</span>
+                                                    <span className="opacity-60">:</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <span className="font-bold">{d.approver_count}</span>
+                                                    <span className="opacity-70">
+                                                        {d.approver_count === 1 ? 'approver' : 'approvers'}:
+                                                    </span>
+                                                </>
+                                            )}
                                             <span className="font-bold">{fmtNum(d.header_count)}</span>
                                             <span className="opacity-60">
                                                 {d.header_count === 1 ? 'journal' : 'journals'}
