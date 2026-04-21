@@ -16,9 +16,13 @@ export { default as CATMLedgerBreakdownCard } from './CATMLedgerBreakdownCard';
 
 // Trends
 export { default as CATMPeriodTrendsCard } from './CATMPeriodTrendsCard';
+export { default as CATMEntryTypeTrendsCard } from './CATMEntryTypeTrendsCard';
+export { default as CATMLedgerTrendsCard } from './CATMLedgerTrendsCard';
 
-// User Activity
+// User & Department Analysis
 export { default as CATMTopUsersTableCard } from './CATMTopUsersTableCard';
+export { default as CATMUserTrendsCard } from './CATMUserTrendsCard';
+export { default as CATMDepartmentBreakdownCard } from './CATMDepartmentBreakdownCard';
 
 // Filter Dropdowns
 export { default as CATMFilterDropdowns } from './CATMFilterDropdowns';

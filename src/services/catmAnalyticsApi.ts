@@ -67,10 +67,51 @@ export interface CATMSegmentRow {
 export interface CATMUserActivityRow {
     user_id: string;
     email: string;
+    employee_name: string | null;
+    employee_type: string | null;
+    hr_department: string | null;
     journal_count: number;
     accounted_dr: number;
     accounted_cr: number;
     unique_ledgers: number;
+    unique_segments: number;
+    active_periods: number;
+}
+
+export interface CATMUserTrendRow {
+    period: number;
+    user_id: string;
+    journal_count: number;
+    accounted_dr: number;
+    accounted_cr: number;
+    employee_name: string | null;
+    hr_department: string | null;
+}
+
+export interface CATMDepartmentRow {
+    department: string;
+    user_count: number;
+    total_journals: number;
+    total_dr: number;
+    total_cr: number;
+    unique_ledgers: number;
+    active_periods: number;
+}
+
+export interface CATMEntryTypeTrendRow {
+    period: number;
+    entry_type: string;
+    journal_count: number;
+    accounted_dr: number;
+    accounted_cr: number;
+}
+
+export interface CATMLedgerTrendRow {
+    period: number;
+    ledger_name: string;
+    journal_count: number;
+    accounted_dr: number;
+    accounted_cr: number;
 }
 
 export interface CATMFilterOptions {
@@ -168,7 +209,7 @@ export async function fetchCATMSegmentBreakdown(
 
 export async function fetchCATMUserActivity(
     filters: CATMFilters,
-    limit = 20,
+    limit = 50,
     granularity: Granularity = 'header'
 ): Promise<CATMUserActivityRow[]> {
     const res = await apiClient.get('/catm/user-activity', {
@@ -182,6 +223,47 @@ export async function fetchCATMAccountTypes(
     granularity: Granularity = 'header'
 ): Promise<{ actType: string; journal_count: number; accounted_dr: number; accounted_cr: number }[]> {
     const res = await apiClient.get('/catm/account-types', {
+        params: buildParams(filters, {}, granularity),
+    });
+    return res.data.data;
+}
+
+export async function fetchCATMUserTrends(
+    filters: CATMFilters,
+    limit = 10,
+    granularity: Granularity = 'header'
+): Promise<CATMUserTrendRow[]> {
+    const res = await apiClient.get('/catm/user-trends', {
+        params: buildParams(filters, { limit }, granularity),
+    });
+    return res.data.data;
+}
+
+export async function fetchCATMDepartmentBreakdown(
+    filters: CATMFilters,
+    granularity: Granularity = 'header'
+): Promise<CATMDepartmentRow[]> {
+    const res = await apiClient.get('/catm/hr-department-breakdown', {
+        params: buildParams(filters, {}, granularity),
+    });
+    return res.data.data;
+}
+
+export async function fetchCATMEntryTypeTrends(
+    filters: CATMFilters,
+    granularity: Granularity = 'header'
+): Promise<CATMEntryTypeTrendRow[]> {
+    const res = await apiClient.get('/catm/entry-type-trends', {
+        params: buildParams(filters, {}, granularity),
+    });
+    return res.data.data;
+}
+
+export async function fetchCATMLedgerTrends(
+    filters: CATMFilters,
+    granularity: Granularity = 'header'
+): Promise<CATMLedgerTrendRow[]> {
+    const res = await apiClient.get('/catm/ledger-trends', {
         params: buildParams(filters, {}, granularity),
     });
     return res.data.data;

@@ -1,5 +1,6 @@
 /**
- * CATM Top Users Table — sortable, paginated data table showing top users.
+ * CATM Top Users Table — sortable, paginated data table showing top users
+ * with employee names resolved from employee_hierarchy.
  * Self-contained: fetches its own data.
  */
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -46,31 +47,41 @@ const CATMTopUsersTableCard: React.FC<Props> = ({ filters, granularity, onDrilld
     const columnHelper = createColumnHelper<CATMUserActivityRow>();
 
     const columns = useMemo(() => [
-        columnHelper.accessor('user_id', {
-            header: 'User ID',
-            cell: info => (
-                <span style={{
-                    fontFamily: 'monospace',
-                    fontSize: 11,
-                    background: '#f1f5f9',
-                    padding: '2px 6px',
-                    borderRadius: 4,
-                }}>
-                    {info.getValue() || '—'}
-                </span>
-            ),
-        }),
-        columnHelper.accessor('email', {
-            header: 'Email',
-            cell: info => {
-                const email = info.getValue();
-                if (!email) return '—';
+        columnHelper.display({
+            id: 'name_info',
+            header: 'User',
+            cell: ({ row }) => {
+                const r = row.original;
+                const displayName = r.employee_name || r.user_id || '—';
                 return (
-                    <span style={{ fontSize: 12 }} title={email}>
-                        {email.length > 30 ? email.slice(0, 30) + '...' : email}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <span style={{ fontWeight: 600, fontSize: 12, color: '#1e293b' }}>
+                            {displayName}
+                        </span>
+                        {r.employee_name && (
+                            <span style={{
+                                fontFamily: 'monospace',
+                                fontSize: 10,
+                                color: '#94a3b8',
+                            }}>
+                                {r.user_id}
+                            </span>
+                        )}
+                    </div>
                 );
             },
+        }),
+        columnHelper.accessor('hr_department', {
+            header: 'Department',
+            cell: info => (
+                <span style={{
+                    fontSize: 11,
+                    color: info.getValue() ? '#334155' : '#94a3b8',
+                    fontStyle: info.getValue() ? 'normal' : 'italic',
+                }}>
+                    {info.getValue() || 'Unknown'}
+                </span>
+            ),
         }),
         columnHelper.accessor('journal_count', {
             header: 'Journals',
@@ -96,10 +107,6 @@ const CATMTopUsersTableCard: React.FC<Props> = ({ filters, granularity, onDrilld
                 </span>
             ),
         }),
-        columnHelper.accessor('unique_ledgers', {
-            header: 'Ledgers',
-            cell: info => fmtNum(info.getValue()),
-        }),
         columnHelper.display({
             id: 'net_amount',
             header: 'Net Amount',
@@ -114,6 +121,29 @@ const CATMTopUsersTableCard: React.FC<Props> = ({ filters, granularity, onDrilld
                     </span>
                 );
             },
+        }),
+        columnHelper.accessor('unique_ledgers', {
+            header: 'Ledgers',
+            cell: info => fmtNum(info.getValue()),
+        }),
+        columnHelper.accessor('unique_segments', {
+            header: 'Segments',
+            cell: info => fmtNum(info.getValue()),
+        }),
+        columnHelper.accessor('active_periods', {
+            header: 'Periods',
+            cell: info => (
+                <span style={{
+                    background: '#ecfdf5',
+                    color: '#059669',
+                    padding: '2px 8px',
+                    borderRadius: 10,
+                    fontSize: 11,
+                    fontWeight: 600,
+                }}>
+                    {info.getValue()}
+                </span>
+            ),
         }),
     ], [columnHelper]);
 
