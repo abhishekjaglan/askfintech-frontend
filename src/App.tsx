@@ -5,16 +5,20 @@ import Home from './pages/Home'
 import ProtectedRoute from './components/ProtectedRoute'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { useAuthStore } from './stores/authStore'
+import { useAccessRequestStore } from './stores/accessRequestStore'
+import NotificationPanel from './components/NotificationPanel'
 import { getCurrentUser } from './services/api'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import MJEDashboard from './pages/MJEDashboard'
 import MJEDrilldown from './pages/MJEDrilldown'
 import Reconciliation from './pages/Reconciliation'
+import UserManagement from './pages/UserManagement'
 import { ATRDashboard, ATRDrilldown } from './components/atr'
 
 function App() {
   const { token, setUser, setLoading, logout, isAuthenticated } = useAuthStore();
+  const fetchPending = useAccessRequestStore(s => s.fetchPending);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -35,10 +39,18 @@ function App() {
     initAuth();
   }, [token, isAuthenticated, setUser, setLoading, logout]);
 
+  // Fetch pending access requests once authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchPending();
+    }
+  }, [isAuthenticated, fetchPending]);
+
   return (
     <ThemeProvider>
       <Router>
         <div className="App min-h-screen">
+          <NotificationPanel />
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
@@ -61,7 +73,7 @@ function App() {
             <Route
               path="/reconciliation/mje"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredPermission={["dashboard:mje", "dashboard:catm"]}>
                   <MJEDashboard />
                 </ProtectedRoute>
               }
@@ -69,7 +81,7 @@ function App() {
             <Route
               path="/reconciliation/atr"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredPermission="dashboard:atr">
                   <ATRDashboard />
                 </ProtectedRoute>
               }
@@ -77,7 +89,7 @@ function App() {
             <Route
               path="/reconciliation/atr/drilldown"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredPermission="dashboard:atr">
                   <ATRDrilldown />
                 </ProtectedRoute>
               }
@@ -85,7 +97,7 @@ function App() {
             <Route
               path="/dashboard/mje"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredPermission={["dashboard:mje", "dashboard:catm"]}>
                   <MJEDashboard />
                 </ProtectedRoute>
               }
@@ -93,7 +105,7 @@ function App() {
             <Route
               path="/dashboard/mje/drilldown"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredPermission={["dashboard:mje", "dashboard:catm"]}>
                   <MJEDrilldown />
                 </ProtectedRoute>
               }
@@ -101,7 +113,7 @@ function App() {
             <Route
               path="/dashboard/atr"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredPermission="dashboard:atr">
                   <ATRDashboard />
                 </ProtectedRoute>
               }
@@ -109,8 +121,16 @@ function App() {
             <Route
               path="/dashboard/atr/drilldown"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredPermission="dashboard:atr">
                   <ATRDrilldown />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute requiredPermission={["admin:assign_roles", "admin:approve_requests"]}>
+                  <UserManagement />
                 </ProtectedRoute>
               }
             />

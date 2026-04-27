@@ -8,6 +8,8 @@
 
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../stores/authStore';
+import { useAccessRequestStore } from '../stores/accessRequestStore';
 
 /* ------------------------------------------------------------------ */
 /*  Source card definitions                                            */
@@ -22,6 +24,10 @@ interface ReconSource {
     active: boolean;
     gradient: string;
     accentColor: string;
+    /** Permission required to view this source, e.g. 'dashboard:mje' */
+    requiredPermission?: string;
+    /** Alternative permission that also grants access */
+    altPermission?: string;
 }
 
 const RECON_SOURCES: ReconSource[] = [
@@ -35,6 +41,9 @@ const RECON_SOURCES: ReconSource[] = [
         active: true,
         gradient: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
         accentColor: '#6366f1',
+        requiredPermission: 'dashboard:mje',
+        /** Also grant access if user has dashboard:catm (CATM lives inside MJE dashboard) */
+        altPermission: 'dashboard:catm',
     },
     {
         id: 'arcs',
@@ -46,6 +55,7 @@ const RECON_SOURCES: ReconSource[] = [
         active: true,
         gradient: 'linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%)',
         accentColor: '#0ea5e9',
+        requiredPermission: 'dashboard:atr',
     },
 ];
 
@@ -55,6 +65,10 @@ const RECON_SOURCES: ReconSource[] = [
 
 const Reconciliation: React.FC = () => {
     const navigate = useNavigate();
+    const permissions = useAuthStore((state) => state.user?.permissions ?? []);
+    const pendingPermissions = useAccessRequestStore(s => s.pendingPermissions);
+    const requestAccess = useAccessRequestStore(s => s.requestAccess);
+    const submitting = useAccessRequestStore(s => s.submitting);
 
     return (
         <div style={{ minHeight: '100vh', overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
@@ -137,9 +151,30 @@ const Reconciliation: React.FC = () => {
                     gap: 28,
                 }}
             >
-                {RECON_SOURCES.map((src) => (
-                    <SourceCard key={src.id} source={src} onClick={() => src.active && navigate(src.route)} />
-                ))}
+                {RECON_SOURCES.map((src) => {
+                    const hasPermission = !src.requiredPermission
+                        || permissions.includes(src.requiredPermission)
+                        || (!!src.altPermission && permissions.includes(src.altPermission));
+                    const isPending = src.requiredPermission ? pendingPermissions.includes(src.requiredPermission) : false;
+                    const isSubmitting = src.requiredPermission ? submitting === src.requiredPermission : false;
+
+                    return (
+                        <SourceCard
+                            key={src.id}
+                            source={src}
+                            locked={!hasPermission}
+                            isPending={isPending}
+                            isSubmitting={isSubmitting}
+                            onClick={() => {
+                                if (hasPermission && src.active) {
+                                    navigate(src.route);
+                                } else if (!hasPermission && src.requiredPermission) {
+                                    requestAccess(src.requiredPermission);
+                                }
+                            }}
+                        />
+                    );
+                })}
             </div>
         </div>
     );
@@ -149,13 +184,14 @@ const Reconciliation: React.FC = () => {
 /*  SourceCard                                                         */
 /* ------------------------------------------------------------------ */
 
-const SourceCard: React.FC<{ source: ReconSource; onClick: () => void }> = ({ source, onClick }) => {
+const SourceCard: React.FC<{ source: ReconSource; onClick: () => void; locked?: boolean; isPending?: boolean; isSubmitting?: boolean }> = ({ source, onClick, locked, isPending, isSubmitting }) => {
     const [hovered, setHovered] = React.useState(false);
+    const isClickable = locked || source.active;
 
     return (
         <div
-            role={source.active ? 'button' : undefined}
-            tabIndex={source.active ? 0 : undefined}
+            role={isClickable ? 'button' : undefined}
+            tabIndex={isClickable ? 0 : undefined}
             onClick={onClick}
             onKeyDown={(e) => e.key === 'Enter' && onClick()}
             onMouseEnter={() => setHovered(true)}
@@ -164,17 +200,63 @@ const SourceCard: React.FC<{ source: ReconSource; onClick: () => void }> = ({ so
                 position: 'relative',
                 borderRadius: 16,
                 background: '#ffffff',
-                border: `1.5px solid ${hovered && source.active ? source.accentColor : '#e5e7eb'}`,
-                boxShadow: hovered && source.active
+                border: `1.5px solid ${locked ? '#d97706' : hovered && source.active ? source.accentColor : '#e5e7eb'}`,
+                boxShadow: locked
+                    ? '0 2px 8px rgba(217,119,6,0.15)'
+                    : hovered && source.active
                     ? `0 8px 32px ${source.accentColor}25`
                     : '0 2px 8px rgba(0,0,0,0.04)',
-                cursor: source.active ? 'pointer' : 'default',
+                cursor: isClickable ? 'pointer' : 'default',
                 transition: 'all 0.25s ease',
-                transform: hovered && source.active ? 'translateY(-4px)' : 'none',
+                transform: hovered && isClickable ? 'translateY(-4px)' : 'none',
                 overflow: 'hidden',
-                opacity: source.active ? 1 : 0.75,
             }}
         >
+            {/* Centered lock overlay — content visible through light frosted glass */}
+            {locked && (
+                <div style={{
+                    position: 'absolute',
+                    inset: 0,
+                    zIndex: 3,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    backdropFilter: 'blur(2px)',
+                    background: 'rgba(255,255,255,0.35)',
+                    borderRadius: 16,
+                }}>
+                    <div style={{
+                        background: 'rgba(255,255,255,0.95)',
+                        borderRadius: 16,
+                        padding: '20px 28px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 6,
+                        boxShadow: '0 4px 20px rgba(217,119,6,0.2)',
+                        border: '2px solid #fbbf24',
+                    }}>
+                        <div style={{
+                            width: 44, height: 44, borderRadius: '50%',
+                            background: '#fffbeb',
+                            border: '2px solid #fbbf24',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                        </div>
+                        <span style={{ fontSize: 14, fontWeight: 700, color: '#92400e' }}>
+                            {isPending ? 'Request Pending' : isSubmitting ? 'Requesting...' : 'Request Access'}
+                        </span>
+                        {!isPending && !isSubmitting && (
+                            <span style={{ fontSize: 11, color: '#b45309' }}>Click to request</span>
+                        )}
+                    </div>
+                </div>
+            )}
             {/* Gradient header strip */}
             <div style={{ height: 6, background: source.gradient }} />
 

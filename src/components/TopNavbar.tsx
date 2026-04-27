@@ -2,6 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { useConversationStore } from '../stores/conversationStore';
+import { useAnyPermission, usePermission } from '../hooks/usePermission';
+import { useAccessRequestStore } from '../stores/accessRequestStore';
+import { useNotificationStore } from '../stores/notificationStore';
 import apiClient from '../services/api';
 
 interface TopNavbarProps {
@@ -38,6 +41,22 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
      const location = useLocation();
      const { user, logout } = useAuthStore();
      const { clearActiveConversation, reset: resetConversations } = useConversationStore();
+     const hasAnyDashboard = useAnyPermission(['dashboard:mje', 'dashboard:atr', 'dashboard:catm']);
+     const hasAssignRoles = usePermission('admin', 'assign_roles');
+     const hasApproveRequests = usePermission('admin', 'approve_requests');
+     const hasAnyAdmin = hasAssignRoles || hasApproveRequests;
+     const requestAccess = useAccessRequestStore(s => s.requestAccess);
+     const pendingCount = useNotificationStore(s => s.pendingCount);
+     const toggleNotificationPanel = useNotificationStore(s => s.togglePanel);
+     const fetchNotificationCount = useNotificationStore(s => s.fetchCount);
+
+     // Poll notification count for admins
+     useEffect(() => {
+          if (!hasApproveRequests) return;
+          fetchNotificationCount();
+          const interval = setInterval(fetchNotificationCount, 60000);
+          return () => clearInterval(interval);
+     }, [hasApproveRequests, fetchNotificationCount]);
 
      // Determine which dashboard we're on
      const isATRDashboard = location.pathname.startsWith('/atr');
@@ -159,9 +178,9 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                          </div>
                     )}
 
-                    {/* Reconciliation Button */}
+                    {/* Reconciliation Button — always visible, no lock icon */}
                     <button 
-                         onClick={() => navigate('/reconciliation')}
+                         onClick={() => navigate('/reconciliation') }
                          style={{
                               padding: '8px 16px',
                               backgroundColor: 'rgba(255, 255, 255, 0.1)',
@@ -182,7 +201,7 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                          onMouseLeave={(e) => {
                               e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
                          }}
-                         title="Reconciliation Hub"
+                         title={'Reconciliation Hub'}
                     >
                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
@@ -191,6 +210,96 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                          </svg>
                          Reconciliation
                     </button>
+
+                    {/* User Management Button — always visible, locked if no admin permission */}
+                    <button
+                         onClick={() => hasAnyAdmin ? navigate('/admin/users') : requestAccess('admin:assign_roles')}
+                         style={{
+                              padding: '8px 16px',
+                              backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                              color: hasAnyAdmin ? 'white' : 'rgba(255, 255, 255, 0.5)',
+                              border: '1px solid rgba(255, 255, 255, 0.2)',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              fontSize: '14px',
+                              fontWeight: '500',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              transition: 'all 0.2s ease'
+                         }}
+                         onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+                         }}
+                         onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+                         }}
+                         title={hasAnyAdmin ? 'User Permission Management' : 'Request admin access'}
+                    >
+                         {!hasAnyAdmin && (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                   <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                              </svg>
+                         )}
+                         {hasAnyAdmin && (
+                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                              <circle cx="9" cy="7" r="4"></circle>
+                              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                         </svg>
+                         )}
+                         Users
+                    </button>
+
+                    {/* Notification Bell — visible to admins with approve_requests */}
+                    {hasApproveRequests && (
+                    <button
+                         onClick={toggleNotificationPanel}
+                         style={{
+                              position: 'relative',
+                              padding: '8px',
+                              backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                              color: 'white',
+                              border: '1px solid rgba(255, 255, 255, 0.2)',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              transition: 'all 0.2s ease',
+                         }}
+                         onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+                         }}
+                         onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+                         }}
+                         title="Access Requests"
+                    >
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                         </svg>
+                         {pendingCount > 0 && (
+                              <span style={{
+                                   position: 'absolute',
+                                   top: 2,
+                                   right: 2,
+                                   minWidth: 16,
+                                   height: 16,
+                                   borderRadius: 8,
+                                   background: '#f59e0b',
+                                   color: '#fff',
+                                   fontSize: 10,
+                                   fontWeight: 700,
+                                   display: 'flex',
+                                   alignItems: 'center',
+                                   justifyContent: 'center',
+                                   padding: '0 4px',
+                              }}>
+                                   {pendingCount > 99 ? '99+' : pendingCount}
+                              </span>
+                         )}
+                    </button>
+                    )}
 
                     {/* New Chat Button */}
                     <button 

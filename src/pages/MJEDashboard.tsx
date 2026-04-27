@@ -24,6 +24,8 @@ import {
 } from '../services/mjeAnalyticsApi';
 import { exportDashboardToPDF } from '../utils/exportUtils';
 import { useMJEFilterStore } from '../stores/mjeFilterStore';
+import { useAuthStore } from '../stores/authStore';
+import { useAccessRequestStore } from '../stores/accessRequestStore';
 
 import {
     KPISummaryCard,
@@ -80,6 +82,21 @@ const MJEDashboard: React.FC = () => {
     const setReversalMode = useMJEFilterStore(s => s.setReversalMode);
     const datasetType = useMJEFilterStore(s => s.datasetType);
     const setDatasetType = useMJEFilterStore(s => s.setDatasetType);
+    const hasCatmPermission = useAuthStore(s => (s.user?.permissions ?? []).includes('dashboard:catm'));
+    const hasMjePermission = useAuthStore(s => (s.user?.permissions ?? []).includes('dashboard:mje'));
+    const catmPending = useAccessRequestStore(s => s.pendingPermissions).includes('dashboard:catm');
+    const mjePending = useAccessRequestStore(s => s.pendingPermissions).includes('dashboard:mje');
+    const requestAccess = useAccessRequestStore(s => s.requestAccess);
+
+    // Auto-select dataset based on permissions
+    useEffect(() => {
+        if (datasetType === 'catm' && !hasCatmPermission) {
+            setDatasetType('ncr');
+        }
+        if (datasetType === 'ncr' && !hasMjePermission && hasCatmPermission) {
+            setDatasetType('catm');
+        }
+    }, [datasetType, hasCatmPermission, hasMjePermission, setDatasetType]);
     const regionSource = useMJEFilterStore(s => s.regionSource);
     const setRegionSource = useMJEFilterStore(s => s.setRegionSource);
     const clearFilters = useMJEFilterStore(s => s.clearFilters);
@@ -501,6 +518,7 @@ const MJEDashboard: React.FC = () => {
                         <div className="flex items-center gap-3">
                             <span className="text-sm font-medium text-gray-600">Dataset:</span>
                             <div className="inline-flex rounded-lg bg-gray-200 p-0.5">
+                                {hasMjePermission ? (
                                 <button
                                     onClick={() => setDatasetType('ncr')}
                                     className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${
@@ -511,6 +529,19 @@ const MJEDashboard: React.FC = () => {
                                 >
                                     NCR Atleos
                                 </button>
+                                ) : (
+                                <button
+                                    onClick={() => requestAccess('dashboard:mje')}
+                                    className="px-4 py-1.5 text-sm font-semibold rounded-md transition-all text-gray-400 hover:bg-gray-50 flex items-center gap-1.5"
+                                    title={mjePending ? 'Access request pending' : 'Request NCR Atleos access'}
+                                >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                    </svg>
+                                    <span className="text-xs text-amber-600">{mjePending ? 'Pending' : 'NCR Atleos'}</span>
+                                </button>
+                                )}
+                                {hasCatmPermission ? (
                                 <button
                                     onClick={() => setDatasetType('catm')}
                                     className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-all ${
@@ -521,6 +552,18 @@ const MJEDashboard: React.FC = () => {
                                 >
                                     CATM
                                 </button>
+                                ) : (
+                                <button
+                                    onClick={() => requestAccess('dashboard:catm')}
+                                    className="px-4 py-1.5 text-sm font-semibold rounded-md transition-all text-gray-400 hover:bg-gray-50 flex items-center gap-1.5"
+                                    title={catmPending ? 'Access request pending' : 'Request CATM access'}
+                                >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                    </svg>
+                                    <span className="text-xs text-amber-600">{catmPending ? 'Pending' : 'CATM'}</span>
+                                </button>
+                                )}
                             </div>
                             {datasetType === 'catm' && (
                                 <span className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded">
