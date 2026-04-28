@@ -13,9 +13,10 @@ interface AuthState {
     setLoading: (loading: boolean) => void;
     login: (user: User, token: string) => void;
     logout: () => void;
+    hasPermission: (module: string, feature: string) => boolean;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
     user: null,
     token: sessionStorage.getItem('token'),
     isAuthenticated: false,
@@ -52,5 +53,11 @@ export const useAuthStore = create<AuthState>((set) => ({
             isAuthenticated: false,
             isLoading: false 
         });
+    },
+
+    hasPermission: (module: string, feature: string) => {
+        const user = get().user;
+        if (!user) return false;
+        return (user.permissions ?? []).includes(`${module}:${feature}`);
     },
 }));

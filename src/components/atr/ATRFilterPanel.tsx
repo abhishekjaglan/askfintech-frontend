@@ -7,6 +7,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { MultiSelect } from './shared';
 import { fetchFilterOptions } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, ATRFilterOptions } from '../../services/atrAnalyticsApi';
+import { useFeatureGate } from '../../hooks/useFeatureGate';
+import { PERMISSIONS } from '../../shared/permissions';
 
 interface Props {
   filters: ATRFilters;
@@ -17,6 +19,14 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
   const [options, setOptions] = useState<ATRFilterOptions | null>(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(true);
+  const { hasAccess: hasCatmPermission, isPending: catmPending, requestAccess } = useFeatureGate(PERMISSIONS.DASHBOARD.ATR);
+
+  // If user lost CATM permission while source is CATM, reset to All
+  useEffect(() => {
+    if (filters.source === 'CATM' && !hasCatmPermission) {
+      onChange({ ...filters, source: undefined });
+    }
+  }, [filters, hasCatmPermission, onChange]);
 
   // Load filter options on mount only
   useEffect(() => {
@@ -169,6 +179,7 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               >
                 Atleos
               </button>
+              {hasCatmPermission ? (
               <button
                 onClick={() => handleSourceChange('CATM')}
                 className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
@@ -179,6 +190,18 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               >
                 CATM
               </button>
+              ) : (
+              <button
+                onClick={() => requestAccess('dashboard:atr')}
+                className="px-4 py-2 text-sm font-medium rounded-md transition-colors text-gray-400 hover:bg-gray-50 flex items-center gap-1.5"
+                title={catmPending ? 'Access request pending' : 'Request CATM access'}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span className="text-xs text-amber-600">{catmPending ? 'Pending' : 'CATM'}</span>
+              </button>
+              )}
             </div>
           </div>
 
