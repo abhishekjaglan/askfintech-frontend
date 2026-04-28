@@ -45,6 +45,7 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
      const hasAssignRoles = usePermission('admin', 'assign_roles');
      const hasApproveRequests = usePermission('admin', 'approve_requests');
      const hasAnyAdmin = hasAssignRoles || hasApproveRequests;
+     const hasJiraIntake = usePermission('jira_intake', 'submit');
      const requestAccess = useAccessRequestStore(s => s.requestAccess);
      const pendingCount = useNotificationStore(s => s.pendingCount);
      const toggleNotificationPanel = useNotificationStore(s => s.togglePanel);
@@ -209,6 +210,47 @@ const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar, isLeftSidebarCol
                               <path d="M9 14l2 2 4-4"></path>
                          </svg>
                          Reconciliation
+                    </button>
+
+                    {/* User Management Button — always visible, locked if no admin permission */}
+                    <button
+                         onClick={() => hasJiraIntake ? navigate('/jira-intake') : requestAccess('jira_intake:submit')}
+                         style={{
+                              padding: '8px 16px',
+                              backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                              color: hasJiraIntake ? 'white' : 'rgba(255, 255, 255, 0.5)',
+                              border: '1px solid rgba(255, 255, 255, 0.2)',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              fontSize: '14px',
+                              fontWeight: '500',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              transition: 'all 0.2s ease'
+                         }}
+                         onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+                         }}
+                         onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+                         }}
+                         title={hasJiraIntake ? 'Submit a Jira Request' : 'Request Jira intake access'}
+                    >
+                         {!hasJiraIntake && (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                   <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                              </svg>
+                         )}
+                         {hasJiraIntake && (
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                   <polyline points="14 2 14 8 20 8"></polyline>
+                                   <line x1="12" y1="18" x2="12" y2="12"></line>
+                                   <line x1="9" y1="15" x2="15" y2="15"></line>
+                              </svg>
+                         )}
+                         Jira Intake
                     </button>
 
                     {/* User Management Button — always visible, locked if no admin permission */}

@@ -15,6 +15,7 @@ import MJEDrilldown from './pages/MJEDrilldown'
 import Reconciliation from './pages/Reconciliation'
 import UserManagement from './pages/UserManagement'
 import { ATRDashboard, ATRDrilldown } from './components/atr'
+import JiraIntake from './pages/JiraIntake'
 
 function App() {
   const { token, setUser, setLoading, logout, isAuthenticated } = useAuthStore();
@@ -131,6 +132,14 @@ function App() {
               element={
                 <ProtectedRoute requiredPermission={["admin:assign_roles", "admin:approve_requests"]}>
                   <UserManagement />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/jira-intake"
+              element={
+                <ProtectedRoute requiredPermission="jira_intake:submit">
+                  <JiraIntake />
                 </ProtectedRoute>
               }
             />
