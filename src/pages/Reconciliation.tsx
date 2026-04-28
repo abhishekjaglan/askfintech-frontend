@@ -42,8 +42,6 @@ const RECON_SOURCES: ReconSource[] = [
         gradient: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
         accentColor: '#6366f1',
         requiredPermission: 'dashboard:mje',
-        /** Also grant access if user has dashboard:catm (CATM lives inside MJE dashboard) */
-        altPermission: 'dashboard:catm',
     },
     {
         id: 'arcs',

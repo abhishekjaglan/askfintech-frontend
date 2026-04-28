@@ -7,8 +7,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { MultiSelect } from './shared';
 import { fetchFilterOptions } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, ATRFilterOptions } from '../../services/atrAnalyticsApi';
-import { useAuthStore } from '../../stores/authStore';
-import { useAccessRequestStore } from '../../stores/accessRequestStore';
+import { useFeatureGate } from '../../hooks/useFeatureGate';
+import { PERMISSIONS } from '../../shared/permissions';
 
 interface Props {
   filters: ATRFilters;
@@ -19,9 +19,7 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
   const [options, setOptions] = useState<ATRFilterOptions | null>(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(true);
-  const hasCatmPermission = useAuthStore(s => (s.user?.permissions ?? []).includes('dashboard:catm'));
-  const catmPending = useAccessRequestStore(s => s.pendingPermissions).includes('dashboard:catm');
-  const requestAccess = useAccessRequestStore(s => s.requestAccess);
+  const { hasAccess: hasCatmPermission, isPending: catmPending, requestAccess } = useFeatureGate(PERMISSIONS.DASHBOARD.ATR);
 
   // If user lost CATM permission while source is CATM, reset to All
   useEffect(() => {
@@ -194,7 +192,7 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               </button>
               ) : (
               <button
-                onClick={() => requestAccess('dashboard:catm')}
+                onClick={() => requestAccess('dashboard:atr')}
                 className="px-4 py-2 text-sm font-medium rounded-md transition-colors text-gray-400 hover:bg-gray-50 flex items-center gap-1.5"
                 title={catmPending ? 'Access request pending' : 'Request CATM access'}
               >

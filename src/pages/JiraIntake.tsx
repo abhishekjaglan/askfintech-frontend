@@ -11,10 +11,12 @@ import {
     getJiraIntakeMetadata,
     createJiraIssue,
     uploadJiraAttachment,
+    getMyJiraSubmissions,
 } from '../services/jiraIntakeApi';
 import type {
     JiraFormMetadata,
     JiraIntakeRequest,
+    JiraSubmission,
 } from '../types/jiraIntake.types';
 
 const INITIAL_FORM: JiraIntakeRequest = {
@@ -42,6 +44,9 @@ const JiraIntake: React.FC = () => {
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [dragOver, setDragOver] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const [activeTab, setActiveTab] = useState<'form' | 'submissions'>('form');
+    const [submissions, setSubmissions] = useState<JiraSubmission[]>([]);
+    const [subsLoading, setSubsLoading] = useState(false);
 
     /* ------------------------------------------------------------------ */
     /*  Load metadata on mount                                             */
@@ -61,6 +66,18 @@ const JiraIntake: React.FC = () => {
         })();
         return () => { cancelled = true; };
     }, []);
+
+    /* Load user's submissions when switching to the submissions tab */
+    useEffect(() => {
+        if (activeTab !== 'submissions') return;
+        let cancelled = false;
+        setSubsLoading(true);
+        getMyJiraSubmissions()
+            .then(data => { if (!cancelled) setSubmissions(data); })
+            .catch(err => console.error('Failed to load submissions', err))
+            .finally(() => { if (!cancelled) setSubsLoading(false); });
+        return () => { cancelled = true; };
+    }, [activeTab]);
 
     /* ------------------------------------------------------------------ */
     /*  Handlers                                                           */
@@ -115,7 +132,12 @@ const JiraIntake: React.FC = () => {
 
             setLoading(true);
             try {
-                const issue = await createJiraIssue(form);
+                // Resolve display names for audit logging
+                const componentName = metadata?.components.find(c => c.id === form.componentId)?.name;
+                const priorityName = metadata?.priorities.find(p => p.id === form.priorityId)?.name;
+                const payload = { ...form, componentName, priorityName };
+
+                const issue = await createJiraIssue(payload);
                 if (file) await uploadJiraAttachment(issue.key, file);
 
                 setSuccess({
@@ -135,7 +157,7 @@ const JiraIntake: React.FC = () => {
                 setLoading(false);
             }
         },
-        [form, file],
+        [form, file, metadata],
     );
 
     /* ------------------------------------------------------------------ */
@@ -180,8 +202,24 @@ const JiraIntake: React.FC = () => {
                 </div>
             </div>
 
-            {/* ---- Form Card ---- */}
+            {/* ---- Tabs ---- */}
             <div style={S.cardWrap}>
+                <div style={S.tabBar}>
+                    <button
+                        style={activeTab === 'form' ? S.tabActive : S.tab}
+                        onClick={() => setActiveTab('form')}
+                    >
+                        Submit Request
+                    </button>
+                    <button
+                        style={activeTab === 'submissions' ? S.tabActive : S.tab}
+                        onClick={() => setActiveTab('submissions')}
+                    >
+                        My Submissions
+                    </button>
+                </div>
+
+                {activeTab === 'form' ? (
                 <div style={S.card}>
                     <h1 style={S.title}>FinTech Centralized Request Intake Form</h1>
 
@@ -201,7 +239,7 @@ const JiraIntake: React.FC = () => {
 
                     <form onSubmit={handleSubmit} noValidate>
                         {/* Request Title */}
-                        <Field label="Request Title" required invalid={isInvalid('summary', form.summary)}>
+                        <Field label="Request Title" required invalid={isInvalid('summary', form.summary)} hint="Short description for the request">
                             <input
                                 name="summary"
                                 value={form.summary}
@@ -213,7 +251,7 @@ const JiraIntake: React.FC = () => {
                         </Field>
 
                         {/* Request Type (Improvement Type) */}
-                        <Field label="Request Type" required invalid={isInvalid('improvementType', form.improvementType)}>
+                        <Field label="Request Type" required invalid={isInvalid('improvementType', form.improvementType)} hint="Select the type of improvement or change being requested">
                             <select
                                 name="improvementType"
                                 value={form.improvementType}
@@ -229,7 +267,7 @@ const JiraIntake: React.FC = () => {
                         </Field>
 
                         {/* Application (Component) */}
-                        <Field label="Application" required invalid={isInvalid('componentId', form.componentId)}>
+                        <Field label="Application" required invalid={isInvalid('componentId', form.componentId)} hint="Select the application or system this request is related to">
                             <select
                                 name="componentId"
                                 value={form.componentId}
@@ -245,7 +283,7 @@ const JiraIntake: React.FC = () => {
                         </Field>
 
                         {/* Request Details */}
-                        <Field label="Request Details" required invalid={isInvalid('requestDetails', form.requestDetails)}>
+                        <Field label="Request Details" required invalid={isInvalid('requestDetails', form.requestDetails)} hint="Provide a detailed description of your request. (Include what you need, the problem statement, who will use it, etc.)">
                             <textarea
                                 name="requestDetails"
                                 value={form.requestDetails}
@@ -258,7 +296,7 @@ const JiraIntake: React.FC = () => {
                         </Field>
 
                         {/* Business Justification */}
-                        <Field label="Business Justification" required invalid={isInvalid('businessJustification', form.businessJustification)}>
+                        <Field label="Business Justification" required invalid={isInvalid('businessJustification', form.businessJustification)} hint="Explain the business value and impact of this request (Productivity gains, cost savings, compliance requirements, customer satisfaction, etc.)">
                             <textarea
                                 name="businessJustification"
                                 value={form.businessJustification}
@@ -267,13 +305,10 @@ const JiraIntake: React.FC = () => {
                                 rows={3}
                                 style={{ ...S.textarea, ...fieldBorder('businessJustification', form.businessJustification) }}
                             />
-                            <span style={S.helperText}>
-                                Explain the business value and impact of this request (Productivity gains, cost savings, compliance requirements, customer satisfaction, etc.)
-                            </span>
                         </Field>
 
                         {/* Priority */}
-                        <Field label="Priority" required invalid={isInvalid('priorityId', form.priorityId)}>
+                        <Field label="Priority" required invalid={isInvalid('priorityId', form.priorityId)} hint="Select High, Medium, or Low">
                             <select
                                 name="priorityId"
                                 value={form.priorityId}
@@ -289,7 +324,7 @@ const JiraIntake: React.FC = () => {
                         </Field>
 
                         {/* Need By Date */}
-                        <Field label="Need By Date" required invalid={isInvalid('needByDate', form.needByDate)}>
+                        <Field label="Need By Date" required invalid={isInvalid('needByDate', form.needByDate)} hint="When do you need this completed by?">
                             <input
                                 type="date"
                                 name="needByDate"
@@ -301,7 +336,7 @@ const JiraIntake: React.FC = () => {
                         </Field>
 
                         {/* T-Shirt Sizing */}
-                        <Field label="T-Shirt Sizing">
+                        <Field label="T-Shirt Sizing" hint="Estimated effort — select the closest size if known">
                             <select
                                 name="tshirtSize"
                                 value={form.tshirtSize}
@@ -316,7 +351,7 @@ const JiraIntake: React.FC = () => {
                         </Field>
 
                         {/* Risk / Dependency */}
-                        <Field label="Risk/Dependency" required invalid={isInvalid('riskDependency', form.riskDependency)}>
+                        <Field label="Risk/Dependency" required invalid={isInvalid('riskDependency', form.riskDependency)} hint="Are there any risks or dependencies associated with this request?">
                             <select
                                 name="riskDependency"
                                 value={form.riskDependency}
@@ -343,7 +378,7 @@ const JiraIntake: React.FC = () => {
                         )}
 
                         {/* Attachment */}
-                        <Field label="Attachment (if Any)">
+                        <Field label="Attachment (if Any)" hint="Max file size: 50 MB. Drag and drop or click Browse to attach.">
                             <div
                                 style={{
                                     ...S.dropZone,
@@ -399,6 +434,56 @@ const JiraIntake: React.FC = () => {
                         </div>
                     </form>
                 </div>
+                ) : (
+                /* ---- My Submissions Tab ---- */
+                <div style={S.card}>
+                    <h1 style={S.title}>My Submissions</h1>
+                    {subsLoading ? (
+                        <div style={{ textAlign: 'center', padding: 40 }}>
+                            <div style={S.spinner} />
+                            <p style={{ color: '#6b7280', fontSize: 14 }}>Loading submissions…</p>
+                        </div>
+                    ) : submissions.length === 0 ? (
+                        <p style={{ color: '#6b7280', fontSize: 14, textAlign: 'center', padding: 40 }}>
+                            You haven't submitted any requests yet.
+                        </p>
+                    ) : (
+                        <div style={{ overflowX: 'auto' }}>
+                            <table style={S.table}>
+                                <thead>
+                                    <tr>
+                                        <th style={S.th}>Issue Key</th>
+                                        <th style={S.th}>Summary</th>
+                                        <th style={S.th}>Priority</th>
+                                        <th style={S.th}>Component</th>
+                                        <th style={S.th}>Submitted</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {submissions.map((s) => (
+                                        <tr key={s.id} style={S.tr}>
+                                            <td style={S.td}>
+                                                <a
+                                                    href={`https://ncratleosengtools.atlassian.net/browse/${s.jira_issue_key}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
+                                                >
+                                                    {s.jira_issue_key}
+                                                </a>
+                                            </td>
+                                            <td style={S.td}>{s.summary}</td>
+                                            <td style={S.td}>{s.priority_name || '—'}</td>
+                                            <td style={S.td}>{s.component_name || '—'}</td>
+                                            <td style={S.td}>{new Date(s.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+                )}
             </div>
         </div>
     );
@@ -411,13 +496,15 @@ const Field: React.FC<{
     label: string;
     required?: boolean;
     invalid?: boolean;
+    hint?: string;
     children: React.ReactNode;
-}> = ({ label, required, invalid, children }) => (
+}> = ({ label, required, invalid, hint, children }) => (
     <div style={{ marginBottom: 20 }}>
         <label style={S.label}>
             {label}
             {required && <span style={{ color: '#dc2626', marginLeft: 2 }}>*</span>}
         </label>
+        {hint && <span style={S.helperText}>{hint}</span>}
         {children}
         {invalid && (
             <div style={S.validationMsg}>
@@ -590,6 +677,57 @@ const S: Record<string, React.CSSProperties> = {
         fontSize: 14,
         color: '#991b1b',
         marginBottom: 20,
+    },
+    tabBar: {
+        display: 'flex',
+        gap: 0,
+        marginBottom: 0,
+        borderBottom: '2px solid #e5e7eb',
+    },
+    tab: {
+        padding: '10px 24px',
+        fontSize: 14,
+        fontWeight: 600,
+        color: '#6b7280',
+        background: 'transparent',
+        border: 'none',
+        borderBottom: '2px solid transparent',
+        cursor: 'pointer',
+        marginBottom: -2,
+        transition: 'color 0.15s, border-color 0.15s',
+    },
+    tabActive: {
+        padding: '10px 24px',
+        fontSize: 14,
+        fontWeight: 600,
+        color: '#2563eb',
+        background: 'transparent',
+        border: 'none',
+        borderBottom: '2px solid #2563eb',
+        cursor: 'pointer',
+        marginBottom: -2,
+    },
+    table: {
+        width: '100%',
+        borderCollapse: 'collapse' as const,
+        fontSize: 14,
+    },
+    th: {
+        textAlign: 'left' as const,
+        padding: '10px 12px',
+        fontWeight: 600,
+        color: '#374151',
+        borderBottom: '2px solid #e5e7eb',
+        fontSize: 13,
+        whiteSpace: 'nowrap' as const,
+    },
+    td: {
+        padding: '10px 12px',
+        color: '#111827',
+        borderBottom: '1px solid #f3f4f6',
+    },
+    tr: {
+        transition: 'background 0.1s',
     },
 };
 

@@ -17,9 +17,12 @@ import UserManagement from './pages/UserManagement'
 import { ATRDashboard, ATRDrilldown } from './components/atr'
 import JiraIntake from './pages/JiraIntake'
 
+const PERMISSION_REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+
 function App() {
   const { token, setUser, setLoading, logout, isAuthenticated } = useAuthStore();
   const fetchPending = useAccessRequestStore(s => s.fetchPending);
+  const syncWithPermissions = useAccessRequestStore(s => s.syncWithPermissions);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -46,6 +49,25 @@ function App() {
       fetchPending();
     }
   }, [isAuthenticated, fetchPending]);
+
+  // Periodically refresh permissions so approvals/rejections take effect
+  // without requiring a re-login. Runs every 5 minutes while authenticated.
+  useEffect(() => {
+    if (!isAuthenticated || !token) return;
+
+    const refresh = async () => {
+      try {
+        const user = await getCurrentUser(token);
+        setUser(user);
+        syncWithPermissions(user.permissions ?? []);
+      } catch {
+        // Silently ignore — full auth failure is handled by the axios interceptor
+      }
+    };
+
+    const interval = setInterval(refresh, PERMISSION_REFRESH_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [isAuthenticated, token, setUser, syncWithPermissions]);
 
   return (
     <ThemeProvider>
@@ -74,7 +96,7 @@ function App() {
             <Route
               path="/reconciliation/mje"
               element={
-                <ProtectedRoute requiredPermission={["dashboard:mje", "dashboard:catm"]}>
+                <ProtectedRoute requiredPermission="dashboard:mje">
                   <MJEDashboard />
                 </ProtectedRoute>
               }
@@ -98,7 +120,7 @@ function App() {
             <Route
               path="/dashboard/mje"
               element={
-                <ProtectedRoute requiredPermission={["dashboard:mje", "dashboard:catm"]}>
+                <ProtectedRoute requiredPermission="dashboard:mje">
                   <MJEDashboard />
                 </ProtectedRoute>
               }
@@ -106,7 +128,7 @@ function App() {
             <Route
               path="/dashboard/mje/drilldown"
               element={
-                <ProtectedRoute requiredPermission={["dashboard:mje", "dashboard:catm"]}>
+                <ProtectedRoute requiredPermission="dashboard:mje">
                   <MJEDrilldown />
                 </ProtectedRoute>
               }
