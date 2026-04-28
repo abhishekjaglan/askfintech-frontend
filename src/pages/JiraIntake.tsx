@@ -19,6 +19,9 @@ import type {
     JiraSubmission,
 } from '../types/jiraIntake.types';
 
+const MAX_FILE_SIZE_MB = 50;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+
 const INITIAL_FORM: JiraIntakeRequest = {
     summary: '',
     improvementType: '',
@@ -43,6 +46,7 @@ const JiraIntake: React.FC = () => {
     const [success, setSuccess] = useState<{ key: string; url: string } | null>(null);
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [dragOver, setDragOver] = useState(false);
+    const [fileError, setFileError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [activeTab, setActiveTab] = useState<'form' | 'submissions'>('form');
     const [submissions, setSubmissions] = useState<JiraSubmission[]>([]);
@@ -98,16 +102,27 @@ const JiraIntake: React.FC = () => {
         [],
     );
 
+    const validateAndSetFile = useCallback((f: File | null) => {
+        setFileError(null);
+        if (f && f.size > MAX_FILE_SIZE_BYTES) {
+            setFileError(`File size (${(f.size / 1024 / 1024).toFixed(1)} MB) exceeds the ${MAX_FILE_SIZE_MB} MB limit.`);
+            setFile(null);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            return;
+        }
+        setFile(f);
+    }, []);
+
     const handleFileDrop = useCallback((e: React.DragEvent) => {
         e.preventDefault();
         setDragOver(false);
         const dropped = e.dataTransfer.files?.[0];
-        if (dropped) setFile(dropped);
-    }, []);
+        if (dropped) validateAndSetFile(dropped);
+    }, [validateAndSetFile]);
 
     const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        setFile(e.target.files?.[0] ?? null);
-    }, []);
+        validateAndSetFile(e.target.files?.[0] ?? null);
+    }, [validateAndSetFile]);
 
     const handleSubmit = useCallback(
         async (e: React.FormEvent) => {
@@ -146,6 +161,7 @@ const JiraIntake: React.FC = () => {
                 });
                 setForm({ ...INITIAL_FORM });
                 setFile(null);
+                setFileError(null);
                 setTouched({});
                 if (fileInputRef.current) fileInputRef.current.value = '';
             } catch (err: unknown) {
@@ -202,21 +218,27 @@ const JiraIntake: React.FC = () => {
                 </div>
             </div>
 
-            {/* ---- Tabs ---- */}
+            {/* ---- Toggle ---- */}
             <div style={S.cardWrap}>
-                <div style={S.tabBar}>
-                    <button
-                        style={activeTab === 'form' ? S.tabActive : S.tab}
-                        onClick={() => setActiveTab('form')}
-                    >
-                        Submit Request
-                    </button>
-                    <button
-                        style={activeTab === 'submissions' ? S.tabActive : S.tab}
-                        onClick={() => setActiveTab('submissions')}
-                    >
-                        My Submissions
-                    </button>
+                <div style={S.toggleBar}>
+                    <div style={S.toggleTrack}>
+                        <div style={{
+                            ...S.toggleSlider,
+                            transform: activeTab === 'form' ? 'translateX(0)' : 'translateX(100%)',
+                        }} />
+                        <button
+                            style={activeTab === 'form' ? S.toggleBtnActive : S.toggleBtn}
+                            onClick={() => setActiveTab('form')}
+                        >
+                            Submit Request
+                        </button>
+                        <button
+                            style={activeTab === 'submissions' ? S.toggleBtnActive : S.toggleBtn}
+                            onClick={() => setActiveTab('submissions')}
+                        >
+                            My Submissions
+                        </button>
+                    </div>
                 </div>
 
                 {activeTab === 'form' ? (
@@ -317,7 +339,9 @@ const JiraIntake: React.FC = () => {
                                 style={{ ...S.select, ...fieldBorder('priorityId', form.priorityId) }}
                             >
                                 <option value="">Select...</option>
-                                {metadata?.priorities.map((p) => (
+                                {metadata?.priorities
+                                    .filter((p) => ['High', 'Medium', 'Low'].includes(p.name))
+                                    .map((p) => (
                                     <option key={p.id} value={p.id}>{p.name}</option>
                                 ))}
                             </select>
@@ -378,12 +402,12 @@ const JiraIntake: React.FC = () => {
                         )}
 
                         {/* Attachment */}
-                        <Field label="Attachment (if Any)" hint="Max file size: 50 MB. Drag and drop or click Browse to attach.">
+                        <Field label="Attachment (if Any)" hint={`Max file size: ${MAX_FILE_SIZE_MB} MB. Drag and drop or click Browse to attach.`}>
                             <div
                                 style={{
                                     ...S.dropZone,
-                                    borderColor: dragOver ? '#2563eb' : '#d1d5db',
-                                    background: dragOver ? '#eff6ff' : '#fafafa',
+                                    borderColor: fileError ? '#dc2626' : dragOver ? '#2563eb' : '#d1d5db',
+                                    background: fileError ? '#fef2f2' : dragOver ? '#eff6ff' : '#fafafa',
                                 }}
                                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                                 onDragLeave={() => setDragOver(false)}
@@ -411,12 +435,17 @@ const JiraIntake: React.FC = () => {
                                         Browse
                                     </button>
                                 </div>
+                                {fileError && (
+                                    <div style={{ marginTop: 8, fontSize: 13, color: '#dc2626', fontWeight: 600 }}>
+                                        ⚠️ {fileError}
+                                    </div>
+                                )}
                                 {file && (
                                     <div style={{ marginTop: 8, fontSize: 13, color: '#374151', display: 'flex', alignItems: 'center', gap: 6 }}>
-                                        📎 {file.name} ({(file.size / 1024).toFixed(1)} KB)
+                                        📎 {file.name} ({(file.size / 1024 / 1024).toFixed(1)} MB)
                                         <button
                                             type="button"
-                                            onClick={() => { setFile(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}
+                                            onClick={() => { setFile(null); setFileError(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}
                                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626', fontWeight: 700, fontSize: 14 }}
                                         >
                                             ✕
@@ -475,7 +504,7 @@ const JiraIntake: React.FC = () => {
                                             <td style={S.td}>{s.summary}</td>
                                             <td style={S.td}>{s.priority_name || '—'}</td>
                                             <td style={S.td}>{s.component_name || '—'}</td>
-                                            <td style={S.td}>{new Date(s.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</td>
+                                            <td style={S.td}>{(() => { const d = new Date(s.created_at.replace(' ', 'T')); return isNaN(d.getTime()) ? s.created_at : d.toLocaleDateString(); })()}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -678,34 +707,57 @@ const S: Record<string, React.CSSProperties> = {
         color: '#991b1b',
         marginBottom: 20,
     },
-    tabBar: {
+    toggleBar: {
         display: 'flex',
-        gap: 0,
-        marginBottom: 0,
-        borderBottom: '2px solid #e5e7eb',
+        justifyContent: 'center',
+        marginBottom: 16,
     },
-    tab: {
-        padding: '10px 24px',
-        fontSize: 14,
+    toggleTrack: {
+        display: 'flex',
+        position: 'relative' as const,
+        background: '#e5e7eb',
+        borderRadius: 8,
+        padding: 3,
+        width: '100%',
+        maxWidth: 340,
+    },
+    toggleSlider: {
+        position: 'absolute' as const,
+        top: 3,
+        left: 3,
+        width: 'calc(50% - 3px)',
+        height: 'calc(100% - 6px)',
+        background: '#fff',
+        borderRadius: 6,
+        boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
+        transition: 'transform 0.25s ease',
+    },
+    toggleBtn: {
+        flex: 1,
+        padding: '8px 16px',
+        fontSize: 13,
         fontWeight: 600,
         color: '#6b7280',
         background: 'transparent',
         border: 'none',
-        borderBottom: '2px solid transparent',
+        borderRadius: 6,
         cursor: 'pointer',
-        marginBottom: -2,
-        transition: 'color 0.15s, border-color 0.15s',
+        position: 'relative' as const,
+        zIndex: 1,
+        transition: 'color 0.2s',
     },
-    tabActive: {
-        padding: '10px 24px',
-        fontSize: 14,
+    toggleBtnActive: {
+        flex: 1,
+        padding: '8px 16px',
+        fontSize: 13,
         fontWeight: 600,
         color: '#2563eb',
         background: 'transparent',
         border: 'none',
-        borderBottom: '2px solid #2563eb',
+        borderRadius: 6,
         cursor: 'pointer',
-        marginBottom: -2,
+        position: 'relative' as const,
+        zIndex: 1,
     },
     table: {
         width: '100%',
