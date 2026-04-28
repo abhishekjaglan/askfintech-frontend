@@ -20,6 +20,8 @@ interface AccessRequestState {
     fetchPending: () => Promise<void>;
     /** Submit a new request and update local state */
     requestAccess: (permission: string, reason?: string) => Promise<void>;
+    /** Remove permissions from pending list that user now owns (called after permission refresh) */
+    syncWithPermissions: (currentPermissions: string[]) => void;
     /** Reset state (on logout) */
     reset: () => void;
 }
@@ -64,4 +66,8 @@ export const useAccessRequestStore = create<AccessRequestState>((set) => ({
     },
 
     reset: () => set({ pendingPermissions: [], initialized: false, submitting: null }),
+
+    syncWithPermissions: (currentPermissions: string[]) => set(state => ({
+        pendingPermissions: state.pendingPermissions.filter(p => !currentPermissions.includes(p)),
+    })),
 }));

@@ -25,7 +25,8 @@ import {
 import { exportDashboardToPDF } from '../utils/exportUtils';
 import { useMJEFilterStore } from '../stores/mjeFilterStore';
 import { useAuthStore } from '../stores/authStore';
-import { useAccessRequestStore } from '../stores/accessRequestStore';
+import { useFeatureGate } from '../hooks/useFeatureGate';
+import { PERMISSIONS } from '../shared/permissions';
 
 import {
     KPISummaryCard,
@@ -82,11 +83,10 @@ const MJEDashboard: React.FC = () => {
     const setReversalMode = useMJEFilterStore(s => s.setReversalMode);
     const datasetType = useMJEFilterStore(s => s.datasetType);
     const setDatasetType = useMJEFilterStore(s => s.setDatasetType);
-    const hasCatmPermission = useAuthStore(s => (s.user?.permissions ?? []).includes('dashboard:catm'));
+    const hasCatmPermission = useAuthStore(s => (s.user?.permissions ?? []).includes('dashboard:mje'));
     const hasMjePermission = useAuthStore(s => (s.user?.permissions ?? []).includes('dashboard:mje'));
-    const catmPending = useAccessRequestStore(s => s.pendingPermissions).includes('dashboard:catm');
-    const mjePending = useAccessRequestStore(s => s.pendingPermissions).includes('dashboard:mje');
-    const requestAccess = useAccessRequestStore(s => s.requestAccess);
+    const { isPending: mjePending, requestAccess } = useFeatureGate(PERMISSIONS.DASHBOARD.MJE);
+    const catmPending = mjePending; // CATM now covered by dashboard:mje
 
     // Auto-select dataset based on permissions
     useEffect(() => {
@@ -554,7 +554,7 @@ const MJEDashboard: React.FC = () => {
                                 </button>
                                 ) : (
                                 <button
-                                    onClick={() => requestAccess('dashboard:catm')}
+                                    onClick={() => requestAccess('dashboard:mje')}
                                     className="px-4 py-1.5 text-sm font-semibold rounded-md transition-all text-gray-400 hover:bg-gray-50 flex items-center gap-1.5"
                                     title={catmPending ? 'Access request pending' : 'Request CATM access'}
                                 >

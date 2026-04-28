@@ -1,19 +1,41 @@
 /**
  * Notification Store (Zustand)
- * 
- * Manages the in-app notification bell state.
- * For admins: polls pending access request count.
- * Controls the slide-out notification panel visibility.
+ *
+ * Admin view  — polls pending access request count; approve/reject from panel.
+ * User view   — shows own request history with status badges; unread badge for
+ *               newly resolved (approved/rejected) requests since last panel open.
+ *
+ * "Unread resolved" count is tracked via a `lastSeenAt` timestamp in
+ * localStorage so it survives page reloads within a session.
  */
 
 import { create } from 'zustand';
-import { getPendingCount, getPendingRequests, type AccessRequest } from '../services/accessRequestApi';
+import { getPendingCount, getPendingRequests, getMyRequests, type AccessRequest } from '../services/accessRequestApi';
+
+const LAST_SEEN_KEY = 'notif_last_seen_at';
+
+function getLastSeenAt(): number {
+    const v = localStorage.getItem(LAST_SEEN_KEY);
+    return v ? parseInt(v, 10) : 0;
+}
+
+function countUnreadResolved(requests: AccessRequest[], lastSeenAt: number): number {
+    return requests.filter(r => {
+        if (r.status !== 'approved' && r.status !== 'rejected') return false;
+        if (!r.reviewed_at) return false;
+        return new Date(r.reviewed_at).getTime() > lastSeenAt;
+    }).length;
+}
 
 interface NotificationState {
     /** Number of pending access requests (admin only) */
     pendingCount: number;
-    /** Cached pending requests for the panel */
+    /** Cached pending requests for the panel (admin view) */
     pendingRequests: AccessRequest[];
+    /** Current user's own request history (user view) */
+    myRequests: AccessRequest[];
+    /** Count of approved/rejected requests since last panel open (user view badge) */
+    unreadResolved: number;
     /** Whether the notification panel is open */
     isOpen: boolean;
     /** Loading state */
@@ -21,10 +43,14 @@ interface NotificationState {
 
     /** Fetch pending count (lightweight, for badge polling) */
     fetchCount: () => Promise<void>;
-    /** Fetch full pending requests (when panel opens) */
+    /** Fetch full pending requests (when admin panel opens) */
     fetchRequests: () => Promise<void>;
+    /** Fetch own request history (when user panel opens) */
+    fetchMyRequests: () => Promise<void>;
+    /** Mark all resolved notifications as seen — zeroes unreadResolved */
+    markSeen: () => void;
     /** Toggle panel open/close */
-    togglePanel: () => void;
+    togglePanel: (isAdmin: boolean) => void;
     /** Close panel */
     closePanel: () => void;
     /** Remove a request from the local list (after approve/reject) */
@@ -36,6 +62,8 @@ interface NotificationState {
 export const useNotificationStore = create<NotificationState>((set, get) => ({
     pendingCount: 0,
     pendingRequests: [],
+    myRequests: [],
+    unreadResolved: 0,
     isOpen: false,
     loading: false,
 
@@ -58,12 +86,34 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         }
     },
 
-    togglePanel: () => {
+    fetchMyRequests: async () => {
+        set({ loading: true });
+        try {
+            const requests = await getMyRequests();
+            const lastSeenAt = getLastSeenAt();
+            const unreadResolved = countUnreadResolved(requests, lastSeenAt);
+            set({ myRequests: requests, unreadResolved, loading: false });
+        } catch {
+            set({ loading: false });
+        }
+    },
+
+    markSeen: () => {
+        const now = Date.now();
+        localStorage.setItem(LAST_SEEN_KEY, String(now));
+        set({ unreadResolved: 0 });
+    },
+
+    togglePanel: (isAdmin: boolean) => {
         const wasOpen = get().isOpen;
         set({ isOpen: !wasOpen });
-        // Fetch requests when opening
         if (!wasOpen) {
-            get().fetchRequests();
+            if (isAdmin) {
+                get().fetchRequests();
+            } else {
+                get().fetchMyRequests();
+                get().markSeen();
+            }
         }
     },
 
@@ -74,5 +124,12 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         pendingCount: Math.max(0, state.pendingCount - 1),
     })),
 
-    reset: () => set({ pendingCount: 0, pendingRequests: [], isOpen: false, loading: false }),
+    reset: () => set({
+        pendingCount: 0,
+        pendingRequests: [],
+        myRequests: [],
+        unreadResolved: 0,
+        isOpen: false,
+        loading: false,
+    }),
 }));

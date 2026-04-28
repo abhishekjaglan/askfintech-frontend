@@ -43,7 +43,13 @@ function formatPermission(permStr: string): { moduleBadge: React.ReactNode; feat
 }
 
 function timeAgo(dateStr: string): string {
-    const diff = Date.now() - new Date(dateStr).getTime();
+    // Postgres TIMESTAMP comes as "2026-04-28 10:25:47.655858" (no T, no Z).
+    // Replace the space with 'T' and append 'Z' so JS Date parses it as UTC.
+    let iso = dateStr;
+    if (!iso.includes('T')) iso = iso.replace(' ', 'T');
+    if (!iso.endsWith('Z') && !iso.match(/[+-]\d{2}:\d{2}$/)) iso += 'Z';
+    const diff = Date.now() - new Date(iso).getTime();
+    if (isNaN(diff)) return '';
     const mins = Math.floor(diff / 60000);
     if (mins < 1) return 'just now';
     if (mins < 60) return `${mins}m ago`;
@@ -57,9 +63,11 @@ const NotificationPanel: React.FC = () => {
     const isOpen = useNotificationStore(s => s.isOpen);
     const closePanel = useNotificationStore(s => s.closePanel);
     const pendingRequests = useNotificationStore(s => s.pendingRequests);
+    const myRequests = useNotificationStore(s => s.myRequests);
     const loading = useNotificationStore(s => s.loading);
     const removeRequest = useNotificationStore(s => s.removeRequest);
     const fetchRequests = useNotificationStore(s => s.fetchRequests);
+    const fetchMyRequests = useNotificationStore(s => s.fetchMyRequests);
     const hasApprovePermission = (useAuthStore(s => s.user?.permissions) ?? []).includes('admin:approve_requests');
 
     const [actionLoading, setActionLoading] = React.useState<string | null>(null);
@@ -103,7 +111,7 @@ const NotificationPanel: React.FC = () => {
                     position: 'fixed',
                     inset: 0,
                     background: 'rgba(0,0,0,0.3)',
-                    zIndex: 998,
+                    zIndex: 1100,
                     transition: 'opacity 0.2s',
                 }}
             />
@@ -119,7 +127,7 @@ const NotificationPanel: React.FC = () => {
                     height: '100vh',
                     background: '#fff',
                     boxShadow: '-4px 0 24px rgba(0,0,0,0.12)',
-                    zIndex: 999,
+                    zIndex: 1101,
                     display: 'flex',
                     flexDirection: 'column',
                     animation: 'slideInRight 0.2s ease-out',
@@ -141,9 +149,9 @@ const NotificationPanel: React.FC = () => {
                             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                         </svg>
                         <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-                            Access Requests
+                            {hasApprovePermission ? 'Access Requests' : 'My Access Requests'}
                         </h2>
-                        {pendingRequests.length > 0 && (
+                        {hasApprovePermission && pendingRequests.length > 0 && (
                             <span style={{
                                 background: '#f59e0b',
                                 color: '#fff',
@@ -155,10 +163,22 @@ const NotificationPanel: React.FC = () => {
                                 {pendingRequests.length}
                             </span>
                         )}
+                        {!hasApprovePermission && myRequests.length > 0 && (
+                            <span style={{
+                                background: 'rgba(255,255,255,0.2)',
+                                color: '#fff',
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: 10,
+                            }}>
+                                {myRequests.length}
+                            </span>
+                        )}
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                         <button
-                            onClick={() => fetchRequests()}
+                            onClick={() => hasApprovePermission ? fetchRequests() : fetchMyRequests()}
                             style={{
                                 background: 'rgba(255,255,255,0.15)',
                                 border: 'none',
@@ -194,8 +214,64 @@ const NotificationPanel: React.FC = () => {
                     {loading ? (
                         <div style={{ textAlign: 'center', padding: 40, color: '#9ca3af' }}>
                             <div style={{ fontSize: 24, marginBottom: 8 }}>⏳</div>
-                            Loading requests...
+                            Loading...
                         </div>
+                    ) : !hasApprovePermission ? (
+                        /* ---- User view: own request history ---- */
+                        myRequests.length === 0 ? (
+                            <div style={{ textAlign: 'center', padding: 40, color: '#9ca3af' }}>
+                                <div style={{ fontSize: 32, marginBottom: 8 }}>📋</div>
+                                <p style={{ fontWeight: 600, fontSize: 14 }}>No requests yet</p>
+                                <p style={{ fontSize: 12 }}>Request access to features using the lock icon.</p>
+                            </div>
+                        ) : (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                {myRequests.map(req => {
+                                    const { moduleBadge, featureLabel } = formatPermission(req.permission_string);
+                                    let statusColor = '#f59e0b';
+                                    let statusBg = '#fef3c7';
+                                    let statusText = 'Pending';
+                                    if (req.status === 'approved') {
+                                        statusColor = '#059669'; statusBg = '#d1fae5'; statusText = 'Approved';
+                                    } else if (req.status === 'rejected') {
+                                        statusColor = '#dc2626'; statusBg = '#fee2e2'; statusText = 'Declined';
+                                    }
+                                    return (
+                                        <div key={req.id} style={{
+                                            background: '#fafbfc',
+                                            border: '1px solid #e5e7eb',
+                                            borderRadius: 10,
+                                            padding: 14,
+                                        }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                                    {moduleBadge}
+                                                    <span style={{ fontSize: 13, fontWeight: 500, color: '#374151' }}>{featureLabel}</span>
+                                                </div>
+                                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+                                                    <span style={{ fontSize: 11, color: '#9ca3af' }}>{timeAgo(req.created_at)}</span>
+                                                    <span style={{
+                                                        fontSize: 11, fontWeight: 700,
+                                                        color: statusColor, background: statusBg,
+                                                        borderRadius: 8, padding: '2px 10px',
+                                                        textTransform: 'uppercase', letterSpacing: 0.5,
+                                                    }}>{statusText}</span>
+                                                </div>
+                                            </div>
+                                            {req.review_note && (
+                                                <div style={{
+                                                    fontSize: 12, color: '#6b7280',
+                                                    background: '#f3f4f6', borderRadius: 6,
+                                                    padding: '6px 10px', fontStyle: 'italic',
+                                                }}>
+                                                    Admin note: "{req.review_note}"
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )
                     ) : pendingRequests.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: 40, color: '#9ca3af' }}>
                             <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>

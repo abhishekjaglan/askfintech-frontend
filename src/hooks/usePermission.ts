@@ -17,7 +17,7 @@ export function usePermission(module: string, feature: string): boolean {
 
 /**
  * Check if the current user has ANY of the listed permissions (OR logic).
- * @example const canViewAnyDashboard = useAnyPermission(['dashboard:mje', 'dashboard:atr', 'dashboard:catm']);
+ * @example const canViewAnyDashboard = useAnyPermission(['dashboard:mje', 'dashboard:atr']);
  */
 export function useAnyPermission(requiredPermissions: string[]): boolean {
     return useAuthStore((state) => {
