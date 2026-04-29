@@ -4,6 +4,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { loginUser } from '../services/api';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -29,6 +31,14 @@ const Login = () => {
             setSuccessMessage(state.message);
             // Clear the message from location state
             window.history.replaceState({}, document.title);
+        }
+        // Check for SSO error in URL params
+        const params = new URLSearchParams(window.location.search);
+        const ssoError = params.get('error');
+        if (ssoError) {
+            setError(`SSO login failed: ${ssoError}`);
+            // Clean up the URL
+            window.history.replaceState({}, document.title, '/login');
         }
     }, [location]);
 
@@ -271,6 +281,32 @@ const Login = () => {
                             )}
                         </button>
                     </form>
+
+                    {/* SSO Divider */}
+                    <div className="relative my-6">
+                        <div className="absolute inset-0 flex items-center">
+                            <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
+                        </div>
+                        <div className="relative flex justify-center text-sm">
+                            <span className="px-4 bg-gray-50 dark:bg-gray-900 text-gray-500 dark:text-gray-400">
+                                or
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Sign in with Microsoft */}
+                    <a
+                        href={`${API_BASE_URL}/api/auth/sso/login`}
+                        className="w-full flex items-center justify-center gap-3 py-3.5 px-4 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 shadow-sm"
+                    >
+                        <svg className="w-5 h-5" viewBox="0 0 21 21" fill="none">
+                            <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
+                            <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
+                            <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
+                            <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
+                        </svg>
+                        Sign in with Microsoft
+                    </a>
 
                     {/* Divider */}
                     <div className="relative my-8">
