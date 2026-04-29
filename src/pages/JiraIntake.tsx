@@ -18,6 +18,7 @@ import type {
     JiraIntakeRequest,
     JiraSubmission,
 } from '../types/jiraIntake.types';
+import { useAuthStore } from '../stores/authStore';
 
 const MAX_FILE_SIZE_MB = 50;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -37,6 +38,7 @@ const INITIAL_FORM: JiraIntakeRequest = {
 
 const JiraIntake: React.FC = () => {
     const navigate = useNavigate();
+    const user = useAuthStore(s => s.user);
     const [metadata, setMetadata] = useState<JiraFormMetadata | null>(null);
     const [form, setForm] = useState<JiraIntakeRequest>({ ...INITIAL_FORM });
     const [file, setFile] = useState<File | null>(null);
@@ -150,7 +152,9 @@ const JiraIntake: React.FC = () => {
                 // Resolve display names for audit logging
                 const componentName = metadata?.components.find(c => c.id === form.componentId)?.name;
                 const priorityName = metadata?.priorities.find(p => p.id === form.priorityId)?.name;
-                const payload = { ...form, componentName, priorityName };
+                const userName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || '';
+                const summaryWithName = userName ? `${form.summary} - ${userName}` : form.summary;
+                const payload = { ...form, summary: summaryWithName, componentName, priorityName };
 
                 const issue = await createJiraIssue(payload);
                 if (file) await uploadJiraAttachment(issue.key, file);
@@ -173,7 +177,7 @@ const JiraIntake: React.FC = () => {
                 setLoading(false);
             }
         },
-        [form, file, metadata],
+        [form, file, metadata, user],
     );
 
     /* ------------------------------------------------------------------ */
@@ -248,10 +252,7 @@ const JiraIntake: React.FC = () => {
                     {/* Success */}
                     {success && (
                         <div style={S.successBanner}>
-                            ✅ <strong>{success.key}</strong> created successfully!{' '}
-                            <a href={success.url} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', fontWeight: 600 }}>
-                                View in Jira →
-                            </a>
+                            ✅ <strong>{success.key}</strong> created successfully!
                         </div>
                     )}
                     {/* Error */}
@@ -491,15 +492,8 @@ const JiraIntake: React.FC = () => {
                                 <tbody>
                                     {submissions.map((s) => (
                                         <tr key={s.id} style={S.tr}>
-                                            <td style={S.td}>
-                                                <a
-                                                    href={`https://ncratleosengtools.atlassian.net/browse/${s.jira_issue_key}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
-                                                >
-                                                    {s.jira_issue_key}
-                                                </a>
+                                            <td style={{ ...S.td, fontWeight: 600 }}>
+                                                {s.jira_issue_key}
                                             </td>
                                             <td style={S.td}>{s.summary}</td>
                                             <td style={S.td}>{s.priority_name || '—'}</td>
