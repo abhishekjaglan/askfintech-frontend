@@ -4,7 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { loginUser } from '../services/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+// const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -282,7 +282,7 @@ const Login = () => {
                         </button>
                     </form>
 
-                    {/* SSO Divider */}
+                    {/* SSO Divider - Temporarily disabled
                     <div className="relative my-6">
                         <div className="absolute inset-0 flex items-center">
                             <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
@@ -293,8 +293,9 @@ const Login = () => {
                             </span>
                         </div>
                     </div>
+                    */}
 
-                    {/* Sign in with Microsoft */}
+                    {/* Sign in with Microsoft - Temporarily disabled
                     <a
                         href={`${API_BASE_URL}/api/auth/sso/login`}
                         className="w-full flex items-center justify-center gap-3 py-3.5 px-4 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 shadow-sm"
@@ -307,6 +308,7 @@ const Login = () => {
                         </svg>
                         Sign in with Microsoft
                     </a>
+                    */}
 
                     {/* Divider */}
                     <div className="relative my-8">

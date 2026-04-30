@@ -10,7 +10,7 @@ export default defineConfig({
   },
   preview: {
     port: 4173,
-    allowedHosts: ['localhost', 'gassist-dev.ncratleos.com', 'g-assist-ui.niceocean-e3ffc8b2.eastus.azurecontainerapps.io']
+    allowedHosts: ['localhost', 'gassist-dev.ncratleos.com', 'g-assist-ui.niceocean-e3ffc8b2.eastus.azurecontainerapps.io', 'askfinancetech.ncratleos.com']
   },
   // test: {
   //   globals: true,
