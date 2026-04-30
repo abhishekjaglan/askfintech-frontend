@@ -10,6 +10,7 @@ import NotificationPanel from './components/NotificationPanel'
 import { getCurrentUser } from './services/api'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import SSOCallback from './pages/SSOCallback'
 import MJEDashboard from './pages/MJEDashboard'
 import MJEDrilldown from './pages/MJEDrilldown'
 import Reconciliation from './pages/Reconciliation'
@@ -77,6 +78,7 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/sso/callback" element={<SSOCallback />} />
             <Route 
               path="/" 
               element={
