@@ -9,7 +9,7 @@ import { useAccessRequestStore } from './stores/accessRequestStore'
 import NotificationPanel from './components/NotificationPanel'
 import { getCurrentUser } from './services/api'
 import Login from './pages/Login'
-import Signup from './pages/Signup'
+// import Signup from './pages/Signup' // Disabled — SSO-only flow
 import SSOCallback from './pages/SSOCallback'
 import MJEDashboard from './pages/MJEDashboard'
 import MJEDrilldown from './pages/MJEDrilldown'
@@ -77,7 +77,7 @@ function App() {
           <NotificationPanel />
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
+            {/* <Route path="/signup" element={<Signup />} /> */} {/* Disabled — SSO-only flow */}
             <Route path="/sso/callback" element={<SSOCallback />} />
             <Route 
               path="/" 
