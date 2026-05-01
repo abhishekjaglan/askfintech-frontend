@@ -152,9 +152,8 @@ const JiraIntake: React.FC = () => {
                 // Resolve display names for audit logging
                 const componentName = metadata?.components.find(c => c.id === form.componentId)?.name;
                 const priorityName = metadata?.priorities.find(p => p.id === form.priorityId)?.name;
-                const userName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || '';
-                const summaryWithName = userName ? `${form.summary} - ${userName}` : form.summary;
-                const payload = { ...form, summary: summaryWithName, componentName, priorityName };
+                const customerName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || '';
+                const payload = { ...form, componentName, priorityName, customerName };
 
                 const issue = await createJiraIssue(payload);
                 if (file) await uploadJiraAttachment(issue.key, file);

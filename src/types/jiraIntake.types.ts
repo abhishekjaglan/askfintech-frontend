@@ -38,6 +38,7 @@ export interface JiraIntakeRequest {
     tshirtSize?: string;
     riskDependency?: string;
     riskDetails?: string;
+    customerName?: string;
 }
 
 export interface JiraIssueResponse {
