@@ -45,6 +45,8 @@ import {
     TopUsersTableCard,
     ManagerBreakdownCard,
     RegionMonthComparisonCard,
+    RegionDayHeatmapCard,
+    RegionTrendsCard,
 } from '../components/mje';
 import MJEChatPanel from '../components/mje/MJEChatPanel';
 import MJEFilterDropdowns from '../components/mje/MJEFilterDropdowns';
@@ -837,6 +839,9 @@ const MJEDashboard: React.FC = () => {
                 {/* ---- Region Month-over-Month Comparison ---- */}
                 <RegionMonthComparisonCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
+                {/* ---- # of JE by Region by Day (heatmap) ---- */}
+                <RegionDayHeatmapCard filters={effectiveFilters} groupBy={'day'} granularity={granularity} onDrilldown={handleDrilldown} />
+
                 {/* ---- Dollar Threshold × Region (with toggle for Net/Debit/Credit/Smart) ---- */}
                 <DollarThresholdCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
@@ -852,6 +857,9 @@ const MJEDashboard: React.FC = () => {
 
                 {/* ---- Entry Type Trends (full-width) ---- */}
                 <EntryTypeTrendsCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} onDrilldown={handleDrilldown} />
+
+                {/* ---- Region Trends Over Time (full-width) ---- */}
+                <RegionTrendsCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} onDrilldown={handleDrilldown} />
 
                 {/* ---- User Activity + Manager Breakdown (side-by-side) ---- */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>

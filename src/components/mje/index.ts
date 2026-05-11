@@ -15,5 +15,7 @@ export { default as MatrixTableCard } from './MatrixTableCard';
 export { default as TopUsersTableCard } from './TopUsersTableCard';
 export { default as ManagerBreakdownCard } from './ManagerBreakdownCard';
 export { default as RegionMonthComparisonCard } from './RegionMonthComparisonCard';
+export { default as RegionDayHeatmapCard } from './RegionDayHeatmapCard';
+export { default as RegionTrendsCard } from './RegionTrendsCard';
 export { default as MJEChatPanel } from './MJEChatPanel';
 export { default as CardExportMenu } from './CardExportMenu';
