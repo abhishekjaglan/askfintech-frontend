@@ -1389,7 +1389,7 @@ body.dark {
      min-height: 44px;
      max-height: 128px;
      padding: 12px 16px;
-     border: 1px solid rgba(229, 231, 235, 0.5);
+     border: 1.5px solid #003D2B;
      border-radius: 12px;
      background: rgba(249, 250, 251, 0.8);
      color: #111827;
@@ -1415,8 +1415,8 @@ body.dark {
 }
 
 .input-field:focus {
-     border-color: #3b82f6;
-     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+     border-color: #003D2B;
+     box-shadow: 0 0 0 3px rgba(0, 61, 43, 0.12);
 }
 
 /* Input Actions Container */

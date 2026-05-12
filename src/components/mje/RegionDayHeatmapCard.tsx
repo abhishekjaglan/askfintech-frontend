@@ -42,10 +42,22 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
             const dates = [...new Set(data.map(r => fmtDate(r.period)))].sort();
             const regions = [...new Set(data.map(r => r.region))].sort();
             if (dates[dateIdx] && regions[regionIdx]) {
-                onDrilldown('region', regions[regionIdx], { dateFrom: dates[dateIdx], dateTo: dates[dateIdx] });
+                const startDate = dates[dateIdx];
+                let endDate = startDate;
+                if (localGroupBy === 'week') {
+                    const d = new Date(startDate + 'T00:00:00');
+                    d.setDate(d.getDate() + 6);
+                    endDate = d.toISOString().slice(0, 10);
+                } else if (localGroupBy === 'month') {
+                    const d = new Date(startDate + 'T00:00:00');
+                    d.setMonth(d.getMonth() + 1);
+                    d.setDate(d.getDate() - 1);
+                    endDate = d.toISOString().slice(0, 10);
+                }
+                onDrilldown('region', regions[regionIdx], { dateFrom: startDate, dateTo: endDate });
             }
         }
-    }, [onDrilldown, data]);
+    }, [onDrilldown, data, localGroupBy]);
 
     const option = useMemo(() => {
         if (!data.length) return null;
@@ -81,12 +93,12 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
                     return `<strong>${regions[yi]}</strong><br/>${dates[xi]}<br/>Journals: <strong>${fmtNum(val)}</strong>`;
                 },
             },
-            grid: { left: 120, right: 60, top: 20, bottom: 80 },
+            grid: { left: 120, right: 60, top: 20, bottom: 160 },
             xAxis: {
                 type: 'category' as const,
                 data: dates,
                 splitArea: { show: true },
-                axisLabel: { rotate: 45, fontSize: 11, color: '#475569', fontWeight: 600 as const },
+                axisLabel: { rotate: 45, fontSize: 11, color: '#475569', fontWeight: 600 as const, margin: 12 },
                 axisLine: { lineStyle: { color: '#cbd5e1' } },
             },
             yAxis: {
@@ -101,7 +113,7 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
                 calculable: true,
                 orient: 'horizontal' as const,
                 left: 'center',
-                bottom: 0,
+                bottom: 8,
                 inRange: {
                     color: ['#f0f9ff', '#bae6fd', '#38bdf8', '#0284c7', '#075985', '#0c4a6e'],
                 },
@@ -109,7 +121,7 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
             },
             dataZoom: [
                 { type: 'inside' as const, xAxisIndex: 0, start: 0, end: 100 },
-                { type: 'slider' as const, xAxisIndex: 0, height: 16, bottom: 32, borderColor: '#e2e8f0', fillerColor: 'rgba(37,99,235,0.08)', handleStyle: { color: '#2563eb' } },
+                { type: 'slider' as const, xAxisIndex: 0, height: 18, bottom: 90, borderColor: '#e2e8f0', fillerColor: 'rgba(37,99,235,0.08)', handleStyle: { color: '#2563eb' } },
             ],
             animationDuration: 600,
             animationEasing: 'cubicInOut' as const,
@@ -142,17 +154,17 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
     const handleExportPDF = async () => {
         if (chartRef.current) {
             await exportToPDF(chartRef.current, 'je_by_region_by_day', {
-                title: '# of JE by Region by Day',
+                title: 'Journal Entry by Region by Posted Day',
                 orientation: 'landscape',
             });
         }
     };
 
-    const groupByLabel = localGroupBy === 'day' ? 'Day' : localGroupBy === 'week' ? 'Week' : 'Month';
+    const groupByLabel = localGroupBy === 'day' ? 'Posted Day' : localGroupBy === 'week' ? 'Posted Week' : 'Posted Month';
 
     return (
         <Section
-            title={`# of JE by Region by ${groupByLabel}`}
+            title={`Journal Entry by Region by ${groupByLabel}`}
             subtitle="Shows which day each region is posting journal entries for the given period"
             full
             headerRight={
@@ -187,7 +199,7 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
                 {loading ? <Spinner /> : option ? (
                     <ReactECharts
                         option={option}
-                        style={{ height: 400, cursor: onDrilldown ? 'pointer' : 'default' }}
+                        style={{ height: 480, cursor: onDrilldown ? 'pointer' : 'default' }}
                         onEvents={{ click: handleChartClick }}
                     />
                 ) : <NoData />}
