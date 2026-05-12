@@ -40,11 +40,13 @@ import {
     UserActivityCard,
     HFMProductCard,
     // AccountTrendsCard,
-    UserCompanyTrendCard,
+    // UserCompanyTrendCard,
     MatrixTableCard,
     TopUsersTableCard,
     ManagerBreakdownCard,
     RegionMonthComparisonCard,
+    RegionDayHeatmapCard,
+    // RegionTrendsCard,
 } from '../components/mje';
 import MJEChatPanel from '../components/mje/MJEChatPanel';
 import MJEFilterDropdowns from '../components/mje/MJEFilterDropdowns';
@@ -242,6 +244,8 @@ const MJEDashboard: React.FC = () => {
             if (additionalFilters.dollarBucketColumn)                   f.dollarBucketColumn = additionalFilters.dollarBucketColumn as MJEFilters['dollarBucketColumn'];
             if (additionalFilters.companyName)                          f.companyName = [additionalFilters.companyName];
             if (additionalFilters.period && field !== 'period')         f.period = [additionalFilters.period];
+            if (additionalFilters.dateFrom)                             f.dateFrom = additionalFilters.dateFrom;
+            if (additionalFilters.dateTo)                               f.dateTo = additionalFilters.dateTo;
         }
 
         // Encode all filters as URL params
@@ -837,6 +841,9 @@ const MJEDashboard: React.FC = () => {
                 {/* ---- Region Month-over-Month Comparison ---- */}
                 <RegionMonthComparisonCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
+                {/* ---- # of JE by Region by Day (heatmap) ---- */}
+                <RegionDayHeatmapCard filters={effectiveFilters} groupBy={'day'} granularity={granularity} onDrilldown={handleDrilldown} />
+
                 {/* ---- Dollar Threshold × Region (with toggle for Net/Debit/Credit/Smart) ---- */}
                 <DollarThresholdCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
 
@@ -853,6 +860,9 @@ const MJEDashboard: React.FC = () => {
                 {/* ---- Entry Type Trends (full-width) ---- */}
                 <EntryTypeTrendsCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} onDrilldown={handleDrilldown} />
 
+                {/* ---- Region Trends Over Time (full-width) ---- */}
+                {/* <RegionTrendsCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} onDrilldown={handleDrilldown} /> */}
+
                 {/* ---- User Activity + Manager Breakdown (side-by-side) ---- */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
                     <UserActivityCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
@@ -866,7 +876,7 @@ const MJEDashboard: React.FC = () => {
                 {/* <AccountTrendsCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} /> */}
 
                 {/* ---- User × Company Trend (full-width) ---- */}
-                <UserCompanyTrendCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} onDrilldown={handleDrilldown} />
+                {/* <UserCompanyTrendCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} onDrilldown={handleDrilldown} /> */}
 
                 {/* ---- Cross-Attribute Matrix Table ---- */}
                 <MatrixTableCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />

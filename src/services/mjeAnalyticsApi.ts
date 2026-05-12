@@ -154,6 +154,13 @@ export interface EntryTypeTrendRow {
     usd_volume: number;
 }
 
+export interface RegionDayTrendRow {
+    period: string;
+    region: string;
+    journal_count: number;
+    usd_volume: number;
+}
+
 export interface HFMProductRow {
     hfm_product: string;
     journal_count: number;
@@ -381,6 +388,17 @@ export async function fetchEntryTypeTrends(
     granularity: Granularity = 'header'
 ): Promise<EntryTypeTrendRow[]> {
     const res = await apiClient.get('/mje/entry-type-trends', {
+        params: buildParams(filters, { groupBy }, granularity),
+    });
+    return res.data.data;
+}
+
+export async function fetchRegionDayTrends(
+    filters: MJEFilters,
+    groupBy: 'day' | 'week' | 'month' = 'day',
+    granularity: Granularity = 'header'
+): Promise<RegionDayTrendRow[]> {
+    const res = await apiClient.get('/mje/region-day-trends', {
         params: buildParams(filters, { groupBy }, granularity),
     });
     return res.data.data;
