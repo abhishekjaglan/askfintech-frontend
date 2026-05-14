@@ -6,6 +6,7 @@
 import React, { useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Tabs } from './shared';
+import { useATRFilterStore } from '../../stores/atrFilterStore';
 import type { ATRFilters } from '../../services/atrAnalyticsApi';
 
 // Components
@@ -47,12 +48,11 @@ const TABS = [
 
 const ATRDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('callouts');
-  const [filters, setFilters] = useState<ATRFilters>({});
+  const { filters, activeTab, setFilters, setActiveTab } = useATRFilterStore();
 
-  const handleFiltersChange = useCallback((newFilters: ATRFilters) => {
+  const handleFiltersChange = useCallback((newFilters: typeof filters) => {
     setFilters(newFilters);
-  }, []);
+  }, [setFilters]);
 
   return (
     <div className="min-h-screen bg-gray-100 overflow-auto">
@@ -156,14 +156,14 @@ const KeyCalloutsTab: React.FC<TabProps> = ({ filters }) => {
 
   return (
     <div className="space-y-6">
-      {/* Key Callouts Summary */}
+      {/* Key Callouts Summary - uses explicit compare period (default Dec 2025) */}
       <KeyCalloutsCard filters={filters} comparePeriod={comparePeriod} onComparePeriodChange={setComparePeriod} />
 
-      {/* Reconciling Items by Region and Amount */}
-      <RecItemsByRegionAmountCard filters={filters} comparePeriod={comparePeriod} />
+      {/* Reconciling Items by Region and Amount - auto compares current vs prior */}
+      <RecItemsByRegionAmountCard filters={filters} />
 
-      {/* Aging Items Summary by Region */}
-      <AgingRegionSummaryCard filters={filters} comparePeriod={comparePeriod} />
+      {/* Aging Items Summary by Region - auto compares current vs prior */}
+      <AgingRegionSummaryCard filters={filters} />
     </div>
   );
 };

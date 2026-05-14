@@ -23,11 +23,12 @@ import type {
   ATRFilters,
   DrilldownResult,
 } from '../../services/atrAnalyticsApi';
+import { useATRFilterStore } from '../../stores/atrFilterStore';
 
 const ATRDrilldown: React.FC = () => {
   const navigate = useNavigate();
   const [source, setSource] = useState<'ATR2' | 'ATR4'>('ATR2');
-  const [filters, setFilters] = useState<ATRFilters>({});
+  const { filters, setFilters } = useATRFilterStore();
   const [data, setData] = useState<DrilldownResult<Record<string, unknown>> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
