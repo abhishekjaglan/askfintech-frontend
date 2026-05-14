@@ -132,6 +132,8 @@ const MJEDrilldown: React.FC = () => {
     const setDataRange = useMJEFilterStore(s => s.setDataRange);
     const reversalMode = useMJEFilterStore(s => s.reversalMode);
     const setReversalMode = useMJEFilterStore(s => s.setReversalMode);
+    const regionSource = useMJEFilterStore(s => s.regionSource);
+    const setRegionSource = useMJEFilterStore(s => s.setRegionSource);
     
     // Local filters state — seed from URL params so MultiSelects show pre-applied filters
     const [localFilters, setLocalFilters] = useState<MJEFilters>(() => {
@@ -263,8 +265,11 @@ const MJEDrilldown: React.FC = () => {
         if (reversalMode !== 'include') {
             base.includeReversals = reversalMode;
         }
+        if (regionSource !== 'company') {
+            base.regionSource = regionSource;
+        }
         return base;
-    }, [initialFilters, localFilters, reversalMode]);
+    }, [initialFilters, localFilters, reversalMode, regionSource]);
 
     // Fetch data when filters change
     useEffect(() => {
@@ -403,9 +408,12 @@ const MJEDrilldown: React.FC = () => {
         columnHelper.accessor('approver_count', {
             header: 'Approvers',
             cell: info => {
-                const val = info.getValue() ?? 0;
+                const val = info.getValue();
+                if (val === -1 || val === null || val === undefined) {
+                    return <span className="text-gray-400 italic text-xs">Data N/A</span>;
+                }
                 return (
-                    <span className={val > 0 ? 'text-green-700 font-medium' : 'text-gray-400'}>
+                    <span className={val > 0 ? 'text-green-700 font-medium' : 'text-red-600 font-medium'}>
                         {val}
                     </span>
                 );
@@ -511,9 +519,12 @@ const MJEDrilldown: React.FC = () => {
         columnHelper.accessor('approver_count', {
             header: 'Approvers',
             cell: info => {
-                const val = info.getValue() ?? 0;
+                const val = info.getValue();
+                if (val === -1 || val === null || val === undefined) {
+                    return <span className="text-gray-400 italic text-xs">Data N/A</span>;
+                }
                 return (
-                    <span className={val > 0 ? 'text-green-700 font-medium' : 'text-gray-400'}>
+                    <span className={val > 0 ? 'text-green-700 font-medium' : 'text-red-600 font-medium'}>
                         {val}
                     </span>
                 );
@@ -603,9 +614,12 @@ const MJEDrilldown: React.FC = () => {
         columnHelper.accessor('approver_count', {
             header: 'Approvers',
             cell: info => {
-                const val = info.getValue() ?? 0;
+                const val = info.getValue();
+                if (val === -1 || val === null || val === undefined) {
+                    return <span className="text-gray-400 italic text-xs">Data N/A</span>;
+                }
                 return (
-                    <span className={val > 0 ? 'text-green-700 font-medium' : 'text-gray-400'}>
+                    <span className={val > 0 ? 'text-green-700 font-medium' : 'text-red-600 font-medium'}>
                         {val}
                     </span>
                 );
@@ -966,6 +980,33 @@ const MJEDrilldown: React.FC = () => {
                                                 }`}
                                             >
                                                 Only
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Region Source Toggle */}
+                                    <div>
+                                        <label className="block text-xs font-medium text-gray-700 mb-1">Region Source</label>
+                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
+                                            <button
+                                                onClick={() => setRegionSource('company')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    regionSource === 'company'
+                                                        ? 'bg-white text-indigo-700 shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Hierarchy
+                                            </button>
+                                            <button
+                                                onClick={() => setRegionSource('ledger')}
+                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                                                    regionSource === 'ledger'
+                                                        ? 'bg-blue-600 text-white shadow-sm'
+                                                        : 'text-gray-600 hover:text-gray-900'
+                                                }`}
+                                            >
+                                                Ledger
                                             </button>
                                         </div>
                                     </div>

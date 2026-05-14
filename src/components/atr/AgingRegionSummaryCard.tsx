@@ -115,9 +115,17 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
           itemWidth: 10,
           itemHeight: 10,
         },
-        grid: { left: 45, right: 15, top: 15, bottom: 40 },
+        grid: { left: 60, right: 15, top: 15, bottom: 40 },
         xAxis: { type: 'category', data: bucketLabels, axisLabel: { fontSize: 9 } },
-        yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatNumber(v), fontSize: 9 } },
+        yAxis: {
+          type: 'value',
+          name: 'Count of Recon Items',
+          nameLocation: 'middle',
+          nameRotate: 90,
+          nameGap: 42,
+          nameTextStyle: { fontSize: 9, color: '#666' },
+          axisLabel: { formatter: (v: number) => formatNumber(v), fontSize: 9 },
+        },
         series: [
           {
             name: formatPeriod(compPeriod),
@@ -180,14 +188,14 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
               <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
                 {/* 60+ metric boxes at top of each region */}
                 <div className="flex gap-2 mb-2">
-                  <div className="flex-1 bg-gray-50 rounded-md py-1.5 px-2 text-center">
-                    <div className="text-[9px] text-gray-500 uppercase leading-tight">Items 60+ Days</div>
+                  <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-1.5 px-2 text-center">
+                    <div className="text-[9px] text-teal-700 uppercase leading-tight">Items 60+ Days</div>
                     <div className="text-lg font-bold text-gray-900">
                       {count60 !== null ? formatNumber(count60) : '--'}
                     </div>
                   </div>
-                  <div className="flex-1 bg-gray-50 rounded-md py-1.5 px-2 text-center">
-                    <div className="text-[9px] text-gray-500 uppercase leading-tight">% of Total</div>
+                  <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-1.5 px-2 text-center">
+                    <div className="text-[9px] text-teal-700 uppercase leading-tight">% of Total</div>
                     <div className="text-lg font-bold text-gray-900">
                       {pctNum !== null && !isNaN(pctNum) ? `${pctNum.toFixed(1)}%` : '--'}
                     </div>

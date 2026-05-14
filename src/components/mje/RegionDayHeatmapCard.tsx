@@ -22,9 +22,45 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
     const [loading, setLoading] = useState(true);
     const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
     const [localGroupBy, setLocalGroupBy] = useState<'day' | 'week' | 'month'>(groupBy);
+    const [useBD, setUseBD] = useState(true); // Business Day toggle
     const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => setLocalGranularity(defaultGranularity), [defaultGranularity]);
+
+    /**
+     * Convert a YYYY-MM-DD date to its Business Day label.
+     * BD1 = first Mon-Fri of the month, BD2 = second, etc.
+     * Returns "Mon BD3" (with month prefix when data spans multiple months).
+     */
+    const toBD = useCallback((dateStr: string, multiMonth: boolean): string => {
+        const d = new Date(dateStr + 'T00:00:00');
+        const year = d.getFullYear();
+        const month = d.getMonth();
+        // Count weekdays from day 1 of the month up to and including this date
+        let bd = 0;
+        const dayOfMonth = d.getDate();
+        for (let day = 1; day <= dayOfMonth; day++) {
+            const wd = new Date(year, month, day).getDay(); // 0=Sun, 6=Sat
+            if (wd !== 0 && wd !== 6) bd++;
+        }
+        if (bd === 0) return dateStr; // weekend — shouldn't appear for daily groupBy
+        const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return multiMonth ? `${MONTHS[month]} Day - ${bd}` : `Day - ${bd}`;
+    }, []);
+
+    /** Map of raw date → BD label (only when groupBy='day' and toggle is on) */
+    const bdMap = useMemo(() => {
+        if (!useBD || localGroupBy !== 'day' || !data.length) return null;
+        const dates = [...new Set(data.map(r => fmtDate(r.period)))].sort();
+        // Detect if data spans multiple months
+        const months = new Set(dates.map(d => d.slice(0, 7)));
+        const multiMonth = months.size > 1;
+        const map = new Map<string, string>();
+        for (const d of dates) {
+            map.set(d, toBD(d, multiMonth));
+        }
+        return map;
+    }, [data, useBD, localGroupBy, toBD]);
 
     useEffect(() => {
         let cancelled = false;
@@ -64,6 +100,7 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
 
         const regions = [...new Set(data.map(r => r.region))].sort();
         const dates = [...new Set(data.map(r => fmtDate(r.period)))].sort();
+        const xLabels = bdMap ? dates.map(d => bdMap.get(d) || d) : dates;
 
         // Build lookup for fast access
         const lookup = new Map<string, number>();
@@ -90,13 +127,14 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
                 textStyle: { color: '#1e293b', fontSize: 13 },
                 formatter: (params: any) => {
                     const [xi, yi, val] = params.data;
-                    return `<strong>${regions[yi]}</strong><br/>${dates[xi]}<br/>Journals: <strong>${fmtNum(val)}</strong>`;
+                    const dateLabel = bdMap ? `${bdMap.get(dates[xi]) || dates[xi]} (${dates[xi]})` : dates[xi];
+                    return `<strong>${regions[yi]}</strong><br/>${dateLabel}<br/>Journals: <strong>${fmtNum(val)}</strong>`;
                 },
             },
             grid: { left: 120, right: 60, top: 20, bottom: 160 },
             xAxis: {
                 type: 'category' as const,
-                data: dates,
+                data: xLabels,
                 splitArea: { show: true },
                 axisLabel: { rotate: 45, fontSize: 11, color: '#475569', fontWeight: 600 as const, margin: 12 },
                 axisLine: { lineStyle: { color: '#cbd5e1' } },
@@ -140,15 +178,25 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
                 itemStyle: { borderWidth: 2, borderColor: '#ffffff', borderRadius: 3 },
             }],
         };
-    }, [data]);
+    }, [data, bdMap]);
 
     const handleExportCSV = () => {
-        exportToCSV(data.map(r => ({ ...r, period: fmtDate(r.period) })), 'je_by_region_by_day', [
+        const exportData = data.map(r => {
+            const date = fmtDate(r.period);
+            return {
+                ...r,
+                period: date,
+                business_day: bdMap ? bdMap.get(date) || '' : '',
+            };
+        });
+        const cols = [
             { key: 'period', header: 'Date' },
+            ...(bdMap ? [{ key: 'business_day', header: 'Business Day' }] : []),
             { key: 'region', header: 'Region' },
             { key: 'journal_count', header: 'Journal Count' },
             { key: 'usd_volume', header: 'USD Volume' },
-        ]);
+        ];
+        exportToCSV(exportData, 'je_by_region_by_day', cols);
     };
 
     const handleExportPDF = async () => {
@@ -169,6 +217,21 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
             full
             headerRight={
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    {/* Business Day toggle (only visible in Day mode) */}
+                    {localGroupBy === 'day' && (
+                        <button
+                            onClick={() => setUseBD(prev => !prev)}
+                            style={{
+                                padding: '4px 12px', borderRadius: 16, border: '1px solid #d1d5db',
+                                background: useBD ? '#1e3a5f' : '#f8fafc',
+                                color: useBD ? '#fff' : '#64748b',
+                                fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s',
+                            }}
+                            title={useBD ? 'Switch to calendar dates' : 'Switch to Business Day labels'}
+                        >
+                            {useBD ? 'BD' : 'Date'}
+                        </button>
+                    )}
                     {/* Day / Week / Month toggle */}
                     <div style={{ display: 'flex', gap: 4 }}>
                         {(['day', 'week', 'month'] as const).map(g => (

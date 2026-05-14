@@ -69,12 +69,13 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
     loadData();
   }, [loadData]);
 
-  const handleTakeSnapshot = useCallback(async () => {
-    const today = new Date().toISOString().slice(0, 10);
-    const snapshotDate = window.prompt('Enter snapshot date (YYYY-MM-DD):', today);
-    if (!snapshotDate) return;
+  // Snapshot modal state
+  const [showSnapshotModal, setShowSnapshotModal] = useState(false);
+  const [snapshotFormDate, setSnapshotFormDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [snapshotFormTitle, setSnapshotFormTitle] = useState('');
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(snapshotDate)) {
+  const handleTakeSnapshot = useCallback(async () => {
+    if (!snapshotFormDate || !/^\d{4}-\d{2}-\d{2}$/.test(snapshotFormDate)) {
       setSnapshotMessage({ type: 'error', text: 'Invalid date format. Use YYYY-MM-DD.' });
       setTimeout(() => setSnapshotMessage(null), 3000);
       return;
@@ -82,17 +83,19 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
 
     setSnapshotting(true);
     setSnapshotMessage(null);
+    setShowSnapshotModal(false);
     try {
-      await createKeyCalloutsSnapshot(filters, snapshotDate, selectedComparePeriod);
-      setSnapshotMessage({ type: 'success', text: `Snapshot saved for ${snapshotDate}` });
+      await createKeyCalloutsSnapshot(filters, snapshotFormDate, selectedComparePeriod, snapshotFormTitle || undefined);
+      setSnapshotMessage({ type: 'success', text: `Snapshot saved for ${snapshotFormDate}` });
       setTimeout(() => setSnapshotMessage(null), 3000);
+      setSnapshotFormTitle('');
     } catch (err: unknown) {
       setSnapshotMessage({ type: 'error', text: (err as Error)?.message || 'Failed to create snapshot' });
       setTimeout(() => setSnapshotMessage(null), 5000);
     } finally {
       setSnapshotting(false);
     }
-  }, [filters, selectedComparePeriod]);
+  }, [filters, selectedComparePeriod, snapshotFormDate, snapshotFormTitle]);
 
   const compLabel = data ? formatPeriod(data.comparison_period) : '';
 
@@ -163,7 +166,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
         </span>
       )}
       <button
-        onClick={handleTakeSnapshot}
+        onClick={() => { setSnapshotFormDate(new Date().toISOString().slice(0, 10)); setShowSnapshotModal(true); }}
         disabled={snapshotting || !data}
         className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 disabled:opacity-50 disabled:cursor-not-allowed"
         title="Take snapshot of current Key Callouts data"
@@ -284,6 +287,66 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Snapshot Modal */}
+      {showSnapshotModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowSnapshotModal(false)} />
+          <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md p-6 mx-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 rounded-lg bg-teal-50 flex items-center justify-center">
+                <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-gray-900">Create Snapshot</h3>
+                <p className="text-xs text-gray-500">Save current Key Callouts data for future reference</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">Snapshot Date</label>
+                <input
+                  type="date"
+                  value={snapshotFormDate}
+                  onChange={(e) => setSnapshotFormDate(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">Title <span className="text-gray-400 font-normal">(optional)</span></label>
+                <input
+                  type="text"
+                  value={snapshotFormTitle}
+                  onChange={(e) => setSnapshotFormTitle(e.target.value)}
+                  placeholder="e.g. Month-End Close, Q1 Review..."
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                  maxLength={100}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 mt-6">
+              <button
+                onClick={() => setShowSnapshotModal(false)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleTakeSnapshot}
+                disabled={!snapshotFormDate}
+                className="px-4 py-2 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Save Snapshot
+              </button>
+            </div>
           </div>
         </div>
       )}
