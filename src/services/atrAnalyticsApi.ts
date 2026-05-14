@@ -544,6 +544,30 @@ export interface AgingRegionSummaryRow {
   pct_aged_60_plus: number | null;
 }
 
+// =============================================================================
+// KEY CALLOUTS SNAPSHOTS
+// =============================================================================
+
+export interface KeyCalloutsSnapshotData {
+  keyCallouts: KeyCalloutsData;
+  historical: KeyCalloutsHistoricalRow[];
+  targetProgress: KPITargetProgress[];
+  itemsByRegionAmount: ItemsByRegionAmountRow[];
+  agingRegionSummary: AgingRegionSummaryRow[];
+}
+
+export interface KeyCalloutsSnapshotSummary {
+  snapshot_date: string;
+  created_at: string;
+  current_period: number;
+  comparison_period: number;
+}
+
+export interface KeyCalloutsSnapshotRecord extends KeyCalloutsSnapshotSummary {
+  filters: ATRFilters;
+  payload: KeyCalloutsSnapshotData;
+}
+
 export async function fetchKeyCallouts(filters: ATRFilters, comparePeriod?: number): Promise<KeyCalloutsData> {
   const params: Record<string, string> = filtersToParams(filters);
   if (comparePeriod) params.comparePeriod = String(comparePeriod);
@@ -580,4 +604,33 @@ export async function fetchAgingRegionSummary(filters: ATRFilters, comparePeriod
 // Cache Management
 export async function invalidateCache(): Promise<void> {
   await apiClient.post('/atr/cache/invalidate');
+}
+
+// =============================================================================
+// KEY CALLOUTS SNAPSHOTS
+// =============================================================================
+
+export async function createKeyCalloutsSnapshot(
+  filters: ATRFilters,
+  snapshotDate: string,
+  comparePeriod?: number,
+): Promise<KeyCalloutsSnapshotRecord> {
+  const body: Record<string, unknown> = { filters, snapshotDate };
+  if (comparePeriod !== undefined) body.comparePeriod = comparePeriod;
+  const { data } = await apiClient.post('/atr/key-callouts/snapshot', body);
+  return data.data;
+}
+
+export async function listKeyCalloutsSnapshots(): Promise<KeyCalloutsSnapshotSummary[]> {
+  const { data } = await apiClient.get('/atr/key-callouts/snapshots');
+  return data.data;
+}
+
+export async function fetchKeyCalloutsSnapshot(
+  snapshotDate: string,
+): Promise<KeyCalloutsSnapshotRecord | null> {
+  const { data } = await apiClient.get('/atr/key-callouts/snapshot', {
+    params: { snapshotDate },
+  });
+  return data.data;
 }

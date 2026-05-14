@@ -18,12 +18,16 @@ interface Props {
   comparePeriod?: number;
 }
 
-const THRESHOLD_ORDER = ['$<10K', '$>10K<100K', '$>100K'];
-const THRESHOLD_COLORS: Record<string, [string, string]> = {
-  '$<10K': ['#b0b0b0', '#1a7a6d'],
-  '$>10K<100K': ['#cccccc', '#2da99a'],
-  '$>100K': ['#e0e0e0', '#5cc4b6'],
-};
+const REGION_ORDER = ['NAMER', 'EUROPE', 'APAC', 'MEA', 'CLA', 'GLOBAL', 'CATM'];
+const THRESHOLD_ORDER = ['$<10K', '$10K-100K', '$>100K'];
+
+function sortRegions(regions: string[]): string[] {
+  return [...regions].sort((a, b) => {
+    const ai = REGION_ORDER.indexOf(a);
+    const bi = REGION_ORDER.indexOf(b);
+    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+  });
+}
 
 const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod }) => {
   const [data, setData] = useState<ItemsByRegionAmountRow[]>([]);
@@ -48,12 +52,16 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
     return () => { cancelled = true; };
   }, [filters, comparePeriod]);
 
-  const { regions, periods, regionTotals, chartOption } = useMemo(() => {
+  const { regions, regionTotals, buildRegionChart } = useMemo(() => {
     if (!data.length)
-      return { regions: [], periods: [], regionTotals: {} as Record<string, number>, chartOption: {} };
+      return {
+        regions: [],
+        regionTotals: {} as Record<string, number>,
+        buildRegionChart: (_r: string) => ({}),
+      };
 
     // Derive unique regions and periods from data
-    const allRegions = [...new Set(data.map((d) => d.region))].sort();
+    const allRegions = sortRegions([...new Set(data.map((d) => d.region))]);
     const allPeriods = [...new Set(data.map((d) => d.period_year_month))].sort((a, b) => a - b);
     const [compPeriod, curPeriod] = allPeriods.length >= 2
       ? [allPeriods[0], allPeriods[1]]
@@ -67,86 +75,91 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
         totals[d.region] = (totals[d.region] || 0) + d.item_count;
       });
 
-    // Build series: for each threshold, a comp-period bar (gray) and a current-period bar (teal)
-    const series: any[] = [];
+    const buildChart = (regionName: string) => {
+      const regionData = data.filter((d) => d.region === regionName);
 
-    THRESHOLD_ORDER.forEach((threshold) => {
-      const [compColor, curColor] = THRESHOLD_COLORS[threshold] || ['#ccc', ATR_COLORS.primary];
-
-      const compData = allRegions.map((region) => {
-        const row = data.find(
-          (d) => d.region === region && d.value_threshold === threshold && d.period_year_month === compPeriod
+      const compValues = THRESHOLD_ORDER.map((threshold) => {
+        const row = regionData.find(
+          (d) => d.value_threshold === threshold && d.period_year_month === compPeriod
         );
         return row?.item_count || 0;
       });
 
-      const curData = allRegions.map((region) => {
-        const row = data.find(
-          (d) => d.region === region && d.value_threshold === threshold && d.period_year_month === curPeriod
+      const curValues = THRESHOLD_ORDER.map((threshold) => {
+        const row = regionData.find(
+          (d) => d.value_threshold === threshold && d.period_year_month === curPeriod
         );
         return row?.item_count || 0;
       });
 
-      series.push({
-        name: `${formatPeriod(compPeriod)} ${threshold}`,
-        type: 'bar',
-        data: compData,
-        itemStyle: { color: compColor },
-        barWidth: 8,
-        label: { show: true, position: 'top', fontSize: 9, color: '#888' },
-      });
+      // X-axis labels: each threshold bucket shows both period labels underneath
+      const xLabels = THRESHOLD_ORDER.map((t) => t.replace('$', '$'));
 
-      series.push({
-        name: `${formatPeriod(curPeriod)} ${threshold}`,
-        type: 'bar',
-        data: curData,
-        itemStyle: { color: curColor },
-        barWidth: 8,
-        label: { show: true, position: 'top', fontSize: 9, color: '#333' },
-      });
-    });
-
-    const option = {
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        formatter: (params: EChartsTooltipParam[]) => {
-          const region = params[0]?.axisValueLabel || '';
-          let content = `<strong>${region}</strong><br/>`;
-          params.forEach((p: EChartsTooltipParam) => {
-            if ((p.value as number) > 0) {
+      return {
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          formatter: (params: EChartsTooltipParam[]) => {
+            const bucket = params[0]?.axisValueLabel || '';
+            let content = `<strong>${bucket}</strong><br/>`;
+            params.forEach((p: EChartsTooltipParam) => {
               content += `${p.marker} ${p.seriesName}: ${formatNumber(p.value as number)}<br/>`;
-            }
-          });
-          return content;
+            });
+            return content;
+          },
         },
-      },
-      legend: {
-        data: series.map((s) => s.name),
-        bottom: 0,
-        type: 'scroll',
-        textStyle: { fontSize: 9 },
-      },
-      grid: { left: 60, right: 20, top: 40, bottom: 70 },
-      xAxis: {
-        type: 'category',
-        data: allRegions,
-        axisLabel: { fontSize: 10, rotate: allRegions.length > 5 ? 20 : 0 },
-      },
-      yAxis: {
-        type: 'value',
-        name: 'Count of Reconciling Items',
-        nameLocation: 'middle',
-        nameGap: 45,
-        axisLabel: { formatter: (v: number) => formatNumber(v) },
-      },
-      series,
+        legend: {
+          data: [formatPeriod(compPeriod), formatPeriod(curPeriod)],
+          bottom: 0,
+          textStyle: { fontSize: 9 },
+          itemWidth: 10,
+          itemHeight: 10,
+        },
+        grid: { left: 45, right: 15, top: 15, bottom: 40 },
+        xAxis: {
+          type: 'category',
+          data: xLabels,
+          axisLabel: { fontSize: 9 },
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { formatter: (v: number) => formatNumber(v), fontSize: 9 },
+        },
+        series: [
+          {
+            name: formatPeriod(compPeriod),
+            type: 'bar',
+            data: compValues,
+            itemStyle: { color: '#C0C0C0' },
+            barWidth: '25%',
+            barGap: '30%',
+            barCategoryGap: '40%',
+            label: { show: true, position: 'top', fontSize: 9, color: '#666' },
+          },
+          {
+            name: formatPeriod(curPeriod),
+            type: 'bar',
+            data: curValues,
+            itemStyle: { color: ATR_COLORS.primary },
+            barWidth: '25%',
+            barGap: '30%',
+            barCategoryGap: '40%',
+            label: { show: true, position: 'top', fontSize: 9, color: '#333' },
+          },
+        ],
+      };
     };
 
-    return { regions: allRegions, periods: allPeriods, regionTotals: totals, chartOption: option };
+    return { regions: allRegions, regionTotals: totals, buildRegionChart: buildChart };
   }, [data]);
 
-  const curPeriod = periods.length >= 2 ? periods[1] : periods[0];
+  // Determine grid columns based on number of regions
+  const gridCols =
+    regions.length <= 4
+      ? 'grid-cols-2 lg:grid-cols-4'
+      : regions.length <= 6
+      ? 'grid-cols-2 lg:grid-cols-3'
+      : 'grid-cols-2 lg:grid-cols-4';
 
   return (
     <CardWrapper
@@ -159,50 +172,31 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
         </span>
       }
     >
-      <div className="space-y-4">
-        {/* Region Totals Row */}
-        {regions.length > 0 && (
-          <div className="flex flex-wrap gap-3">
-            {regions.map((region) => (
-              <div
-                key={region}
-                className="bg-gray-50 rounded-lg p-3 text-center flex-1 min-w-[100px]"
-              >
-                <div className="text-xs text-gray-500 uppercase truncate">{region}</div>
-                <div className="text-lg font-bold text-gray-900">
+      <div className="space-y-5">
+        {/* Region Charts Grid - each region has its own total + chart */}
+        <div className={`grid ${gridCols} gap-5`}>
+          {regions.map((region) => (
+            <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
+              {/* Total box at top */}
+              <div className="text-center mb-2 bg-gray-50 rounded-md py-2">
+                <div className="text-[10px] text-gray-500 uppercase tracking-wide">Total for {region}</div>
+                <div className="text-xl font-bold text-gray-900">
                   {formatNumber(regionTotals[region] || 0)}
                 </div>
-                {curPeriod && (
-                  <div className="text-[10px] text-gray-400">{formatPeriod(curPeriod)}</div>
-                )}
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* Chart */}
-        {data.length > 0 ? (
-          <ReactECharts option={chartOption} style={{ height: 380 }} notMerge />
-        ) : (
-          <div className="text-center text-gray-500 py-8">No data available</div>
-        )}
-
-        {/* Legend explanation */}
-        {periods.length >= 2 && (
-          <div className="flex justify-center gap-6 text-xs text-gray-500">
-            <div className="flex items-center gap-1">
-              <span className="w-3 h-3 rounded bg-gray-400"></span>
-              <span>{formatPeriod(periods[0])}</span>
+              {/* Region name */}
+              <h5 className="text-center text-sm font-semibold text-gray-700 mb-1">{region}</h5>
+              {/* Chart */}
+              {data.filter((d) => d.region === region).length > 0 ? (
+                <ReactECharts option={buildRegionChart(region)} style={{ height: 220 }} notMerge />
+              ) : (
+                <div className="h-[220px] flex items-center justify-center text-gray-400 text-sm">
+                  No data
+                </div>
+              )}
             </div>
-            <div className="flex items-center gap-1">
-              <span
-                className="w-3 h-3 rounded"
-                style={{ backgroundColor: ATR_COLORS.primary }}
-              ></span>
-              <span>{formatPeriod(periods[1])}</span>
-            </div>
-          </div>
-        )}
+          ))}
+        </div>
       </div>
     </CardWrapper>
   );

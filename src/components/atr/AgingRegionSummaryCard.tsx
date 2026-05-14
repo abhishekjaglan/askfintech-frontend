@@ -14,6 +14,16 @@ import type { EChartsTooltipParam } from './echartsTypes';
 import { fetchAgingRegionSummary } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, AgingRegionSummaryRow } from '../../services/atrAnalyticsApi';
 
+const REGION_ORDER = ['NAMER', 'EUROPE', 'APAC', 'MEA', 'CLA', 'GLOBAL', 'CATM'];
+
+function sortRegions(regions: string[]): string[] {
+  return [...regions].sort((a, b) => {
+    const ai = REGION_ORDER.indexOf(a);
+    const bi = REGION_ORDER.indexOf(b);
+    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+  });
+}
+
 interface Props {
   filters: ATRFilters;
   comparePeriod?: number;
@@ -42,26 +52,34 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
     return () => { cancelled = true; };
   }, [filters, comparePeriod]);
 
-  const { regions, periods, pctAged60Plus, buildRegionChart } = useMemo(() => {
+  const { regions, pctAged60Plus, items60Plus, buildRegionChart } = useMemo(() => {
     if (!data.length)
       return {
         regions: [],
-        periods: [] as number[],
         pctAged60Plus: {} as Record<string, number | null>,
+        items60Plus: {} as Record<string, number | null>,
         buildRegionChart: () => ({}),
       };
 
-    const allRegions = [...new Set(data.map((d) => d.region))].sort();
+    const allRegions = sortRegions([...new Set(data.map((d) => d.region))]);
     const allPeriods = [...new Set(data.map((d) => d.period_year_month))].sort((a, b) => a - b);
     const [compPeriod, curPeriod] =
       allPeriods.length >= 2 ? [allPeriods[0], allPeriods[1]] : [allPeriods[0], allPeriods[0]];
 
-    // % aged 60+ for the current period
+    // % aged 60+ and count for the current period
     const curData = data.filter((d) => d.period_year_month === curPeriod);
     const regionPcts: Record<string, number | null> = {};
+    const region60Plus: Record<string, number | null> = {};
     allRegions.forEach((region) => {
       const row = curData.find((d) => d.region === region);
       regionPcts[region] = row?.pct_aged_60_plus ?? null;
+      // Sum items in buckets 61-90, 91-180, 180+ for current period
+      const aged60Rows = data.filter(
+        (d) => d.region === region && d.period_year_month === curPeriod &&
+          ['61-90', '91-180', '180+'].includes(d.aging_bucket)
+      );
+      const total60 = aged60Rows.reduce((sum, r) => sum + (r.item_count || 0), 0);
+      region60Plus[region] = total60;
     });
 
     const buildChart = (regionName: string) => {
@@ -90,7 +108,14 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
             return content;
           },
         },
-        grid: { left: 50, right: 20, top: 10, bottom: 40 },
+        legend: {
+          data: [formatPeriod(compPeriod), formatPeriod(curPeriod)],
+          bottom: 0,
+          textStyle: { fontSize: 9 },
+          itemWidth: 10,
+          itemHeight: 10,
+        },
+        grid: { left: 45, right: 15, top: 15, bottom: 40 },
         xAxis: { type: 'category', data: bucketLabels, axisLabel: { fontSize: 9 } },
         yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatNumber(v), fontSize: 9 } },
         series: [
@@ -99,7 +124,9 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
             type: 'bar',
             data: getValues(compPeriod),
             itemStyle: { color: '#C0C0C0' },
-            barWidth: '30%',
+            barWidth: '25%',
+            barGap: '30%',
+            barCategoryGap: '40%',
             label: { show: true, position: 'top', fontSize: 9, color: '#666' },
           },
           {
@@ -107,14 +134,21 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
             type: 'bar',
             data: getValues(curPeriod),
             itemStyle: { color: ATR_COLORS.primary },
-            barWidth: '30%',
+            barWidth: '25%',
+            barGap: '30%',
+            barCategoryGap: '40%',
             label: { show: true, position: 'top', fontSize: 9, color: '#333' },
           },
         ],
       };
     };
 
-    return { regions: allRegions, periods: allPeriods, pctAged60Plus: regionPcts, buildRegionChart: buildChart };
+    return {
+      regions: allRegions,
+      pctAged60Plus: regionPcts,
+      items60Plus: region60Plus,
+      buildRegionChart: buildChart,
+    };
   }, [data]);
 
   // Determine grid columns based on number of regions
@@ -134,54 +168,45 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
         <span className="text-xs text-gray-400">Count of Reconciling Items by Region and Aging</span>
       }
     >
-      <div className="space-y-4">
-        {/* % Aged 60+ Days Row */}
-        {regions.length > 0 && (
-          <div className="flex flex-wrap gap-3">
-            {regions.map((region) => {
-              const val = pctAged60Plus[region];
-              const num = val !== null && val !== undefined ? Number(val) : null;
-              return (
-                <div key={region} className="bg-gray-50 rounded-lg p-3 text-center flex-1 min-w-[120px]">
-                  <div className="text-xs text-gray-500 uppercase truncate">% 60+ {region}</div>
-                  <div className="text-xl font-bold text-gray-900">
-                    {num !== null && !isNaN(num) ? `${num.toFixed(2)}%` : '--'}
+      <div className="space-y-5">
+        {/* Region Charts Grid - each region has its own 60+ metrics + chart */}
+        <div className={`grid ${gridCols} gap-5`}>
+          {regions.map((region) => {
+            const pct = pctAged60Plus[region];
+            const count60 = items60Plus[region];
+            const pctNum = pct !== null && pct !== undefined ? Number(pct) : null;
+
+            return (
+              <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
+                {/* 60+ metric boxes at top of each region */}
+                <div className="flex gap-2 mb-2">
+                  <div className="flex-1 bg-gray-50 rounded-md py-1.5 px-2 text-center">
+                    <div className="text-[9px] text-gray-500 uppercase leading-tight">Items 60+ Days</div>
+                    <div className="text-lg font-bold text-gray-900">
+                      {count60 !== null ? formatNumber(count60) : '--'}
+                    </div>
+                  </div>
+                  <div className="flex-1 bg-gray-50 rounded-md py-1.5 px-2 text-center">
+                    <div className="text-[9px] text-gray-500 uppercase leading-tight">% of Total</div>
+                    <div className="text-lg font-bold text-gray-900">
+                      {pctNum !== null && !isNaN(pctNum) ? `${pctNum.toFixed(1)}%` : '--'}
+                    </div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Region Charts Grid */}
-        <div className={`grid ${gridCols} gap-4`}>
-          {regions.map((region) => (
-            <div key={region} className="border border-gray-100 rounded-lg p-2">
-              <h5 className="text-center text-sm font-semibold text-gray-700 mb-2">{region}</h5>
-              {data.filter((d) => d.region === region).length > 0 ? (
-                <ReactECharts option={buildRegionChart(region)} style={{ height: 200 }} notMerge />
-              ) : (
-                <div className="h-[200px] flex items-center justify-center text-gray-400 text-sm">
-                  No data
-                </div>
-              )}
-            </div>
-          ))}
+                {/* Region name */}
+                <h5 className="text-center text-sm font-semibold text-gray-700 mb-1">{region}</h5>
+                {/* Chart */}
+                {data.filter((d) => d.region === region).length > 0 ? (
+                  <ReactECharts option={buildRegionChart(region)} style={{ height: 220 }} notMerge />
+                ) : (
+                  <div className="h-[220px] flex items-center justify-center text-gray-400 text-sm">
+                    No data
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
-
-        {/* Legend */}
-        {periods.length >= 2 && (
-          <div className="flex justify-center gap-6 text-xs text-gray-500">
-            <div className="flex items-center gap-1">
-              <span className="w-3 h-3 rounded bg-gray-400"></span>
-              <span>{formatPeriod(periods[0])}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="w-3 h-3 rounded" style={{ backgroundColor: ATR_COLORS.primary }}></span>
-              <span>{formatPeriod(periods[1])}</span>
-            </div>
-          </div>
-        )}
 
         <div className="text-xs text-gray-400 text-center italic">
           Note: For audit needs, 91+ aging can be further split into 91-180 and 180+ in detailed reports.

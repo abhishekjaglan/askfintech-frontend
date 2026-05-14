@@ -1,11 +1,17 @@
 # ====================================
 # Multi-Stage Dockerfile for Azure Container Apps
-# Optimized for Vite React TypeScript Application
-# Frontend RAG Service
+# Vite React TypeScript Application
+# Frontend RAG Service — served via `serve` (no nginx)
+# Azure Container Apps handles ingress/routing
 # ====================================
 
 # Stage 1: Build Stage
 FROM node:20-alpine AS builder
+
+# Inject Zscaler cert BEFORE any network call
+COPY Zscaler_Root_CA.crt /usr/local/share/ca-certificates/Zscaler_Root_CA.crt
+RUN cat /usr/local/share/ca-certificates/Zscaler_Root_CA.crt >> /etc/ssl/certs/ca-certificates.crt
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 
 # Set working directory
 WORKDIR /app
@@ -19,93 +25,50 @@ RUN npm ci
 # Copy source code and config files
 COPY . .
 
-# Build the application
-# This runs: tsc -b && vite build
+# Accept backend API URL at build time — Vite bakes VITE_* vars into the static bundle.
+# Azure Container Apps cannot inject these at runtime; pass via --build-arg when building.
+# Example: docker build --build-arg VITE_API_URL=https://backend.azurecontainerapps.io ...
+ARG VITE_API_URL=http://localhost:3001
+ENV VITE_API_URL=$VITE_API_URL
+
+# Build the application (tsc -b && vite build → outputs to /app/dist)
 RUN npm run build
 
 # ====================================
-# Stage 2: Production Stage with Nginx
-# Using Nginx for better performance and security
-FROM nginx:alpine AS production
+# Stage 2: Production Stage
+# Lightweight Node.js image with `serve` for static SPA hosting
+FROM node:20-alpine AS production
 
-# Install curl for health checks
-RUN apk add --no-cache curl
+# Inject Zscaler cert
+COPY Zscaler_Root_CA.crt /usr/local/share/ca-certificates/Zscaler_Root_CA.crt
+RUN cat /usr/local/share/ca-certificates/Zscaler_Root_CA.crt >> /etc/ssl/certs/ca-certificates.crt
 
-# Copy custom nginx configuration
-COPY <<EOF /etc/nginx/conf.d/default.conf
-server {
-    listen 80;
-    listen [::]:80;
-    server_name _;
-    
-    # Gzip compression
-    gzip on;
-    gzip_vary on;
-    gzip_min_length 1024;
-    gzip_proxied expired no-cache no-store private auth;
-    gzip_types text/plain text/css text/xml text/javascript application/x-javascript application/xml application/javascript application/json;
-    gzip_disable "MSIE [1-6]\.";
-    
-    # Root directory
-    root /usr/share/nginx/html;
-    index index.html;
-    
-    # Security headers
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-XSS-Protection "1; mode=block" always;
-    
-    # Cache static assets
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
-    
-    # Handle React Router - serve index.html for all routes
-    location / {
-        try_files \$uri \$uri/ /index.html;
-    }
-    
-    # Health check endpoint
-    location /health {
-        access_log off;
-        return 200 "healthy\n";
-        add_header Content-Type text/plain;
-    }
-    
-    # API proxy to backend container
-    location /api {
-        proxy_pass http://backend:3001;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade \$http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_cache_bypass \$http_upgrade;
-        proxy_read_timeout 300s;
-        proxy_connect_timeout 75s;
-    }
-}
-EOF
+# Install `serve` globally — lightweight static file server with SPA support
+RUN npm install -g serve
 
-# Copy built assets from builder stage
-COPY --from=builder /app/dist /usr/share/nginx/html
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001
 
-# Create non-root user (nginx user already exists in nginx:alpine)
-RUN chown -R nginx:nginx /usr/share/nginx/html && \
-    chown -R nginx:nginx /var/cache/nginx && \
-    chown -R nginx:nginx /var/log/nginx && \
-    touch /var/run/nginx.pid && \
-    chown -R nginx:nginx /var/run/nginx.pid
+# Set working directory
+WORKDIR /app
 
-# Azure Container Apps expects port 80 by default for ingress
-EXPOSE 80
+# Copy built assets from builder
+COPY --from=builder /app/dist ./dist
 
-# Health check for Azure Container Apps
-HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-    CMD curl -f http://localhost:80/health || exit 1
+# Change ownership
+RUN chown -R nodejs:nodejs /app
 
-# Start nginx
-CMD ["nginx", "-g", "daemon off;"]
+# Switch to non-root user
+USER nodejs
+
+# Azure Container Apps ingress expects port 80
+EXPOSE 5173
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD node -e "fetch('http://localhost:5173').then(r=>{process.exit(r.ok?0:1)}).catch(()=>process.exit(1))"
+
+# serve -s = SPA mode (serves index.html for all routes, like React Router)
+# -l 5173 = listen on port 5173
+CMD ["serve", "-s", "dist", "-l", "5173"]
