@@ -117,25 +117,25 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow mb-4">
+    <div className="sticky top-16 z-30 bg-white/90 backdrop-blur-sm rounded-xl border border-gray-200/60 shadow-sm mb-4">
       {/* Header */}
       <div
-        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50"
+        className="flex items-center justify-between px-5 py-2 cursor-pointer hover:bg-gray-50/50 transition-colors rounded-t-xl"
         onClick={() => setExpanded(!expanded)}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <svg
-            className={`w-4 h-4 transition-transform ${expanded ? 'rotate-90' : ''}`}
+            className={`w-3.5 h-3.5 text-gray-400 transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`}
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
-          <h3 className="font-semibold text-gray-700">Filters</h3>
+          <h3 className="text-sm font-semibold text-gray-700">Filters</h3>
           {activeFilterCount > 0 && (
-            <span className="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded-full">
-              {activeFilterCount} active
+            <span className="bg-teal-50 text-teal-700 text-[11px] font-medium px-2 py-0.5 rounded-full border border-teal-200">
+              {activeFilterCount}
             </span>
           )}
         </div>
@@ -145,36 +145,36 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               e.stopPropagation();
               handleClearAll();
             }}
-            className="text-sm text-gray-500 hover:text-gray-700"
+            className="text-xs text-gray-400 hover:text-red-500 transition-colors"
           >
-            Clear all
+            Reset
           </button>
         )}
       </div>
 
       {/* Filter Controls */}
       {expanded && (
-        <div className="border-t px-4 py-4">
-          {/* Source Toggle (Atleos / CATM) */}
-          <div className="mb-4">
-            <label className="block text-xs font-medium text-gray-700 mb-2">Data Source</label>
-            <div className="inline-flex rounded-lg bg-gray-100 p-1">
+        <div className="border-t border-gray-100 px-4 py-2.5 space-y-2.5">
+          {/* Source Toggle */}
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Source</span>
+            <div className="inline-flex rounded-lg bg-gray-100/80 p-0.5">
               <button
                 onClick={() => handleSourceChange(undefined)}
-                className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all duration-150 ${
                   !filters.source
-                    ? 'bg-white text-teal-700 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'bg-white text-teal-700 shadow-sm ring-1 ring-gray-200'
+                    : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
                 All
               </button>
               <button
                 onClick={() => handleSourceChange('NCR')}
-                className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all duration-150 ${
                   filters.source === 'NCR'
                     ? 'bg-teal-600 text-white shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
+                    : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
                 Atleos
@@ -182,10 +182,10 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               {hasCatmPermission ? (
               <button
                 onClick={() => handleSourceChange('CATM')}
-                className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all duration-150 ${
                   filters.source === 'CATM'
                     ? 'bg-amber-600 text-white shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
+                    : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
                 CATM
@@ -193,20 +193,20 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               ) : (
               <button
                 onClick={() => requestAccess('dashboard:atr')}
-                className="px-4 py-2 text-sm font-medium rounded-md transition-colors text-gray-400 hover:bg-gray-50 flex items-center gap-1.5"
+                className="px-3 py-1 text-xs font-medium rounded-md text-gray-400 hover:bg-gray-50 flex items-center gap-1"
                 title={catmPending ? 'Access request pending' : 'Request CATM access'}
               >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
-                <span className="text-xs text-amber-600">{catmPending ? 'Pending' : 'CATM'}</span>
+                <span className="text-[10px] text-amber-600">{catmPending ? 'Pending' : 'CATM'}</span>
               </button>
               )}
             </div>
           </div>
 
-          {/* Primary Filters Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-4">
+          {/* All Filters in Uniform Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
             <MultiSelect
               label="Period"
               options={(options?.periods || []).map(p => String(p))}
@@ -223,18 +223,18 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               placeholder="All regions"
             />
             <MultiSelect
-              label="Organizational Unit"
+              label="Org Unit"
               options={options?.orgUnits || []}
               selected={filters.orgUnit || []}
               onChange={(v) => handleChange('orgUnit', v)}
-              placeholder="All org units"
+              placeholder="All"
             />
             <MultiSelect
               label="Status"
               options={options?.statuses || []}
               selected={filters.status || []}
               onChange={(v) => handleChange('status', v)}
-              placeholder="All statuses"
+              placeholder="All"
             />
             <MultiSelect
               label="Status Detailed"
@@ -243,74 +243,54 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               onChange={(v) => handleChange('statusDetailed', v)}
               placeholder="All"
             />
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Value Threshold</label>
-              <select
-                value={filters.valueThreshold || ''}
-                onChange={(e) => handleSingleChange('valueThreshold', e.target.value || undefined)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
-              >
-                <option value="">All thresholds</option>
-                <option value="$<10K">$&lt;10K</option>
-                <option value="$10K-100K">$10K-100K</option>
-                <option value="$>100K">$&gt;100K</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Secondary Filters Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Rejection Status</label>
-              <select
-                value={filters.rejectionStatus || ''}
-                onChange={(e) => handleSingleChange('rejectionStatus', e.target.value || undefined)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
-              >
-                <option value="">All</option>
-                <option value="Rejected">Rejected</option>
-                <option value="Not Rejected">Not Rejected</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Overdue Status</label>
-              <select
-                value={filters.overdueStatus || ''}
-                onChange={(e) => handleSingleChange('overdueStatus', e.target.value || undefined)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
-              >
-                <option value="">All</option>
-                <option value="Overdue">Overdue</option>
-                <option value="On Time">On Time</option>
-              </select>
-            </div>
+            <MultiSelect
+              label="Value Threshold"
+              options={['$<10K', '$10K-100K', '$>100K']}
+              selected={filters.valueThreshold ? [filters.valueThreshold] : []}
+              onChange={(v) => handleSingleChange('valueThreshold', v[0] || undefined)}
+              placeholder="All"
+            />
+            <MultiSelect
+              label="Rejection Status"
+              options={['Rejected', 'Not Rejected']}
+              selected={filters.rejectionStatus ? [filters.rejectionStatus] : []}
+              onChange={(v) => handleSingleChange('rejectionStatus', v[0] || undefined)}
+              placeholder="All"
+            />
+            <MultiSelect
+              label="Overdue Status"
+              options={['Overdue', 'On Time']}
+              selected={filters.overdueStatus ? [filters.overdueStatus] : []}
+              onChange={(v) => handleSingleChange('overdueStatus', v[0] || undefined)}
+              placeholder="All"
+            />
             <MultiSelect
               label="Ledger"
               options={options?.ledgers || []}
               selected={filters.ledger || []}
               onChange={(v) => handleChange('ledger', v)}
-              placeholder="All ledgers"
+              placeholder="All"
             />
             <MultiSelect
               label="Department"
               options={options?.departments || []}
               selected={filters.department || []}
               onChange={(v) => handleChange('department', v)}
-              placeholder="All departments"
+              placeholder="All"
             />
             <MultiSelect
               label="Preparer"
               options={options?.preparers || []}
               selected={filters.preparer || []}
               onChange={(v) => handleChange('preparer', v)}
-              placeholder="All preparers"
+              placeholder="All"
             />
             <MultiSelect
               label="Account Type"
               options={options?.accountTypes || []}
               selected={filters.accountType || []}
               onChange={(v) => handleChange('accountType', v)}
-              placeholder="All types"
+              placeholder="All"
             />
           </div>
         </div>
