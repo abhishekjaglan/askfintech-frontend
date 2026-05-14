@@ -12,6 +12,7 @@ import {
   fetchKeyCalloutsHistorical,
   fetchKPITargetProgress,
   fetchFilterOptions,
+  createKeyCalloutsSnapshot,
 } from '../../services/atrAnalyticsApi';
 import type {
   ATRFilters,
@@ -22,16 +23,21 @@ import type {
 
 interface Props {
   filters: ATRFilters;
+  comparePeriod?: number;
+  onComparePeriodChange?: (period: number | undefined) => void;
 }
 
-const KeyCalloutsCard: React.FC<Props> = ({ filters }) => {
+const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComparePeriod, onComparePeriodChange }) => {
   const [data, setData] = useState<KeyCalloutsData | null>(null);
   const [historical, setHistorical] = useState<KeyCalloutsHistoricalRow[]>([]);
   const [targetProgress, setTargetProgress] = useState<KPITargetProgress[]>([]);
   const [availablePeriods, setAvailablePeriods] = useState<number[]>([]);
-  const [selectedComparePeriod, setSelectedComparePeriod] = useState<number | undefined>(undefined);
+  const selectedComparePeriod = externalComparePeriod;
+  const setSelectedComparePeriod = onComparePeriodChange ?? (() => {});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [snapshotting, setSnapshotting] = useState(false);
+  const [snapshotMessage, setSnapshotMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Load available periods once
   useEffect(() => {
@@ -62,6 +68,31 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters }) => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleTakeSnapshot = useCallback(async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const snapshotDate = window.prompt('Enter snapshot date (YYYY-MM-DD):', today);
+    if (!snapshotDate) return;
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(snapshotDate)) {
+      setSnapshotMessage({ type: 'error', text: 'Invalid date format. Use YYYY-MM-DD.' });
+      setTimeout(() => setSnapshotMessage(null), 3000);
+      return;
+    }
+
+    setSnapshotting(true);
+    setSnapshotMessage(null);
+    try {
+      await createKeyCalloutsSnapshot(filters, snapshotDate, selectedComparePeriod);
+      setSnapshotMessage({ type: 'success', text: `Snapshot saved for ${snapshotDate}` });
+      setTimeout(() => setSnapshotMessage(null), 3000);
+    } catch (err: unknown) {
+      setSnapshotMessage({ type: 'error', text: (err as Error)?.message || 'Failed to create snapshot' });
+      setTimeout(() => setSnapshotMessage(null), 5000);
+    } finally {
+      setSnapshotting(false);
+    }
+  }, [filters, selectedComparePeriod]);
 
   const compLabel = data ? formatPeriod(data.comparison_period) : '';
 
@@ -120,6 +151,29 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters }) => {
 
   const headerRight = (
     <div className="flex items-center gap-4">
+      {snapshotMessage && (
+        <span
+          className={`text-xs px-2 py-1 rounded ${
+            snapshotMessage.type === 'success'
+              ? 'bg-green-100 text-green-700'
+              : 'bg-red-100 text-red-700'
+          }`}
+        >
+          {snapshotMessage.text}
+        </span>
+      )}
+      <button
+        onClick={handleTakeSnapshot}
+        disabled={snapshotting || !data}
+        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 disabled:opacity-50 disabled:cursor-not-allowed"
+        title="Take snapshot of current Key Callouts data"
+      >
+        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        {snapshotting ? 'Saving...' : 'Snapshot'}
+      </button>
       {periodSelector}
       {data && (
         <span className="text-xs text-gray-400">

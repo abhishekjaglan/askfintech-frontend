@@ -16,6 +16,7 @@ import MJEDrilldown from './pages/MJEDrilldown'
 import Reconciliation from './pages/Reconciliation'
 import UserManagement from './pages/UserManagement'
 import { ATRDashboard, ATRDrilldown } from './components/atr'
+import SnapshotsView from './components/atr/SnapshotsView'
 import JiraIntake from './pages/JiraIntake'
 
 const PERMISSION_REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
@@ -120,6 +121,14 @@ function App() {
               }
             />
             <Route
+              path="/reconciliation/atr/snapshots"
+              element={
+                <ProtectedRoute requiredPermission="dashboard:atr">
+                  <SnapshotsView />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/dashboard/mje"
               element={
                 <ProtectedRoute requiredPermission="dashboard:mje">
@@ -148,6 +157,14 @@ function App() {
               element={
                 <ProtectedRoute requiredPermission="dashboard:atr">
                   <ATRDrilldown />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/atr/snapshots"
+              element={
+                <ProtectedRoute requiredPermission="dashboard:atr">
+                  <SnapshotsView />
                 </ProtectedRoute>
               }
             />
