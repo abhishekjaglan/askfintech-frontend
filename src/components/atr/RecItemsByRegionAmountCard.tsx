@@ -115,7 +115,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
           itemWidth: 10,
           itemHeight: 10,
         },
-        grid: { left: 45, right: 15, top: 15, bottom: 40 },
+        grid: { left: 60, right: 15, top: 15, bottom: 40 },
         xAxis: {
           type: 'category',
           data: xLabels,
@@ -123,6 +123,11 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
         },
         yAxis: {
           type: 'value',
+          name: 'Count of Recon Items',
+          nameLocation: 'middle',
+          nameRotate: 90,
+          nameGap: 42,
+          nameTextStyle: { fontSize: 9, color: '#666' },
           axisLabel: { formatter: (v: number) => formatNumber(v), fontSize: 9 },
         },
         series: [
@@ -178,8 +183,8 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
           {regions.map((region) => (
             <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
               {/* Total box at top */}
-              <div className="text-center mb-2 bg-gray-50 rounded-md py-2">
-                <div className="text-[10px] text-gray-500 uppercase tracking-wide">Total for {region}</div>
+              <div className="text-center mb-2 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2">
+                <div className="text-[10px] text-teal-700 uppercase tracking-wide">Total for {region}</div>
                 <div className="text-xl font-bold text-gray-900">
                   {formatNumber(regionTotals[region] || 0)}
                 </div>

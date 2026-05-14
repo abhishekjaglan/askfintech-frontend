@@ -561,6 +561,7 @@ export interface KeyCalloutsSnapshotSummary {
   created_at: string;
   current_period: number;
   comparison_period: number;
+  title?: string;
 }
 
 export interface KeyCalloutsSnapshotRecord extends KeyCalloutsSnapshotSummary {
@@ -614,9 +615,11 @@ export async function createKeyCalloutsSnapshot(
   filters: ATRFilters,
   snapshotDate: string,
   comparePeriod?: number,
+  title?: string,
 ): Promise<KeyCalloutsSnapshotRecord> {
   const body: Record<string, unknown> = { filters, snapshotDate };
   if (comparePeriod !== undefined) body.comparePeriod = comparePeriod;
+  if (title) body.title = title;
   const { data } = await apiClient.post('/atr/key-callouts/snapshot', body);
   return data.data;
 }

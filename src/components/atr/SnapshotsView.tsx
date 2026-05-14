@@ -100,33 +100,51 @@ const SnapshotsView: React.FC = () => {
       {/* Main Content */}
       <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
         {/* Snapshot Selector */}
-        <div className="mb-6 bg-amber-50 border border-amber-200 rounded-lg p-4">
-          <div className="flex items-center gap-4">
-            <svg className="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="flex items-center gap-3 px-5 py-3 bg-amber-50/60 border-b border-amber-100">
+            <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span className="text-sm font-medium text-amber-800">
-              Viewing Historical Snapshot
+            <span className="text-sm font-semibold text-amber-800">
+              Historical Snapshots
             </span>
-            <select
-              className="text-sm border border-amber-300 rounded px-3 py-1.5 bg-white text-amber-900"
-              value={selectedDate ?? ''}
-              onChange={(e) => setSelectedDate(e.target.value || null)}
-              disabled={loading || snapshots.length === 0}
-            >
-              {snapshots.length === 0 && <option value="">No snapshots available</option>}
-              {snapshots.map((s) => (
-                <option key={s.snapshot_date} value={s.snapshot_date}>
-                  {s.snapshot_date} — Period {formatPeriod(s.current_period)} vs {formatPeriod(s.comparison_period)}
-                </option>
-              ))}
-            </select>
-            {snapshotData && (
-              <span className="text-xs text-amber-600">
-                Created: {new Date(snapshotData.created_at).toLocaleString()}
-              </span>
-            )}
+            <span className="ml-auto text-xs text-gray-500">{snapshots.length} snapshot{snapshots.length !== 1 ? 's' : ''}</span>
           </div>
+
+          {snapshots.length > 0 && (
+            <div className="divide-y divide-gray-100 max-h-64 overflow-y-auto">
+              {snapshots.map((s) => (
+                <button
+                  key={s.snapshot_date}
+                  onClick={() => setSelectedDate(s.snapshot_date)}
+                  className={`w-full text-left px-5 py-3 transition-colors hover:bg-teal-50/50 ${
+                    selectedDate === s.snapshot_date ? 'bg-teal-50 border-l-4 border-teal-500' : 'border-l-4 border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-gray-900">{s.snapshot_date}</span>
+                        {s.title && (
+                          <span className="text-sm text-gray-600 truncate">— {s.title}</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-gray-500 mt-0.5">
+                        Period {formatPeriod(s.current_period)} vs {formatPeriod(s.comparison_period)}
+                        <span className="mx-1.5">·</span>
+                        Created {new Date(s.created_at).toLocaleDateString()}
+                      </div>
+                    </div>
+                    {selectedDate === s.snapshot_date && (
+                      <svg className="w-4 h-4 text-teal-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {loading && (
@@ -394,9 +412,17 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
           itemWidth: 10,
           itemHeight: 10,
         },
-        grid: { left: 45, right: 15, top: 15, bottom: 40 },
+        grid: { left: 60, right: 15, top: 15, bottom: 40 },
         xAxis: { type: 'category', data: THRESHOLD_ORDER, axisLabel: { fontSize: 9 } },
-        yAxis: { type: 'value', axisLabel: { fontSize: 9 } },
+        yAxis: {
+          type: 'value',
+          name: 'Count of Recon Items',
+          nameLocation: 'middle',
+          nameRotate: 90,
+          nameGap: 42,
+          nameTextStyle: { fontSize: 9, color: '#666' },
+          axisLabel: { fontSize: 9 },
+        },
         series: [
           {
             name: formatPeriod(compPeriod),
@@ -442,8 +468,8 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
         <div className={`grid ${gridCols} gap-5`}>
           {regions.map((region) => (
             <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
-              <div className="text-center mb-2 bg-gray-50 rounded-md py-2">
-                <div className="text-[10px] text-gray-500 uppercase tracking-wide">Total for {region}</div>
+              <div className="text-center mb-2 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2">
+                <div className="text-[10px] text-teal-700 uppercase tracking-wide">Total for {region}</div>
                 <div className="text-xl font-bold text-gray-900">
                   {formatNumber(regionTotals[region] || 0)}
                 </div>
@@ -521,9 +547,17 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
         itemWidth: 10,
         itemHeight: 10,
       },
-      grid: { left: 45, right: 15, top: 15, bottom: 40 },
+      grid: { left: 60, right: 15, top: 15, bottom: 40 },
       xAxis: { type: 'category', data: bucketLabels, axisLabel: { fontSize: 9 } },
-      yAxis: { type: 'value', axisLabel: { fontSize: 9 } },
+      yAxis: {
+        type: 'value',
+        name: 'Count of Recon Items',
+        nameLocation: 'middle',
+        nameRotate: 90,
+        nameGap: 42,
+        nameTextStyle: { fontSize: 9, color: '#666' },
+        axisLabel: { fontSize: 9 },
+      },
       series: [
         {
           name: formatPeriod(effectiveComp),
@@ -572,14 +606,14 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
             return (
               <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
                 <div className="flex gap-2 mb-2">
-                  <div className="flex-1 bg-gray-50 rounded-md py-1.5 px-2 text-center">
-                    <div className="text-[9px] text-gray-500 uppercase leading-tight">Items 60+ Days</div>
+                  <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-1.5 px-2 text-center">
+                    <div className="text-[9px] text-teal-700 uppercase leading-tight">Items 60+ Days</div>
                     <div className="text-lg font-bold text-gray-900">
                       {count60 !== null ? formatNumber(count60) : '--'}
                     </div>
                   </div>
-                  <div className="flex-1 bg-gray-50 rounded-md py-1.5 px-2 text-center">
-                    <div className="text-[9px] text-gray-500 uppercase leading-tight">% of Total</div>
+                  <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-1.5 px-2 text-center">
+                    <div className="text-[9px] text-teal-700 uppercase leading-tight">% of Total</div>
                     <div className="text-lg font-bold text-gray-900">
                       {pctNum !== null && !isNaN(pctNum) ? `${pctNum.toFixed(1)}%` : '--'}
                     </div>
