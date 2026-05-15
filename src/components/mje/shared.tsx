@@ -160,54 +160,96 @@ export const GranularityToggle: React.FC<{
     value: 'header' | 'line' | 'batch';
     onChange: (v: 'header' | 'line' | 'batch') => void;
 }> = ({ value, onChange }) => (
-    <div style={{
-        display: 'inline-flex',
-        borderRadius: 8,
-        overflow: 'hidden',
-        border: '1px solid #e2e8f0',
-        fontSize: 11,
-        fontWeight: 600,
-    }}>
+    <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
         <button
             onClick={() => onChange('batch')}
-            style={{
-                padding: '4px 10px',
-                border: 'none',
-                cursor: 'pointer',
-                background: value === 'batch' ? '#7c3aed' : '#f8fafc',
-                color: value === 'batch' ? '#fff' : '#64748b',
-                transition: 'all 0.15s',
-            }}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                value === 'batch' ? 'bg-violet-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'
+            }`}
         >
             Batch
         </button>
         <button
             onClick={() => onChange('header')}
-            style={{
-                padding: '4px 10px',
-                border: 'none',
-                borderLeft: '1px solid #e2e8f0',
-                cursor: 'pointer',
-                background: value === 'header' ? '#1e3a5f' : '#f8fafc',
-                color: value === 'header' ? '#fff' : '#64748b',
-                transition: 'all 0.15s',
-            }}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                value === 'header' ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'
+            }`}
         >
             Header
         </button>
         <button
             onClick={() => onChange('line')}
-            style={{
-                padding: '4px 10px',
-                border: 'none',
-                borderLeft: '1px solid #e2e8f0',
-                cursor: 'pointer',
-                background: value === 'line' ? '#1e3a5f' : '#f8fafc',
-                color: value === 'line' ? '#fff' : '#64748b',
-                transition: 'all 0.15s',
-            }}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                value === 'line' ? 'bg-teal-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900'
+            }`}
         >
             Line
         </button>
+    </div>
+);
+
+/**
+ * Generic pill-style toggle for any multi-option filter.
+ * Used to unify filter controls across the dashboard.
+ */
+export interface ToggleOption<T extends string | number> {
+    value: T;
+    label: string;
+    activeColor?: string; // Background color when active (default: indigo)
+    title?: string;
+}
+
+export interface FilterToggleProps<T extends string | number> {
+    label?: string;
+    labelNote?: string;
+    options: ToggleOption<T>[];
+    value: T;
+    onChange: (v: T) => void;
+}
+
+export function FilterToggle<T extends string | number>({
+    label,
+    labelNote,
+    options,
+    value,
+    onChange,
+}: FilterToggleProps<T>) {
+    return (
+        <div>
+            {label && (
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                    {label}
+                    {labelNote && <span className="text-gray-400 italic ml-1">({labelNote})</span>}
+                </label>
+            )}
+            <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
+                {options.map((opt) => {
+                    const isActive = value === opt.value;
+                    const bgColor = isActive 
+                        ? (opt.activeColor || 'bg-white text-indigo-700')
+                        : 'text-gray-600 hover:text-gray-900';
+                    return (
+                        <button
+                            key={opt.value}
+                            onClick={() => onChange(opt.value)}
+                            title={opt.title}
+                            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${bgColor} ${isActive ? 'shadow-sm' : ''}`}
+                        >
+                            {opt.label}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Visual separator between filter groups.
+ * Creates logical grouping with a subtle vertical divider.
+ */
+export const FilterSeparator: React.FC = () => (
+    <div className="self-stretch flex items-center px-2">
+        <div className="h-8 w-px bg-gray-300" />
     </div>
 );

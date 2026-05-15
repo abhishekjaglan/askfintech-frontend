@@ -50,6 +50,7 @@ import {
 } from '../components/mje';
 import MJEChatPanel from '../components/mje/MJEChatPanel';
 import MJEFilterDropdowns from '../components/mje/MJEFilterDropdowns';
+import { FilterToggle, FilterSeparator } from '../components/mje/shared';
 import DataLoadStatusBanner from '../components/DataLoadStatusBanner' ;
 import {
     CATMKPISummaryCard,
@@ -633,138 +634,70 @@ const MJEDashboard: React.FC = () => {
                                     )}
                                 </div>
 
-                                {/* Toggles (right-justified) */}
+                                {/* Toggles (right-justified) — grouped with separators */}
                                 <div className="flex items-end gap-3 flex-shrink-0">
-                                    {/* Data Range Toggle — NCR only */}
                                     {datasetType !== 'catm' && (
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700 mb-1">Data Range</label>
-                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
-                                            <button
-                                                onClick={() => setDataRange('6m')}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    dataRange === '6m'
-                                                        ? 'bg-white text-indigo-700 shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                6 Months
-                                            </button>
-                                            <button
-                                                onClick={() => setDataRange('all')}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    dataRange === 'all'
-                                                        ? 'bg-amber-600 text-white shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                All Data
-                                            </button>
-                                        </div>
-                                    </div>
+                                        <FilterToggle<'6m' | 'all'>
+                                            label="Data Range"
+                                            value={dataRange}
+                                            onChange={setDataRange}
+                                            options={[
+                                                { value: '6m', label: '6 Months', activeColor: 'bg-indigo-600 text-white' },
+                                                { value: 'all', label: 'All Data', activeColor: 'bg-amber-600 text-white' },
+                                            ]}
+                                        />
                                     )}
 
-                                    {/* Granularity Toggle — shared (uses per-dataset store) */}
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700 mb-1">Granularity</label>
-                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
-                                            <button
-                                                onClick={() => datasetType === 'catm' ? setCatmGranularity('batch') : setGranularity('batch')}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    (datasetType === 'catm' ? catmGranularity : granularity) === 'batch'
-                                                        ? 'bg-violet-600 text-white shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                Batch
-                                            </button>
-                                            <button
-                                                onClick={() => datasetType === 'catm' ? setCatmGranularity('header') : setGranularity('header')}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    (datasetType === 'catm' ? catmGranularity : granularity) === 'header'
-                                                        ? 'bg-white text-indigo-700 shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                Header
-                                            </button>
-                                            <button
-                                                onClick={() => datasetType === 'catm' ? setCatmGranularity('line') : setGranularity('line')}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    (datasetType === 'catm' ? catmGranularity : granularity) === 'line'
-                                                        ? 'bg-teal-600 text-white shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                Line
-                                            </button>
-                                        </div>
-                                    </div>
+                                    <FilterToggle<'batch' | 'header' | 'line'>
+                                        label="Granularity"
+                                        value={datasetType === 'catm' ? catmGranularity : granularity}
+                                        onChange={(v) => {
+                                            if (datasetType === 'catm') {
+                                                setCatmGranularity(v);
+                                            } else {
+                                                setGranularity(v);
+                                            }
+                                        }}
+                                        options={[
+                                            { value: 'batch', label: 'Batch', activeColor: 'bg-violet-600 text-white' },
+                                            { value: 'header', label: 'Header', activeColor: 'bg-indigo-600 text-white' },
+                                            { value: 'line', label: 'Line', activeColor: 'bg-teal-600 text-white' },
+                                        ]}
+                                    />
 
-                                    {/* Reversal Entries Toggle — shared (uses per-dataset store) */}
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700 mb-1">Reversal Entries <span className="text-gray-400 italic">(under review)</span></label>
-                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
-                                            <button
-                                                onClick={() => datasetType === 'catm' ? setCatmReversalMode('include') : setReversalMode('include')}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    (datasetType === 'catm' ? catmReversalMode : reversalMode) === 'include'
-                                                        ? 'bg-white text-indigo-700 shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                Include
-                                            </button>
-                                            <button
-                                                onClick={() => datasetType === 'catm' ? setCatmReversalMode('exclude') : setReversalMode('exclude')}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    (datasetType === 'catm' ? catmReversalMode : reversalMode) === 'exclude'
-                                                        ? 'bg-red-600 text-white shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                Exclude
-                                            </button>
-                                            <button
-                                                onClick={() => datasetType === 'catm' ? setCatmReversalMode('only') : setReversalMode('only')}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    (datasetType === 'catm' ? catmReversalMode : reversalMode) === 'only'
-                                                        ? 'bg-amber-600 text-white shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                Only
-                                            </button>
-                                        </div>
-                                    </div>
+                                    <FilterSeparator />
 
-                                    {/* Region Source Toggle — NCR only */}
+                                    <FilterToggle<'include' | 'exclude' | 'only'>
+                                        label="Reversal Entries"
+                                        labelNote="under review"
+                                        value={datasetType === 'catm' ? catmReversalMode : reversalMode}
+                                        onChange={(v) => {
+                                            if (datasetType === 'catm') {
+                                                setCatmReversalMode(v);
+                                            } else {
+                                                setReversalMode(v);
+                                            }
+                                        }}
+                                        options={[
+                                            { value: 'include', label: 'Include', activeColor: 'bg-indigo-600 text-white' },
+                                            { value: 'exclude', label: 'Exclude', activeColor: 'bg-red-600 text-white' },
+                                            { value: 'only', label: 'Only', activeColor: 'bg-amber-600 text-white' },
+                                        ]}
+                                    />
+
                                     {datasetType !== 'catm' && (
-                                    <div>
-                                        <label className="block text-xs font-medium text-gray-700 mb-1">Region Source</label>
-                                        <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
-                                            <button
-                                                onClick={() => { setRegionSource('company'); updateArrayFilter('region', []); }}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    regionSource === 'company'
-                                                        ? 'bg-white text-indigo-700 shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                Hierarchy
-                                            </button>
-                                            <button
-                                                onClick={() => { setRegionSource('ledger'); updateArrayFilter('region', []); }}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                                                    regionSource === 'ledger'
-                                                        ? 'bg-blue-600 text-white shadow-sm'
-                                                        : 'text-gray-600 hover:text-gray-900'
-                                                }`}
-                                            >
-                                                Ledger
-                                            </button>
-                                        </div>
-                                    </div>
+                                        <FilterToggle<'company' | 'ledger'>
+                                            label="Region Source"
+                                            value={regionSource}
+                                            onChange={(v) => {
+                                                setRegionSource(v);
+                                                updateArrayFilter('region', []);
+                                            }}
+                                            options={[
+                                                { value: 'company', label: 'Hierarchy', activeColor: 'bg-indigo-600 text-white' },
+                                                { value: 'ledger', label: 'Ledger', activeColor: 'bg-blue-600 text-white' },
+                                            ]}
+                                        />
                                     )}
                                 </div>
                             </div>

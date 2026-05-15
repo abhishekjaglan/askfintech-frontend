@@ -52,11 +52,12 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
     return () => { cancelled = true; };
   }, [filters, comparePeriod]);
 
-  const { regions, regionTotals, buildRegionChart } = useMemo(() => {
+  const { regions, regionTotals, compTotals, buildRegionChart } = useMemo(() => {
     if (!data.length)
       return {
         regions: [],
         regionTotals: {} as Record<string, number>,
+        compTotals: {} as Record<string, number>,
         buildRegionChart: (_r: string) => ({}),
       };
 
@@ -73,6 +74,14 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
       .filter((d) => d.period_year_month === curPeriod)
       .forEach((d) => {
         totals[d.region] = (totals[d.region] || 0) + d.item_count;
+      });
+
+    // Region totals for the comparison period (for MoM calculation)
+    const comparisonTotals: Record<string, number> = {};
+    data
+      .filter((d) => d.period_year_month === compPeriod)
+      .forEach((d) => {
+        comparisonTotals[d.region] = (comparisonTotals[d.region] || 0) + d.item_count;
       });
 
     const buildChart = (regionName: string) => {
@@ -155,7 +164,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
       };
     };
 
-    return { regions: allRegions, regionTotals: totals, buildRegionChart: buildChart };
+    return { regions: allRegions, regionTotals: totals, compTotals: comparisonTotals, buildRegionChart: buildChart };
   }, [data]);
 
   // Determine grid columns based on number of regions
@@ -178,15 +187,51 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
       }
     >
       <div className="space-y-5">
-        {/* Region Charts Grid - each region has its own total + chart */}
+        {/* Region Charts Grid - each region has its own total + MoM + chart */}
         <div className={`grid ${gridCols} gap-5`}>
-          {regions.map((region) => (
+          {regions.map((region) => {
+            const curTotal = regionTotals[region] || 0;
+            const compTotal = compTotals[region] || 0;
+            const momDelta = curTotal - compTotal;
+            const isPositive = momDelta > 0;
+            const isNegative = momDelta < 0;
+            const isNeutral = momDelta === 0;
+
+            return (
             <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
-              {/* Total box at top */}
-              <div className="text-center mb-2 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2">
-                <div className="text-[10px] text-teal-700 uppercase tracking-wide">Total for {region}</div>
-                <div className="text-xl font-bold text-gray-900">
-                  {formatNumber(regionTotals[region] || 0)}
+              {/* Header boxes: MoM Delta + Total side by side */}
+              <div className="flex gap-2 mb-2">
+                {/* MoM Delta box */}
+                <div className={`flex-1 text-center border rounded-md py-2 ${
+                  isPositive ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
+                  isNegative ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
+                  'bg-gradient-to-r from-gray-50 to-white border-gray-200'
+                }`}>
+                  <div className="text-[10px] text-gray-500 uppercase tracking-wide">MoM Change</div>
+                  <div className="flex items-center justify-center gap-1">
+                    {/* Arrow indicator */}
+                    <span className={`text-lg ${
+                      isPositive ? 'text-red-500' :
+                      isNegative ? 'text-green-500' :
+                      'text-gray-400'
+                    }`}>
+                      {isPositive ? '▲' : isNegative ? '▼' : '—'}
+                    </span>
+                    <span className={`text-lg font-bold ${
+                      isPositive ? 'text-red-600' :
+                      isNegative ? 'text-green-600' :
+                      'text-gray-600'
+                    }`}>
+                      {isNeutral ? '0' : isPositive ? `+${formatNumber(momDelta)}` : formatNumber(momDelta)}
+                    </span>
+                  </div>
+                </div>
+                {/* Total box */}
+                <div className="flex-1 text-center bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2">
+                  <div className="text-[10px] text-teal-700 uppercase tracking-wide">Total</div>
+                  <div className="text-lg font-bold text-gray-900">
+                    {formatNumber(curTotal)}
+                  </div>
                 </div>
               </div>
               {/* Region name */}
@@ -200,7 +245,8 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </CardWrapper>

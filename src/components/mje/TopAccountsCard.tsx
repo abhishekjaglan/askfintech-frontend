@@ -6,7 +6,7 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchTopAccounts, type MJEFilters, type TopAccountRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_GRADIENT, fmtUSD, fmtNum, pillStyle, pillActive, GranularityToggle } from './shared';
+import { Section, Spinner, NoData, PALETTE_GRADIENT, fmtUSD, fmtNum, GranularityToggle, FilterToggle, FilterSeparator } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
@@ -17,6 +17,7 @@ interface Props {
 }
 
 type AcctLevel = 3 | 4 | 5;
+type Metric = 'count' | 'volume';
 
 const LEVEL_LABELS: Record<AcctLevel, string> = {
     3: 'Level 3',
@@ -26,7 +27,7 @@ const LEVEL_LABELS: Record<AcctLevel, string> = {
 
 const TopAccountsCard: React.FC<Props> = ({ filters, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<TopAccountRow[]>([]);
-    const [metric, setMetric] = useState<'count' | 'volume'>('count');
+    const [metric, setMetric] = useState<Metric>('count');
     const [acctLevel, setAcctLevel] = useState<AcctLevel>(4);
     const [loading, setLoading] = useState(true);
     const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
@@ -133,7 +134,29 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity: defaultGranula
             subtitle={`Account ${LEVEL_LABELS[acctLevel]} hierarchy. Click a bar to drill down.`} 
             full
             headerRight={
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="flex items-center gap-3">
+                    <FilterToggle<Metric>
+                        value={metric}
+                        onChange={setMetric}
+                        options={[
+                            { value: 'count', label: 'By Count', activeColor: 'bg-indigo-600 text-white' },
+                            { value: 'volume', label: 'Dollar Value', activeColor: 'bg-emerald-600 text-white' },
+                        ]}
+                    />
+                    <FilterToggle<AcctLevel>
+                        value={acctLevel}
+                        onChange={setAcctLevel}
+                        options={([
+                            3,
+                            4,
+                            5,
+                        ] as AcctLevel[]).map((lvl) => ({
+                            value: lvl,
+                            label: LEVEL_LABELS[lvl],
+                            activeColor: 'bg-blue-600 text-white',
+                        }))}
+                    />
+                    <FilterSeparator />
                     <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
                     <CardExportMenu 
                         onExportCSV={handleExportCSV} 
@@ -143,20 +166,6 @@ const TopAccountsCard: React.FC<Props> = ({ filters, granularity: defaultGranula
                 </div>
             }
         >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 10, flexWrap: 'wrap' }}>
-                <div>
-                    <button onClick={() => setMetric('count')} style={{ ...pillStyle, ...(metric === 'count' ? pillActive : {}) }}>By Count</button>
-                    <button onClick={() => setMetric('volume')} style={{ ...pillStyle, ...(metric === 'volume' ? pillActive : {}) }}>Dollar Value</button>
-                </div>
-                <div style={{ width: 1, height: 20, background: '#e5e7eb' }} />
-                <div>
-                    {([3, 4, 5] as AcctLevel[]).map(lvl => (
-                        <button key={lvl} onClick={() => setAcctLevel(lvl)} style={{ ...pillStyle, ...(acctLevel === lvl ? pillActive : {}) }}>
-                            {LEVEL_LABELS[lvl]}
-                        </button>
-                    ))}
-                </div>
-            </div>
             <div ref={chartRef}>
                 {loading ? <Spinner /> : option ? (
                     <ReactECharts option={option} style={{ height: 400 }} onEvents={chartEvents} />

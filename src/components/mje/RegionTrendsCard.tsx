@@ -6,7 +6,7 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchRegionDayTrends, type MJEFilters, type RegionDayTrendRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_VIVID, fmtDate, GranularityToggle } from './shared';
+import { Section, Spinner, NoData, PALETTE_VIVID, fmtDate, GranularityToggle, FilterToggle, FilterSeparator } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
@@ -90,23 +90,17 @@ const RegionTrendsCard: React.FC<Props> = ({ filters, groupBy, granularity: defa
             title="Region Trends Over Time"
             full
             headerRight={
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{ display: 'flex', gap: 4 }}>
-                        {(['day', 'week', 'month'] as const).map(g => (
-                            <button
-                                key={g}
-                                onClick={() => setLocalGroupBy(g)}
-                                style={{
-                                    padding: '4px 12px', borderRadius: 16, border: '1px solid #d1d5db',
-                                    background: localGroupBy === g ? '#1e3a5f' : '#f8fafc',
-                                    color: localGroupBy === g ? '#fff' : '#64748b',
-                                    fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s',
-                                }}
-                            >
-                                {g.charAt(0).toUpperCase() + g.slice(1)}
-                            </button>
-                        ))}
-                    </div>
+                <div className="flex items-center gap-3">
+                    <FilterToggle<'day' | 'week' | 'month'>
+                        value={localGroupBy}
+                        onChange={setLocalGroupBy}
+                        options={[
+                            { value: 'day', label: 'Day', activeColor: 'bg-indigo-600 text-white' },
+                            { value: 'week', label: 'Week', activeColor: 'bg-blue-600 text-white' },
+                            { value: 'month', label: 'Month', activeColor: 'bg-emerald-600 text-white' },
+                        ]}
+                    />
+                    <FilterSeparator />
                     <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
                     <CardExportMenu
                         onExportCSV={handleExportCSV}
