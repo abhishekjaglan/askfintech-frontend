@@ -6,9 +6,10 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchRegionDayTrends, type MJEFilters, type RegionDayTrendRow, type Granularity } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, fmtDate, fmtNum, GranularityToggle } from './shared';
+import { Section, Spinner, NoData, fmtDate, fmtNum, GranularityToggle, FilterToggle, FilterSeparator } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
+import { ensureHolidaysLoaded, getBusinessDayNumber, formatBDLabel } from '../../utils/businessDayUtils';
 
 interface Props {
     filters: MJEFilters;
@@ -17,9 +18,12 @@ interface Props {
     onDrilldown?: (field: string, value: string, additionalFilters?: Record<string, string>) => void;
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: defaultGranularity, onDrilldown }) => {
     const [data, setData] = useState<RegionDayTrendRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const [holidaysLoaded, setHolidaysLoaded] = useState(false);
     const [localGranularity, setLocalGranularity] = useState<Granularity>(defaultGranularity);
     const [localGroupBy, setLocalGroupBy] = useState<'day' | 'week' | 'month'>(groupBy);
     const [useBD, setUseBD] = useState(true); // Business Day toggle
@@ -29,28 +33,22 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
 
     /**
      * Convert a YYYY-MM-DD date to its Business Day label.
-     * BD1 = first Mon-Fri of the month, BD2 = second, etc.
-     * Returns "Mon BD3" (with month prefix when data spans multiple months).
+     * BD1 = first Mon-Fri (excluding NCR holidays) of the month, BD2 = second, etc.
+     * Returns "Mon BD - 3" (with month prefix when data spans multiple months).
      */
     const toBD = useCallback((dateStr: string, multiMonth: boolean): string => {
-        const d = new Date(dateStr + 'T00:00:00');
-        const year = d.getFullYear();
-        const month = d.getMonth();
-        // Count weekdays from day 1 of the month up to and including this date
-        let bd = 0;
-        const dayOfMonth = d.getDate();
-        for (let day = 1; day <= dayOfMonth; day++) {
-            const wd = new Date(year, month, day).getDay(); // 0=Sun, 6=Sat
-            if (wd !== 0 && wd !== 6) bd++;
-        }
-        if (bd === 0) return dateStr; // weekend — shouldn't appear for daily groupBy
-        const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        return multiMonth ? `${MONTHS[month]} Day - ${bd}` : `Day - ${bd}`;
+        const month = Number(dateStr.slice(5, 7)) - 1;
+        const bdNumber = getBusinessDayNumber(dateStr);
+
+        // Keep non-business dates as calendar dates so they don't duplicate prior BD labels.
+        if (bdNumber === 0) return dateStr;
+
+        return formatBDLabel(bdNumber, multiMonth, MONTHS[month]);
     }, []);
 
     /** Map of raw date → BD label (only when groupBy='day' and toggle is on) */
     const bdMap = useMemo(() => {
-        if (!useBD || localGroupBy !== 'day' || !data.length) return null;
+        if (!useBD || localGroupBy !== 'day' || !data.length || !holidaysLoaded) return null;
         const dates = [...new Set(data.map(r => fmtDate(r.period)))].sort();
         // Detect if data spans multiple months
         const months = new Set(dates.map(d => d.slice(0, 7)));
@@ -60,11 +58,19 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
             map.set(d, toBD(d, multiMonth));
         }
         return map;
-    }, [data, useBD, localGroupBy, toBD]);
+    }, [data, useBD, localGroupBy, toBD, holidaysLoaded]);
+
+    // Fetch holidays when data changes
+    useEffect(() => {
+        if (!data.length) return;
+        const dates = [...new Set(data.map(r => fmtDate(r.period)))];
+        ensureHolidaysLoaded(dates).then(() => setHolidaysLoaded(true));
+    }, [data]);
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
+        setHolidaysLoaded(false);
         fetchRegionDayTrends(filters, localGroupBy, localGranularity)
             .then(d => { if (!cancelled) setData(d); })
             .catch(console.warn)
@@ -216,39 +222,27 @@ const RegionDayHeatmapCard: React.FC<Props> = ({ filters, groupBy, granularity: 
             subtitle="Shows which day each region is posting journal entries for the given period"
             full
             headerRight={
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    {/* Business Day toggle (only visible in Day mode) */}
+                <div className="flex items-center gap-3">
                     {localGroupBy === 'day' && (
-                        <button
-                            onClick={() => setUseBD(prev => !prev)}
-                            style={{
-                                padding: '4px 12px', borderRadius: 16, border: '1px solid #d1d5db',
-                                background: useBD ? '#1e3a5f' : '#f8fafc',
-                                color: useBD ? '#fff' : '#64748b',
-                                fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s',
-                            }}
-                            title={useBD ? 'Switch to calendar dates' : 'Switch to Business Day labels'}
-                        >
-                            {useBD ? 'BD' : 'Date'}
-                        </button>
+                        <FilterToggle<'bd' | 'date'>
+                            value={useBD ? 'bd' : 'date'}
+                            onChange={(v) => setUseBD(v === 'bd')}
+                            options={[
+                                { value: 'bd', label: 'BD', activeColor: 'bg-indigo-600 text-white', title: 'Use business-day labels' },
+                                { value: 'date', label: 'Date', activeColor: 'bg-slate-600 text-white', title: 'Use calendar dates' },
+                            ]}
+                        />
                     )}
-                    {/* Day / Week / Month toggle */}
-                    <div style={{ display: 'flex', gap: 4 }}>
-                        {(['day', 'week', 'month'] as const).map(g => (
-                            <button
-                                key={g}
-                                onClick={() => setLocalGroupBy(g)}
-                                style={{
-                                    padding: '4px 12px', borderRadius: 16, border: '1px solid #d1d5db',
-                                    background: localGroupBy === g ? '#1e3a5f' : '#f8fafc',
-                                    color: localGroupBy === g ? '#fff' : '#64748b',
-                                    fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s',
-                                }}
-                            >
-                                {g.charAt(0).toUpperCase() + g.slice(1)}
-                            </button>
-                        ))}
-                    </div>
+                    <FilterToggle<'day' | 'week' | 'month'>
+                        value={localGroupBy}
+                        onChange={setLocalGroupBy}
+                        options={[
+                            { value: 'day', label: 'Day', activeColor: 'bg-indigo-600 text-white' },
+                            { value: 'week', label: 'Week', activeColor: 'bg-blue-600 text-white' },
+                            { value: 'month', label: 'Month', activeColor: 'bg-emerald-600 text-white' },
+                        ]}
+                    />
+                    <FilterSeparator />
                     <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
                     <CardExportMenu
                         onExportCSV={handleExportCSV}

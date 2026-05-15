@@ -562,6 +562,7 @@ export interface KeyCalloutsSnapshotSummary {
   current_period: number;
   comparison_period: number;
   title?: string;
+  snapshot_type: 'automatic' | 'manual';
 }
 
 export interface KeyCalloutsSnapshotRecord extends KeyCalloutsSnapshotSummary {

@@ -5,7 +5,7 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { fetchDollarThresholdByRegion, type MJEFilters, type DollarThresholdRow, type Granularity, type ThresholdColumn } from '../../services/mjeAnalyticsApi';
-import { Section, Spinner, NoData, PALETTE_VIVID, GranularityToggle } from './shared';
+import { Section, Spinner, NoData, PALETTE_VIVID, GranularityToggle, FilterToggle, FilterSeparator, type ToggleOption } from './shared';
 import CardExportMenu from './CardExportMenu';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
@@ -25,11 +25,11 @@ const BUCKET_ORDER = [
 ];
 
 /** Threshold column options for the toggle */
-const THRESHOLD_OPTIONS: { value: ThresholdColumn; label: string; underReview?: boolean }[] = [
-    { value: 'net', label: 'Net' },
-    { value: 'debit', label: 'Debit' },
-    { value: 'credit', label: 'Credit' },
-    { value: 'smart', label: 'Smart', underReview: true },
+const THRESHOLD_OPTIONS: ToggleOption<ThresholdColumn>[] = [
+    { value: 'net', label: 'Net', activeColor: 'bg-indigo-600 text-white' },
+    { value: 'debit', label: 'Debit', activeColor: 'bg-indigo-600 text-white' },
+    { value: 'credit', label: 'Credit', activeColor: 'bg-indigo-600 text-white' },
+    { value: 'smart', label: 'Smart', activeColor: 'bg-amber-500 text-white' },
 ];
 
 /** Default subtitles based on threshold column */
@@ -39,34 +39,6 @@ const DEFAULT_SUBTITLES: Record<ThresholdColumn, string> = {
     credit: 'Distribution based on credit USD amounts only',
     smart: 'Uses debit if non-zero, then credit, then net',
 };
-
-/** ThresholdColumnToggle — segmented button group for selecting threshold column */
-const ThresholdColumnToggle: React.FC<{
-    value: ThresholdColumn;
-    onChange: (v: ThresholdColumn) => void;
-}> = ({ value, onChange }) => (
-    <div className="inline-flex rounded-lg bg-gray-100 p-0.5">
-        {THRESHOLD_OPTIONS.map(opt => (
-            <button
-                key={opt.value}
-                onClick={() => onChange(opt.value)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                    value === opt.value
-                        ? opt.value === 'smart'
-                            ? 'bg-amber-500 text-white shadow-sm'
-                            : 'bg-white text-indigo-700 shadow-sm'
-                        : 'text-gray-600 hover:text-gray-900'
-                }`}
-                title={DEFAULT_SUBTITLES[opt.value]}
-            >
-                {opt.label}
-                {opt.underReview && value === opt.value && (
-                    <span className="ml-1 text-[10px] opacity-80">⚠</span>
-                )}
-            </button>
-        ))}
-    </div>
-);
 
 const DollarThresholdCard: React.FC<Props> = ({
     filters,
@@ -154,8 +126,16 @@ const DollarThresholdCard: React.FC<Props> = ({
             subtitle={DEFAULT_SUBTITLES[thresholdColumn]}
             full
             headerRight={
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <ThresholdColumnToggle value={thresholdColumn} onChange={setThresholdColumn} />
+                <div className="flex items-center gap-3">
+                    <FilterToggle<ThresholdColumn>
+                        value={thresholdColumn}
+                        onChange={setThresholdColumn}
+                        options={THRESHOLD_OPTIONS.map(opt => ({
+                            ...opt,
+                            title: DEFAULT_SUBTITLES[opt.value],
+                        }))}
+                    />
+                    <FilterSeparator />
                     <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
                     <CardExportMenu
                         onExportCSV={handleExportCSV}

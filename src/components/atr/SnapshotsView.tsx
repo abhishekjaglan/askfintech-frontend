@@ -23,6 +23,8 @@ import type {
 } from '../../services/atrAnalyticsApi';
 import ReactECharts from 'echarts-for-react';
 
+type SnapshotTypeFilter = 'all' | 'manual' | 'automatic';
+
 const SnapshotsView: React.FC = () => {
   const navigate = useNavigate();
   const [snapshots, setSnapshots] = useState<KeyCalloutsSnapshotSummary[]>([]);
@@ -31,6 +33,24 @@ const SnapshotsView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadingSnapshot, setLoadingSnapshot] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [snapshotTypeFilter, setSnapshotTypeFilter] = useState<SnapshotTypeFilter>('all');
+
+  const snapshotTypeCounts = useMemo(() => {
+    const manual = snapshots.filter((s) => (s.snapshot_type ?? 'manual') === 'manual').length;
+    const automatic = snapshots.filter((s) => (s.snapshot_type ?? 'manual') === 'automatic').length;
+    return {
+      all: snapshots.length,
+      manual,
+      automatic,
+    };
+  }, [snapshots]);
+
+  const filteredSnapshots = useMemo(() => {
+    if (snapshotTypeFilter === 'all') {
+      return snapshots;
+    }
+    return snapshots.filter((s) => (s.snapshot_type ?? 'manual') === snapshotTypeFilter);
+  }, [snapshots, snapshotTypeFilter]);
 
   // Load available snapshots on mount
   useEffect(() => {
@@ -45,6 +65,23 @@ const SnapshotsView: React.FC = () => {
       .catch((err) => setError(err?.message || 'Failed to load snapshots'))
       .finally(() => setLoading(false));
   }, []);
+
+  // Keep selection valid for the active type filter
+  useEffect(() => {
+    if (filteredSnapshots.length === 0) {
+      setSelectedDate(null);
+      setSnapshotData(null);
+      return;
+    }
+
+    const stillVisible = selectedDate
+      ? filteredSnapshots.some((s) => s.snapshot_date === selectedDate)
+      : false;
+
+    if (!stillVisible) {
+      setSelectedDate(filteredSnapshots[0].snapshot_date);
+    }
+  }, [filteredSnapshots, selectedDate]);
 
   // Load snapshot data when date changes
   useEffect(() => {
@@ -101,48 +138,89 @@ const SnapshotsView: React.FC = () => {
       <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
         {/* Snapshot Selector */}
         <div className="mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="flex items-center gap-3 px-5 py-3 bg-amber-50/60 border-b border-amber-100">
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-amber-50/60 border-b border-amber-100">
             <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span className="text-sm font-semibold text-amber-800">
-              Historical Snapshots
-            </span>
-            <span className="ml-auto text-xs text-gray-500">{snapshots.length} snapshot{snapshots.length !== 1 ? 's' : ''}</span>
+            <span className="text-sm font-semibold text-amber-800">Historical Snapshots</span>
+
+            <div className="ml-auto inline-flex rounded-lg bg-white border border-amber-200 p-0.5 text-xs">
+              <button
+                onClick={() => setSnapshotTypeFilter('all')}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                  snapshotTypeFilter === 'all'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                All ({snapshotTypeCounts.all})
+              </button>
+              <button
+                onClick={() => setSnapshotTypeFilter('automatic')}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                  snapshotTypeFilter === 'automatic'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Automatic ({snapshotTypeCounts.automatic})
+              </button>
+              <button
+                onClick={() => setSnapshotTypeFilter('manual')}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                  snapshotTypeFilter === 'manual'
+                    ? 'bg-slate-700 text-white'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Manual ({snapshotTypeCounts.manual})
+              </button>
+            </div>
           </div>
 
-          {snapshots.length > 0 && (
-            <div className="divide-y divide-gray-100 max-h-64 overflow-y-auto">
-              {snapshots.map((s) => (
-                <button
-                  key={s.snapshot_date}
-                  onClick={() => setSelectedDate(s.snapshot_date)}
-                  className={`w-full text-left px-5 py-3 transition-colors hover:bg-teal-50/50 ${
-                    selectedDate === s.snapshot_date ? 'bg-teal-50 border-l-4 border-teal-500' : 'border-l-4 border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-900">{s.snapshot_date}</span>
-                        {s.title && (
-                          <span className="text-sm text-gray-600 truncate">— {s.title}</span>
-                        )}
+          {filteredSnapshots.length > 0 ? (
+            <div className="p-3 max-h-72 overflow-y-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                {filteredSnapshots.map((s) => {
+                  const snapshotType = s.snapshot_type ?? 'manual';
+                  return (
+                    <button
+                      key={s.snapshot_date}
+                      onClick={() => setSelectedDate(s.snapshot_date)}
+                      className={`text-left rounded-lg border px-3 py-2 transition-all ${
+                        selectedDate === s.snapshot_date
+                          ? 'border-teal-500 bg-teal-50 shadow-sm'
+                          : 'border-gray-200 bg-white hover:border-teal-200 hover:bg-teal-50/40'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-semibold text-gray-900">{s.snapshot_date}</span>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
+                            snapshotType === 'automatic'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {snapshotType}
+                        </span>
                       </div>
-                      <div className="text-xs text-gray-500 mt-0.5">
-                        Period {formatPeriod(s.current_period)} vs {formatPeriod(s.comparison_period)}
-                        <span className="mx-1.5">·</span>
-                        Created {new Date(s.created_at).toLocaleDateString()}
+
+                      {s.title && <div className="mt-1 text-xs text-gray-700 truncate">{s.title}</div>}
+
+                      <div className="mt-1 text-[11px] text-gray-500">
+                        {formatPeriod(s.current_period)} vs {formatPeriod(s.comparison_period)}
+                        <span className="mx-1">·</span>
+                        {new Date(s.created_at).toLocaleDateString()}
                       </div>
-                    </div>
-                    {selectedDate === s.snapshot_date && (
-                      <svg className="w-4 h-4 text-teal-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    )}
-                  </div>
-                </button>
-              ))}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="px-4 py-6 text-sm text-gray-500">
+              No {snapshotTypeFilter === 'all' ? '' : snapshotTypeFilter + ' '}snapshots found.
             </div>
           )}
         </div>
@@ -375,7 +453,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
   currentPeriod,
   compPeriod,
 }) => {
-  const { regions, regionTotals, buildRegionChart } = useMemo(() => {
+  const { regions, regionTotals, compTotals, buildRegionChart } = useMemo(() => {
     const allRegions = sortRegions([...new Set(data.map((r) => r.region))]);
 
     // Region totals for the current period
@@ -384,6 +462,14 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
       .filter((d) => d.period_year_month === currentPeriod)
       .forEach((d) => {
         totals[d.region] = (totals[d.region] || 0) + d.item_count;
+      });
+
+    // Region totals for comparison period (for MoM delta)
+    const comparisonTotals: Record<string, number> = {};
+    data
+      .filter((d) => d.period_year_month === compPeriod)
+      .forEach((d) => {
+        comparisonTotals[d.region] = (comparisonTotals[d.region] || 0) + d.item_count;
       });
 
     const buildChart = (regionName: string) => {
@@ -448,7 +534,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
       };
     };
 
-    return { regions: allRegions, regionTotals: totals, buildRegionChart: buildChart };
+    return { regions: allRegions, regionTotals: totals, compTotals: comparisonTotals, buildRegionChart: buildChart };
   }, [data, currentPeriod, compPeriod]);
 
   const gridCols =
@@ -466,24 +552,60 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
     >
       <div className="space-y-5">
         <div className={`grid ${gridCols} gap-5`}>
-          {regions.map((region) => (
-            <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
-              <div className="text-center mb-2 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2">
-                <div className="text-[10px] text-teal-700 uppercase tracking-wide">Total for {region}</div>
-                <div className="text-xl font-bold text-gray-900">
-                  {formatNumber(regionTotals[region] || 0)}
+          {regions.map((region) => {
+            const curTotal = regionTotals[region] || 0;
+            const compTotal = compTotals[region] || 0;
+            const momDelta = curTotal - compTotal;
+            const isPositive = momDelta > 0;
+            const isNegative = momDelta < 0;
+            const isNeutral = momDelta === 0;
+
+            return (
+              <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
+                <div className="flex gap-2 mb-2">
+                  <div className={`flex-1 text-center border rounded-md py-2 ${
+                    isPositive ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
+                    isNegative ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
+                    'bg-gradient-to-r from-gray-50 to-white border-gray-200'
+                  }`}>
+                    <div className="text-[10px] text-gray-500 uppercase tracking-wide">MoM Change</div>
+                    <div className="flex items-center justify-center gap-1">
+                      <span className={`text-lg ${
+                        isPositive ? 'text-red-500' :
+                        isNegative ? 'text-green-500' :
+                        'text-gray-400'
+                      }`}>
+                        {isPositive ? '▲' : isNegative ? '▼' : '—'}
+                      </span>
+                      <span className={`text-lg font-bold ${
+                        isPositive ? 'text-red-600' :
+                        isNegative ? 'text-green-600' :
+                        'text-gray-600'
+                      }`}>
+                        {isNeutral ? '0' : isPositive ? `+${formatNumber(momDelta)}` : formatNumber(momDelta)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 text-center bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2">
+                    <div className="text-[10px] text-teal-700 uppercase tracking-wide">Total</div>
+                    <div className="text-lg font-bold text-gray-900">
+                      {formatNumber(curTotal)}
+                    </div>
+                  </div>
                 </div>
+
+                <h5 className="text-center text-sm font-semibold text-gray-700 mb-1">{region}</h5>
+                {data.filter((d) => d.region === region).length > 0 ? (
+                  <ReactECharts option={buildRegionChart(region)} style={{ height: 220 }} notMerge />
+                ) : (
+                  <div className="h-[220px] flex items-center justify-center text-gray-400 text-sm">
+                    No data
+                  </div>
+                )}
               </div>
-              <h5 className="text-center text-sm font-semibold text-gray-700 mb-1">{region}</h5>
-              {data.filter((d) => d.region === region).length > 0 ? (
-                <ReactECharts option={buildRegionChart(region)} style={{ height: 220 }} notMerge />
-              ) : (
-                <div className="h-[220px] flex items-center justify-center text-gray-400 text-sm">
-                  No data
-                </div>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </CardWrapper>
