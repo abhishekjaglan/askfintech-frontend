@@ -3,11 +3,7 @@
  * Fetches job status information for dashboard status banners
  */
 
-const API_BASE = '/api/data-load-status';
-
-function getAuthToken(): string | null {
-  return sessionStorage.getItem('token') || localStorage.getItem('token');
-}
+import apiClient from './api';
 
 export interface JobStatus {
   id: number;
@@ -48,23 +44,9 @@ function mapBackendJobStatus(status: BackendJobStatus): JobStatus {
  * Get the latest status for a specific job
  */
 export async function getLatestJobStatus(jobName: 'MJE_INCREMENTAL' | 'CLOSE_TASK_SYNC' | 'ATR_DATA_LOAD'): Promise<JobStatus | null> {
-  const token = getAuthToken();
-  if (!token) return null;
-
   try {
-    const response = await fetch(`${API_BASE}/${jobName}`, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    if (!response.ok) {
-      if (response.status === 404) return null;
-      throw new Error(`Failed to fetch job status: ${response.statusText}`);
-    }
-
-    const result = await response.json() as { status?: BackendJobStatus | null };
+    const response = await apiClient.get<{ status?: BackendJobStatus | null }>(`/data-load-status/${jobName}`);
+    const result = response.data;
     return result.status ? mapBackendJobStatus(result.status) : null;
   } catch (error) {
     console.error('Error fetching job status:', error);
@@ -76,22 +58,9 @@ export async function getLatestJobStatus(jobName: 'MJE_INCREMENTAL' | 'CLOSE_TAS
  * Get the latest status for all jobs
  */
 export async function getAllLatestStatuses(): Promise<JobStatus[]> {
-  const token = getAuthToken();
-  if (!token) return [];
-
   try {
-    const response = await fetch(`${API_BASE}`, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch all job statuses: ${response.statusText}`);
-    }
-
-    const result = await response.json() as { statuses?: BackendJobStatus[] };
+    const response = await apiClient.get<{ statuses?: BackendJobStatus[] }>('/data-load-status');
+    const result = response.data;
     return (result.statuses ?? []).map(mapBackendJobStatus);
   } catch (error) {
     console.error('Error fetching all job statuses:', error);
