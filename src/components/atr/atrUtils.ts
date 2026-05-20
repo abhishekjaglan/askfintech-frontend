@@ -75,7 +75,7 @@ export interface KeyCalloutBaseline {
 export const KEY_CALLOUT_BASELINES: KeyCalloutBaseline[] = [
   {
     period: 202511,
-    label: 'Nov 25 Baseline',
+    label: 'Baseline Nov 25',
     shortLabel: 'Nov 25',
     values: {
       count_recons: 6432,
@@ -87,7 +87,7 @@ export const KEY_CALLOUT_BASELINES: KeyCalloutBaseline[] = [
   },
   {
     period: 202512,
-    label: 'Dec 25 Baseline',
+    label: 'Baseline Dec 25',
     shortLabel: 'Dec 25',
     values: {
       count_recons: 6308,
@@ -98,6 +98,61 @@ export const KEY_CALLOUT_BASELINES: KeyCalloutBaseline[] = [
     },
   },
 ];
+
+const KEY_CALLOUT_BASELINE_ANCHOR_PERIOD = 202512;
+
+export type KeyCalloutTableColumn =
+  | {
+    kind: 'period';
+    key: string;
+    period: number;
+  }
+  | {
+    kind: 'baseline';
+    key: string;
+    period: number;
+    baseline: KeyCalloutBaseline;
+  };
+
+export function buildKeyCalloutTableColumns(
+  historical: Array<{ period_year_month: number }>
+): KeyCalloutTableColumn[] {
+  const columns: KeyCalloutTableColumn[] = [];
+  let insertedBaselines = false;
+
+  historical.forEach((row) => {
+    columns.push({
+      kind: 'period',
+      key: `period-${row.period_year_month}`,
+      period: row.period_year_month,
+    });
+
+    if (!insertedBaselines && row.period_year_month === KEY_CALLOUT_BASELINE_ANCHOR_PERIOD) {
+      KEY_CALLOUT_BASELINES.forEach((baseline) => {
+        columns.push({
+          kind: 'baseline',
+          key: `baseline-${baseline.period}`,
+          period: baseline.period,
+          baseline,
+        });
+      });
+      insertedBaselines = true;
+    }
+  });
+
+  if (!insertedBaselines) {
+    KEY_CALLOUT_BASELINES.forEach((baseline) => {
+      columns.push({
+        kind: 'baseline',
+        key: `baseline-${baseline.period}`,
+        period: baseline.period,
+        baseline,
+      });
+    });
+  }
+
+  return columns;
+}
 
 export function getKeyCalloutBaseline(period?: number | string): KeyCalloutBaseline {
   const numeric = Number(period);

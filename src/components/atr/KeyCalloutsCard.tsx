@@ -13,6 +13,7 @@ import {
   KEY_CALLOUT_BASELINES,
   getKeyCalloutBaseline,
   calculateBaselinePctChange,
+  buildKeyCalloutTableColumns,
 } from './atrUtils';
 import {
   fetchKeyCallouts,
@@ -24,7 +25,8 @@ import type {
   KeyCalloutsData,
   KeyCalloutsHistoricalRow,
 } from '../../services/atrAnalyticsApi';
-import VisualExportMenu from './VisualExportMenu';
+import ExportPanel from './ExportPanel';
+import type { ExportItem } from './ExportPanel';
 import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
 
 interface Props {
@@ -163,6 +165,10 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
     });
   }, [effectiveComparePeriod, selectedBaseline.label]);
 
+  const exportItems: ExportItem[] = useMemo(() => [
+    { id: 'full', label: 'Full Visual', exportPNG: handleExportPNG, exportPDF: handleExportPDF },
+  ], [handleExportPNG, handleExportPDF]);
+
   const headerRight = (
     <div className="flex items-center gap-4">
       {snapshotMessage && (
@@ -176,13 +182,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
           {snapshotMessage.text}
         </span>
       )}
-      <VisualExportMenu
-        disabled={!resolvedData}
-        options={[
-          { id: 'png-full', label: 'Export PNG', onClick: handleExportPNG },
-          { id: 'pdf-full', label: 'Export PDF', onClick: handleExportPDF },
-        ]}
-      />
+      <ExportPanel disabled={!resolvedData} items={exportItems} />
       <button
         onClick={() => { setSnapshotFormDate(new Date().toISOString().slice(0, 10)); setShowSnapshotModal(true); }}
         disabled={snapshotting || !resolvedData}
@@ -212,6 +212,11 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
     { label: 'Count of Reconciling Items', key: 'count_rec_items' as const },
     { label: 'Reconciling Items Aged 60+ Days', key: 'items_aged_60_plus' as const },
   ] as const;
+  const tableColumns = useMemo(() => buildKeyCalloutTableColumns(historical), [historical]);
+  const historicalByPeriod = useMemo(
+    () => new Map(historical.map((entry) => [entry.period_year_month, entry])),
+    [historical]
+  );
 
   return (
     <CardWrapper title="Key Callouts" loading={loading} error={error} headerRight={headerRight}>
@@ -241,7 +246,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
             ))}
           </div>
 
-          {/* Historical Table with Baselines */}
+          {/* Historical Table with Baselines next to corresponding periods */}
           <div className="overflow-x-auto">
             <h4 className="text-sm font-semibold text-gray-700 mb-2">
               Key Callouts{' '}
@@ -254,20 +259,16 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
               <thead>
                 <tr className="border-b border-gray-200">
                   <th className="text-left py-2 px-3 font-medium text-gray-600"></th>
-                  {KEY_CALLOUT_BASELINES.map((bl) => (
+                  {tableColumns.map((column) => (
                     <th
-                      key={bl.period}
-                      className="text-center py-2 px-3 font-medium text-indigo-600 bg-indigo-50/50"
+                      key={column.key}
+                      className={`text-center py-2 px-3 font-medium ${
+                        column.kind === 'baseline' ? 'text-indigo-600 bg-indigo-50/50' : 'text-gray-600'
+                      }`}
                     >
-                      {bl.shortLabel} Baseline
-                    </th>
-                  ))}
-                  {historical.map((row) => (
-                    <th
-                      key={row.period_year_month}
-                      className="text-center py-2 px-3 font-medium text-gray-600"
-                    >
-                      {formatPeriod(row.period_year_month)}
+                      {column.kind === 'baseline'
+                        ? `Baseline ${column.baseline.shortLabel}`
+                        : formatPeriod(column.period)}
                     </th>
                   ))}
                 </tr>
@@ -279,29 +280,34 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                     className={`border-b border-gray-100 ${idx % 2 === 1 ? 'bg-gray-50' : ''}`}
                   >
                     <td className="py-2 px-3 font-medium text-gray-700">{row.label}</td>
-                    {KEY_CALLOUT_BASELINES.map((bl) => {
-                      const val = bl.values[row.key];
-                      const display =
+                    {tableColumns.map((column) => {
+                      if (column.kind === 'period') {
+                        const historicalEntry = historicalByPeriod.get(column.period);
+                        const periodValue = historicalEntry?.[row.key];
+                        const display =
+                          row.key === 'avg_days_late'
+                            ? periodValue !== null && periodValue !== undefined
+                              ? Number(periodValue).toFixed(1)
+                              : '-'
+                            : formatNumber(typeof periodValue === 'number' ? periodValue : null);
+                        return (
+                          <td key={`${row.key}-${column.key}`} className="text-center py-2 px-3">
+                            {display}
+                          </td>
+                        );
+                      }
+
+                      const baselineValue = column.baseline.values[row.key];
+                      const baselineDisplay =
                         row.key === 'avg_days_late'
-                          ? Number(val).toFixed(1)
-                          : formatNumber(val);
+                          ? Number(baselineValue).toFixed(1)
+                          : formatNumber(baselineValue);
                       return (
-                        <td key={bl.period} className="text-center py-2 px-3 font-semibold text-indigo-700 bg-indigo-50/30">
-                          {display}
-                        </td>
-                      );
-                    })}
-                    {historical.map((h) => {
-                      const val = h[row.key];
-                      const display =
-                        row.key === 'avg_days_late'
-                          ? val !== null
-                            ? Number(val).toFixed(1)
-                            : '-'
-                          : formatNumber(val as number);
-                      return (
-                        <td key={h.period_year_month} className="text-center py-2 px-3">
-                          {display}
+                        <td
+                          key={`${row.key}-${column.key}`}
+                          className="text-center py-2 px-3 font-semibold text-indigo-700 bg-indigo-50/30"
+                        >
+                          {baselineDisplay}
                         </td>
                       );
                     })}
