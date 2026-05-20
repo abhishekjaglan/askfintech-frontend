@@ -641,3 +641,13 @@ export async function fetchKeyCalloutsSnapshot(
   });
   return data.data;
 }
+
+export interface SnapshotScheduleInfo {
+  next_run_at: string | null;
+  source: 'scheduled' | 'computed' | 'unknown';
+}
+
+export async function fetchSnapshotSchedule(): Promise<SnapshotScheduleInfo> {
+  const { data } = await apiClient.get('/atr/snapshot-schedule');
+  return data.data;
+}

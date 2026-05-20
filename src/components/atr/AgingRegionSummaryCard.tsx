@@ -13,7 +13,8 @@ import { ATR_COLORS, formatNumber, formatPeriod } from './atrUtils';
 import type { EChartsTooltipParam } from './echartsTypes';
 import { fetchAgingRegionSummary, fetchFilterOptions } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, AgingRegionSummaryRow } from '../../services/atrAnalyticsApi';
-import VisualExportMenu from './VisualExportMenu';
+import ExportPanel from './ExportPanel';
+import type { ExportItem } from './ExportPanel';
 import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
 
 const REGION_ORDER = ['NAMER', 'EUROPE', 'APAC', 'MEA', 'CLA', 'GLOBAL', 'CATM'];
@@ -201,12 +202,12 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
 
   const handleExportFullPNG = useCallback(async () => {
     if (!contentRef.current) return;
-    await exportToPNG(contentRef.current, 'aging_items_summary');
+    await exportToPNG(contentRef.current, 'aging_items_summary_full_visual');
   }, []);
 
   const handleExportFullPDF = useCallback(async () => {
     if (!contentRef.current) return;
-    await exportToPDF(contentRef.current, 'aging_items_summary', {
+    await exportToPDF(contentRef.current, 'aging_items_summary_full_visual', {
       title: 'Aging Items Summary',
       orientation: 'landscape',
     });
@@ -215,41 +216,35 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
   const handleExportRowPNG = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    await exportToPNG(row, `aging_items_summary_line_${rowIndex + 1}`);
+    const name = rowIndex === 0 ? 'top_row' : 'bottom_row';
+    await exportToPNG(row, `aging_items_summary_${name}`);
   }, []);
 
   const handleExportRowPDF = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    await exportToPDF(row, `aging_items_summary_line_${rowIndex + 1}`, {
-      title: `Aging Items Summary - Line ${rowIndex + 1}`,
+    const name = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
+    await exportToPDF(row, `aging_items_summary_${rowIndex === 0 ? 'top_row' : 'bottom_row'}`, {
+      title: `Aging Items Summary - ${name}`,
       orientation: 'landscape',
     });
   }, []);
 
-  const exportOptions = useMemo(() => {
-    const options = [
-      { id: 'full-png', label: 'Export full visual (PNG)', onClick: handleExportFullPNG },
-      { id: 'full-pdf', label: 'Export full visual (PDF)', onClick: handleExportFullPDF },
+  const exportItems: ExportItem[] = useMemo(() => {
+    const items: ExportItem[] = [
+      { id: 'full', label: 'Full Visual', exportPNG: handleExportFullPNG, exportPDF: handleExportFullPDF },
     ];
-
     regionRows.forEach((_, rowIndex) => {
-      options.push(
-        {
-          id: `line-${rowIndex + 1}-png`,
-          label: `Export line ${rowIndex + 1} (PNG)`,
-          onClick: () => handleExportRowPNG(rowIndex),
-        },
-        {
-          id: `line-${rowIndex + 1}-pdf`,
-          label: `Export line ${rowIndex + 1} (PDF)`,
-          onClick: () => handleExportRowPDF(rowIndex),
-        }
-      );
+      const label = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
+      items.push({
+        id: `row-${rowIndex}`,
+        label,
+        exportPNG: () => handleExportRowPNG(rowIndex),
+        exportPDF: () => handleExportRowPDF(rowIndex),
+      });
     });
-
-    return options;
-  }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
+    return items;
+  }, [handleExportFullPNG, handleExportFullPDF, handleExportRowPNG, handleExportRowPDF, regionRows]);
 
   // Period selector options: exclude current period from dropdown
   const periodOptions = useMemo(() => {
@@ -282,7 +277,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
             </div>
           )}
           <span className="text-xs text-gray-400">Count of Reconciling Items by Region and Aging</span>
-          <VisualExportMenu disabled={loading || !regions.length} options={exportOptions} />
+          <ExportPanel disabled={loading || !regions.length} items={exportItems} />
         </div>
       }
     >

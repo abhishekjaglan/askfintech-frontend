@@ -13,11 +13,12 @@ import {
   formatPeriodFull,
   getKeyCalloutBaseline,
   calculateBaselinePctChange,
-  KEY_CALLOUT_BASELINES,
+  buildKeyCalloutTableColumns,
 } from './atrUtils';
 import {
   listKeyCalloutsSnapshots,
   fetchKeyCalloutsSnapshot,
+  fetchSnapshotSchedule,
 } from '../../services/atrAnalyticsApi';
 import type {
   KeyCalloutsSnapshotSummary,
@@ -28,7 +29,8 @@ import type {
   AgingRegionSummaryRow,
 } from '../../services/atrAnalyticsApi';
 import ReactECharts from 'echarts-for-react';
-import VisualExportMenu from './VisualExportMenu';
+import ExportPanel from './ExportPanel';
+import type { ExportItem } from './ExportPanel';
 import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
 
 type SnapshotTypeFilter = 'all' | 'manual' | 'automatic';
@@ -43,6 +45,7 @@ const SnapshotsView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [snapshotTypeFilter, setSnapshotTypeFilter] = useState<SnapshotTypeFilter>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [nextSnapshotDate, setNextSnapshotDate] = useState<string | null>(null);
 
   const snapshotTypeCounts = useMemo(() => {
     const manual = snapshots.filter((s) => (s.snapshot_type ?? 'manual') === 'manual').length;
@@ -88,6 +91,15 @@ const SnapshotsView: React.FC = () => {
       })
       .catch((err) => setError(err?.message || 'Failed to load snapshots'))
       .finally(() => setLoading(false));
+
+    // Fetch next automatic snapshot date
+    fetchSnapshotSchedule()
+      .then((info) => {
+        if (info.next_run_at) {
+          setNextSnapshotDate(info.next_run_at);
+        }
+      })
+      .catch(() => { /* non-critical */ });
   }, []);
 
   // Keep selection valid for the active type filter
@@ -278,6 +290,22 @@ const SnapshotsView: React.FC = () => {
           )}
         </div>
 
+        {/* Next automatic snapshot banner */}
+        {nextSnapshotDate && (
+        <div className="mb-6 flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200">
+          <svg className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span className="text-[11px] text-emerald-800">
+            Next automatic snapshot:{' '}
+            <span className="font-semibold">
+              {new Date(nextSnapshotDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+            </span>
+            {' '}(BD16 — 16th business day of the month)
+          </span>
+        </div>
+        )}
+
         {loading && (
           <div className="text-center py-12 text-gray-500">Loading snapshots...</div>
         )}
@@ -389,6 +417,9 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
       orientation: 'landscape',
     });
   }, [data.current_period]);
+  const exportItems: ExportItem[] = useMemo(() => [
+    { id: 'full', label: 'Full Visual', exportPNG: handleExportPNG, exportPDF: handleExportPDF },
+  ], [handleExportPNG, handleExportPDF]);
 
   const tableRows = [
     { label: 'Count of Reconciliations', key: 'count_recons' as const },
@@ -397,20 +428,18 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
     { label: 'Count of Reconciling Items', key: 'count_rec_items' as const },
     { label: 'Reconciling Items Aged 60+ Days', key: 'items_aged_60_plus' as const },
   ] as const;
+  const tableColumns = useMemo(() => buildKeyCalloutTableColumns(historical), [historical]);
+  const historicalByPeriod = useMemo(
+    () => new Map(historical.map((entry) => [entry.period_year_month, entry])),
+    [historical]
+  );
 
   return (
     <CardWrapper
       title="Key Callouts (Snapshot)"
       loading={false}
       error={null}
-      headerRight={(
-        <VisualExportMenu
-          options={[
-            { id: 'snapshot-key-callouts-png', label: 'Export PNG', onClick: handleExportPNG },
-            { id: 'snapshot-key-callouts-pdf', label: 'Export PDF', onClick: handleExportPDF },
-          ]}
-        />
-      )}
+      headerRight={<ExportPanel items={exportItems} />}
     >
       <div className="space-y-6" ref={contentRef}>
           {/* KPI Highlight Cards — MJE-style */}
@@ -437,7 +466,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
             ))}
           </div>
 
-        {/* Historical Snapshot Table with Baselines — matches live dashboard */}
+        {/* Historical Snapshot Table with Baselines next to corresponding periods */}
         <div className="overflow-x-auto">
           <h4 className="text-sm font-semibold text-gray-700 mb-2">
             Key Callouts{' '}
@@ -450,20 +479,16 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
             <thead>
               <tr className="border-b border-gray-200">
                 <th className="text-left py-2 px-3 font-medium text-gray-600"></th>
-                {KEY_CALLOUT_BASELINES.map((bl) => (
+                {tableColumns.map((column) => (
                   <th
-                    key={bl.period}
-                    className="text-center py-2 px-3 font-medium text-indigo-600 bg-indigo-50/50"
+                    key={column.key}
+                    className={`text-center py-2 px-3 font-medium ${
+                      column.kind === 'baseline' ? 'text-indigo-600 bg-indigo-50/50' : 'text-gray-600'
+                    }`}
                   >
-                    {bl.shortLabel} Baseline
-                  </th>
-                ))}
-                {historical.map((row) => (
-                  <th
-                    key={row.period_year_month}
-                    className="text-center py-2 px-3 font-medium text-gray-600"
-                  >
-                    {formatPeriod(row.period_year_month)}
+                    {column.kind === 'baseline'
+                      ? `Baseline ${column.baseline.shortLabel}`
+                      : formatPeriod(column.period)}
                   </th>
                 ))}
               </tr>
@@ -475,29 +500,34 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
                   className={`border-b border-gray-100 ${idx % 2 === 1 ? 'bg-gray-50' : ''}`}
                 >
                   <td className="py-2 px-3 font-medium text-gray-700">{row.label}</td>
-                  {KEY_CALLOUT_BASELINES.map((bl) => {
-                    const val = bl.values[row.key];
-                    const display =
+                  {tableColumns.map((column) => {
+                    if (column.kind === 'period') {
+                      const historicalEntry = historicalByPeriod.get(column.period);
+                      const periodValue = historicalEntry?.[row.key];
+                      const display =
+                        row.key === 'avg_days_late'
+                          ? periodValue !== null && periodValue !== undefined
+                            ? Number(periodValue).toFixed(1)
+                            : '-'
+                          : formatNumber(typeof periodValue === 'number' ? periodValue : null);
+                      return (
+                        <td key={`${row.key}-${column.key}`} className="text-center py-2 px-3">
+                          {display}
+                        </td>
+                      );
+                    }
+
+                    const baselineValue = column.baseline.values[row.key];
+                    const baselineDisplay =
                       row.key === 'avg_days_late'
-                        ? Number(val).toFixed(1)
-                        : formatNumber(val);
+                        ? Number(baselineValue).toFixed(1)
+                        : formatNumber(baselineValue);
                     return (
-                      <td key={bl.period} className="text-center py-2 px-3 font-semibold text-indigo-700 bg-indigo-50/30">
-                        {display}
-                      </td>
-                    );
-                  })}
-                  {historical.map((h) => {
-                    const val = h[row.key];
-                    const display =
-                      row.key === 'avg_days_late'
-                        ? val !== null
-                          ? Number(val).toFixed(1)
-                          : '-'
-                        : formatNumber(val as number);
-                    return (
-                      <td key={h.period_year_month} className="text-center py-2 px-3">
-                        {display}
+                      <td
+                        key={`${row.key}-${column.key}`}
+                        className="text-center py-2 px-3 font-semibold text-indigo-700 bg-indigo-50/30"
+                      >
+                        {baselineDisplay}
                       </td>
                     );
                   })}
@@ -688,27 +718,21 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
     });
   }, [currentPeriod]);
 
-  const exportOptions = useMemo(() => {
-    const options = [
-      { id: 'snapshot-rec-full-png', label: 'Export full visual (PNG)', onClick: handleExportFullPNG },
-      { id: 'snapshot-rec-full-pdf', label: 'Export full visual (PDF)', onClick: handleExportFullPDF },
+  const exportItems: ExportItem[] = useMemo(() => {
+    const items: ExportItem[] = [
+      { id: 'full', label: 'Full Visual', exportPNG: handleExportFullPNG, exportPDF: handleExportFullPDF },
     ];
 
     regionRows.forEach((_, rowIndex) => {
-      options.push(
-        {
-          id: `snapshot-rec-line-${rowIndex + 1}-png`,
-          label: `Export line ${rowIndex + 1} (PNG)`,
-          onClick: () => handleExportRowPNG(rowIndex),
-        },
-        {
-          id: `snapshot-rec-line-${rowIndex + 1}-pdf`,
-          label: `Export line ${rowIndex + 1} (PDF)`,
-          onClick: () => handleExportRowPDF(rowIndex),
-        }
-      );
+      const label = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
+      items.push({
+        id: `row-${rowIndex}`,
+        label,
+        exportPNG: () => handleExportRowPNG(rowIndex),
+        exportPDF: () => handleExportRowPDF(rowIndex),
+      });
     });
-    return options;
+    return items;
   }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
   // Period dropdown options (exclude current)
@@ -742,7 +766,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
               </select>
             </div>
           )}
-          <VisualExportMenu disabled={!regionRows.length} options={exportOptions} />
+          <ExportPanel disabled={!regions.length} items={exportItems} />
         </div>
       }
     >
@@ -961,26 +985,20 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
     });
   }, [currentPeriod]);
 
-  const exportOptions = useMemo(() => {
-    const options = [
-      { id: 'snapshot-aging-full-png', label: 'Export full visual (PNG)', onClick: handleExportFullPNG },
-      { id: 'snapshot-aging-full-pdf', label: 'Export full visual (PDF)', onClick: handleExportFullPDF },
+  const exportItems: ExportItem[] = useMemo(() => {
+    const items: ExportItem[] = [
+      { id: 'full', label: 'Full Visual', exportPNG: handleExportFullPNG, exportPDF: handleExportFullPDF },
     ];
     regionRows.forEach((_, rowIndex) => {
-      options.push(
-        {
-          id: `snapshot-aging-line-${rowIndex + 1}-png`,
-          label: `Export line ${rowIndex + 1} (PNG)`,
-          onClick: () => handleExportRowPNG(rowIndex),
-        },
-        {
-          id: `snapshot-aging-line-${rowIndex + 1}-pdf`,
-          label: `Export line ${rowIndex + 1} (PDF)`,
-          onClick: () => handleExportRowPDF(rowIndex),
-        }
-      );
+      const label = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
+      items.push({
+        id: `row-${rowIndex}`,
+        label,
+        exportPNG: () => handleExportRowPNG(rowIndex),
+        exportPDF: () => handleExportRowPDF(rowIndex),
+      });
     });
-    return options;
+    return items;
   }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
   // Period dropdown options (exclude current)
@@ -1014,7 +1032,7 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
               </select>
             </div>
           )}
-          <VisualExportMenu disabled={!regionRows.length} options={exportOptions} />
+          <ExportPanel disabled={!regions.length} items={exportItems} />
         </div>
       }
     >
