@@ -315,14 +315,12 @@ const SnapshotsView: React.FC = () => {
             <RecItemsByRegionAmountSnapshotCard
               data={payload.itemsByRegionAmount}
               currentPeriod={keyCallouts.current_period}
-              compPeriod={keyCallouts.comparison_period}
             />
 
             {/* Aging Region Summary */}
             <AgingRegionSummarySnapshotCard
               data={payload.agingRegionSummary}
               currentPeriod={keyCallouts.current_period}
-              compPeriod={keyCallouts.comparison_period}
             />
           </div>
         )}
@@ -545,16 +543,29 @@ function getRowGridClass(columns: number): string {
 interface RecItemsByRegionAmountSnapshotCardProps {
   data: ItemsByRegionAmountRow[];
   currentPeriod: number;
-  compPeriod: number;
+  compPeriod?: number;
 }
 
 const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapshotCardProps> = ({
   data,
   currentPeriod,
-  compPeriod,
+  compPeriod: externalCompPeriod,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  // Derive available periods from data and default to previous period
+  const dataPeriods = useMemo(() =>
+    [...new Set(data.map((d) => d.period_year_month))].sort((a, b) => b - a),
+    [data]
+  );
+  const defaultComp = useMemo(() => {
+    const others = dataPeriods.filter((p) => p !== currentPeriod);
+    return others.length > 0 ? others[0] : currentPeriod;
+  }, [dataPeriods, currentPeriod]);
+
+  const [selectedComp, setSelectedComp] = useState<number | undefined>(externalCompPeriod);
+  const effectiveComp = selectedComp ?? defaultComp;
 
   const { regions, regionTotals, compTotals, buildRegionChart } = useMemo(() => {
     const allRegions = sortRegions([...new Set(data.map((r) => r.region))]);
@@ -570,7 +581,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
     // Region totals for comparison period (for MoM delta)
     const comparisonTotals: Record<string, number> = {};
     data
-      .filter((d) => d.period_year_month === compPeriod)
+      .filter((d) => d.period_year_month === effectiveComp)
       .forEach((d) => {
         comparisonTotals[d.region] = (comparisonTotals[d.region] || 0) + d.item_count;
       });
@@ -580,7 +591,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
 
       const compValues = THRESHOLD_ORDER.map((threshold) => {
         const row = regionData.find(
-          (d) => d.value_threshold === threshold && d.period_year_month === compPeriod
+          (d) => d.value_threshold === threshold && d.period_year_month === effectiveComp
         );
         return row?.item_count || 0;
       });
@@ -595,7 +606,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
       return {
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
         legend: {
-          data: [formatPeriod(compPeriod), formatPeriod(currentPeriod)],
+          data: [formatPeriod(effectiveComp), formatPeriod(currentPeriod)],
           bottom: 0,
           textStyle: { fontSize: 9 },
           itemWidth: 10,
@@ -614,7 +625,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
         },
         series: [
           {
-            name: formatPeriod(compPeriod),
+            name: formatPeriod(effectiveComp),
             type: 'bar',
             data: compValues,
             itemStyle: { color: '#C0C0C0' },
@@ -638,7 +649,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
     };
 
     return { regions: allRegions, regionTotals: totals, compTotals: comparisonTotals, buildRegionChart: buildChart };
-  }, [data, currentPeriod, compPeriod]);
+  }, [data, currentPeriod, effectiveComp]);
 
   const columnsPerRow = useMemo(() => getColumnsPerRow(regions.length), [regions.length]);
   const regionRows = useMemo(() => {
@@ -700,12 +711,40 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
     return options;
   }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
+  // Period dropdown options (exclude current)
+  const periodOptions = useMemo(() =>
+    dataPeriods.filter((p) => p !== currentPeriod),
+    [dataPeriods, currentPeriod]
+  );
+
   return (
     <CardWrapper
       title="Count of Reconciling Items by Region and Amount (Snapshot)"
       loading={false}
       error={null}
-      headerRight={<VisualExportMenu disabled={!regionRows.length} options={exportOptions} />}
+      headerRight={
+        <div className="flex items-center gap-3">
+          {periodOptions.length > 1 && (
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-gray-500">Compare to:</label>
+              <select
+                className="text-xs border border-gray-300 rounded px-2 py-1 bg-white"
+                value={selectedComp ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedComp(val ? Number(val) : undefined);
+                }}
+              >
+                <option value="">Previous Period</option>
+                {periodOptions.map((p) => (
+                  <option key={p} value={p}>{formatPeriod(p)}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          <VisualExportMenu disabled={!regionRows.length} options={exportOptions} />
+        </div>
+      }
     >
       <div className="space-y-5" ref={contentRef}>
         {regionRows.map((rowRegions, rowIndex) => (
@@ -792,11 +831,24 @@ interface AgingRegionSummarySnapshotCardProps {
 const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardProps> = ({
   data,
   currentPeriod,
-  compPeriod,
+  compPeriod: externalCompPeriod,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
   const regions = useMemo(() => sortRegions([...new Set(data.map((r) => r.region))]), [data]);
+
+  // Derive available periods from data and default to previous period
+  const dataPeriods = useMemo(() =>
+    [...new Set(data.map((d) => d.period_year_month))].sort((a, b) => b - a),
+    [data]
+  );
+  const defaultComp = useMemo(() => {
+    const others = dataPeriods.filter((p) => p !== currentPeriod);
+    return others.length > 0 ? others[0] : currentPeriod;
+  }, [dataPeriods, currentPeriod]);
+
+  const [selectedComp, setSelectedComp] = useState<number | undefined>(externalCompPeriod);
+  const effectiveComp = selectedComp ?? defaultComp;
 
   const { pctAged60Plus, items60Plus } = useMemo(() => {
     const pctMap: Record<string, number | null> = {};
@@ -824,8 +876,6 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
       });
       return [vals[0], vals[1], vals[2], vals[3] + vals[4]];
     };
-
-    const effectiveComp = compPeriod || currentPeriod;
 
     return {
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
@@ -933,12 +983,40 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
     return options;
   }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
+  // Period dropdown options (exclude current)
+  const periodOptions = useMemo(() =>
+    dataPeriods.filter((p) => p !== currentPeriod),
+    [dataPeriods, currentPeriod]
+  );
+
   return (
     <CardWrapper
       title="Aging Summary by Region (Snapshot)"
       loading={false}
       error={null}
-      headerRight={<VisualExportMenu disabled={!regionRows.length} options={exportOptions} />}
+      headerRight={
+        <div className="flex items-center gap-3">
+          {periodOptions.length > 1 && (
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-gray-500">Compare to:</label>
+              <select
+                className="text-xs border border-gray-300 rounded px-2 py-1 bg-white"
+                value={selectedComp ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedComp(val ? Number(val) : undefined);
+                }}
+              >
+                <option value="">Previous Period</option>
+                {periodOptions.map((p) => (
+                  <option key={p} value={p}>{formatPeriod(p)}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          <VisualExportMenu disabled={!regionRows.length} options={exportOptions} />
+        </div>
+      }
     >
       <div className="space-y-5" ref={contentRef}>
         {regionRows.map((rowRegions, rowIndex) => (

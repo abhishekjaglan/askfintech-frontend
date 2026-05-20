@@ -198,14 +198,14 @@ const KeyCalloutsTab: React.FC<TabProps> = ({ filters }) => {
 
   return (
     <div className="space-y-6">
-      {/* Key Callouts Summary - uses explicit compare period (default Dec 2025) */}
+      {/* Key Callouts Summary - uses baseline comparison (default Dec 2025) */}
       <KeyCalloutsCard filters={filters} comparePeriod={comparePeriod} onComparePeriodChange={setComparePeriod} />
 
-      {/* Reconciling Items by Region and Amount - follows selected comparison baseline/period */}
-      <RecItemsByRegionAmountCard filters={filters} comparePeriod={comparePeriod} />
+      {/* Reconciling Items by Region - own comparison period (default: previous period) */}
+      <RecItemsByRegionAmountCard filters={filters} />
 
-      {/* Aging Items Summary by Region - follows selected comparison baseline/period */}
-      <AgingRegionSummaryCard filters={filters} comparePeriod={comparePeriod} />
+      {/* Aging Items Summary by Region - own comparison period (default: previous period) */}
+      <AgingRegionSummaryCard filters={filters} />
     </div>
   );
 };

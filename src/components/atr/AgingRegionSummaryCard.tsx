@@ -11,7 +11,7 @@ import ReactECharts from 'echarts-for-react';
 import { CardWrapper } from './shared';
 import { ATR_COLORS, formatNumber, formatPeriod } from './atrUtils';
 import type { EChartsTooltipParam } from './echartsTypes';
-import { fetchAgingRegionSummary } from '../../services/atrAnalyticsApi';
+import { fetchAgingRegionSummary, fetchFilterOptions } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, AgingRegionSummaryRow } from '../../services/atrAnalyticsApi';
 import VisualExportMenu from './VisualExportMenu';
 import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
@@ -44,12 +44,24 @@ interface Props {
   comparePeriod?: number;
 }
 
-const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => {
+const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: externalComparePeriod }) => {
   const [data, setData] = useState<AgingRegionSummaryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [availablePeriods, setAvailablePeriods] = useState<number[]>([]);
+  const [selectedComp, setSelectedComp] = useState<number | undefined>(externalComparePeriod);
+
+  // Effective comparison period: external prop > internal selection > undefined (previous period)
+  const effectiveComp = externalComparePeriod ?? selectedComp;
+
+  // Load available periods on mount
+  useEffect(() => {
+    fetchFilterOptions()
+      .then((opts) => setAvailablePeriods(opts.periods.sort((a, b) => b - a)))
+      .catch(() => {/* ignore */});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,7 +69,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
       setLoading(true);
       setError(null);
       try {
-        const result = await fetchAgingRegionSummary(filters, comparePeriod);
+        const result = await fetchAgingRegionSummary(filters, effectiveComp);
         if (!cancelled) setData(result);
       } catch (err: unknown) {
         if (!cancelled) setError((err as Error)?.message || 'Failed to load data');
@@ -67,15 +79,16 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
     };
     loadData();
     return () => { cancelled = true; };
-  }, [filters, comparePeriod]);
+  }, [filters, effectiveComp]);
 
-  const { regions, pctAged60Plus, items60Plus, buildRegionChart } = useMemo(() => {
+  const { regions, pctAged60Plus, items60Plus, buildRegionChart, currentPeriod } = useMemo(() => {
     if (!data.length)
       return {
         regions: [],
         pctAged60Plus: {} as Record<string, number | null>,
         items60Plus: {} as Record<string, number | null>,
         buildRegionChart: () => ({}),
+        currentPeriod: 0,
       };
 
     const allRegions = sortRegions([...new Set(data.map((d) => d.region))]);
@@ -173,6 +186,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
       pctAged60Plus: regionPcts,
       items60Plus: region60Plus,
       buildRegionChart: buildChart,
+      currentPeriod: curPeriod,
     };
   }, [data]);
 
@@ -237,6 +251,11 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
     return options;
   }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
+  // Period selector options: exclude current period from dropdown
+  const periodOptions = useMemo(() => {
+    return availablePeriods.filter((p) => p !== currentPeriod);
+  }, [availablePeriods, currentPeriod]);
+
   return (
     <CardWrapper
       title="Aging Items Summary"
@@ -244,6 +263,24 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
       error={error}
       headerRight={
         <div className="flex items-center gap-3">
+          {!externalComparePeriod && periodOptions.length > 0 && (
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-gray-500">Compare to:</label>
+              <select
+                className="text-xs border border-gray-300 rounded px-2 py-1 bg-white"
+                value={selectedComp ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedComp(val ? Number(val) : undefined);
+                }}
+              >
+                <option value="">Previous Period</option>
+                {periodOptions.map((p) => (
+                  <option key={p} value={p}>{formatPeriod(p)}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <span className="text-xs text-gray-400">Count of Reconciling Items by Region and Aging</span>
           <VisualExportMenu disabled={loading || !regions.length} options={exportOptions} />
         </div>

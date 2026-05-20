@@ -10,7 +10,7 @@ import ReactECharts from 'echarts-for-react';
 import { CardWrapper } from './shared';
 import { ATR_COLORS, formatNumber, formatPeriod } from './atrUtils';
 import type { EChartsTooltipParam } from './echartsTypes';
-import { fetchItemsByRegionAmount } from '../../services/atrAnalyticsApi';
+import { fetchItemsByRegionAmount, fetchFilterOptions } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, ItemsByRegionAmountRow } from '../../services/atrAnalyticsApi';
 import VisualExportMenu from './VisualExportMenu';
 import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
@@ -44,12 +44,24 @@ function getRowGridClass(columns: number): string {
   return 'grid-cols-2 lg:grid-cols-4';
 }
 
-const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod }) => {
+const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: externalComparePeriod }) => {
   const [data, setData] = useState<ItemsByRegionAmountRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [availablePeriods, setAvailablePeriods] = useState<number[]>([]);
+  const [selectedComp, setSelectedComp] = useState<number | undefined>(externalComparePeriod);
+
+  // Effective comparison period: external prop > internal selection > undefined (previous period)
+  const effectiveComp = externalComparePeriod ?? selectedComp;
+
+  // Load available periods on mount
+  useEffect(() => {
+    fetchFilterOptions()
+      .then((opts) => setAvailablePeriods(opts.periods.sort((a, b) => b - a)))
+      .catch(() => {/* ignore */});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,7 +69,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
       setLoading(true);
       setError(null);
       try {
-        const result = await fetchItemsByRegionAmount(filters, comparePeriod);
+        const result = await fetchItemsByRegionAmount(filters, effectiveComp);
         if (!cancelled) setData(result);
       } catch (err: unknown) {
         if (!cancelled) setError((err as Error)?.message || 'Failed to load data');
@@ -67,15 +79,16 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
     };
     loadData();
     return () => { cancelled = true; };
-  }, [filters, comparePeriod]);
+  }, [filters, effectiveComp]);
 
-  const { regions, regionTotals, compTotals, buildRegionChart } = useMemo(() => {
+  const { regions, regionTotals, compTotals, buildRegionChart, currentPeriod } = useMemo(() => {
     if (!data.length)
       return {
         regions: [],
         regionTotals: {} as Record<string, number>,
         compTotals: {} as Record<string, number>,
         buildRegionChart: (_r: string) => ({}),
+        currentPeriod: 0,
       };
 
     // Derive unique regions and periods from data
@@ -181,7 +194,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
       };
     };
 
-    return { regions: allRegions, regionTotals: totals, compTotals: comparisonTotals, buildRegionChart: buildChart };
+    return { regions: allRegions, regionTotals: totals, compTotals: comparisonTotals, buildRegionChart: buildChart, currentPeriod: curPeriod };
   }, [data]);
 
   const columnsPerRow = useMemo(() => getColumnsPerRow(regions.length), [regions.length]);
@@ -245,6 +258,11 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
     return options;
   }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
+  // Period selector options: exclude current period from dropdown
+  const periodOptions = useMemo(() => {
+    return availablePeriods.filter((p) => p !== currentPeriod);
+  }, [availablePeriods, currentPeriod]);
+
   return (
     <CardWrapper
       title="Reconciling Items by Region"
@@ -252,6 +270,24 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
       error={error}
       headerRight={
         <div className="flex items-center gap-3">
+          {!externalComparePeriod && periodOptions.length > 0 && (
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-gray-500">Compare to:</label>
+              <select
+                className="text-xs border border-gray-300 rounded px-2 py-1 bg-white"
+                value={selectedComp ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedComp(val ? Number(val) : undefined);
+                }}
+              >
+                <option value="">Previous Period</option>
+                {periodOptions.map((p) => (
+                  <option key={p} value={p}>{formatPeriod(p)}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <span className="text-xs text-gray-400">
             Count of Reconciling Items by Region and Amount Grouping (Absolute Value)
           </span>
