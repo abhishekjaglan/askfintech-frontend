@@ -3,11 +3,12 @@
  * Main dashboard page for Global Reconciliation metrics with tabs
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Tabs } from './shared';
 import { useATRFilterStore } from '../../stores/atrFilterStore';
 import type { ATRFilters } from '../../services/atrAnalyticsApi';
+import { getLatestJobStatus } from '../../services/dataLoadStatusApi';
 
 // Components
 import ATRFilterPanel from './ATRFilterPanel';
@@ -49,6 +50,29 @@ const TABS = [
 const ATRDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { filters, activeTab, setFilters, setActiveTab } = useATRFilterStore();
+  const [lastRefresh, setLastRefresh] = useState<string | null>(null);
+  const [loadingRefresh, setLoadingRefresh] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const pickLatestRefresh = async () => {
+      const atrLoad = await getLatestJobStatus('ATR_DATA_LOAD');
+      const latest = atrLoad?.ended_at ?? atrLoad?.started_at ?? null;
+
+      if (!cancelled) {
+        setLastRefresh(latest);
+        setLoadingRefresh(false);
+      }
+    };
+
+    pickLatestRefresh();
+    const interval = setInterval(pickLatestRefresh, 5 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, []);
 
   const handleFiltersChange = useCallback((newFilters: typeof filters) => {
     setFilters(newFilters);
@@ -88,6 +112,24 @@ const ATRDashboard: React.FC = () => {
               AskFinanceTech
             </h2>
             <div className="flex items-center gap-2">
+              <span className="text-[11px] text-white/60 mr-2 whitespace-nowrap" title="Last data refresh">
+                <svg className="w-3 h-3 inline mr-1 -mt-0.5 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Last refresh:{' '}
+                {lastRefresh
+                  ? `${new Date(lastRefresh).toLocaleString('en-US', {
+                      timeZone: 'America/New_York',
+                      month: 'short',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      hour12: true,
+                    })} ET`
+                  : loadingRefresh
+                    ? 'Loading...'
+                    : 'Unavailable'}
+              </span>
               <Link
                 to="snapshots"
                 className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-white/10 hover:bg-white/20 border border-white/20 transition-colors"
@@ -152,18 +194,18 @@ interface TabProps {
 }
 
 const KeyCalloutsTab: React.FC<TabProps> = ({ filters }) => {
-  const [comparePeriod, setComparePeriod] = useState<number | undefined>(202512);
+  const [comparePeriod, setComparePeriod] = useState<number>(202512);
 
   return (
     <div className="space-y-6">
       {/* Key Callouts Summary - uses explicit compare period (default Dec 2025) */}
       <KeyCalloutsCard filters={filters} comparePeriod={comparePeriod} onComparePeriodChange={setComparePeriod} />
 
-      {/* Reconciling Items by Region and Amount - auto compares current vs prior */}
-      <RecItemsByRegionAmountCard filters={filters} />
+      {/* Reconciling Items by Region and Amount - follows selected comparison baseline/period */}
+      <RecItemsByRegionAmountCard filters={filters} comparePeriod={comparePeriod} />
 
-      {/* Aging Items Summary by Region - auto compares current vs prior */}
-      <AgingRegionSummaryCard filters={filters} />
+      {/* Aging Items Summary by Region - follows selected comparison baseline/period */}
+      <AgingRegionSummaryCard filters={filters} comparePeriod={comparePeriod} />
     </div>
   );
 };

@@ -6,13 +6,15 @@
  * Split aging buckets: 0-30, 31-60, 61-90, 91-180, 180+ (audit requirement).
  */
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { CardWrapper } from './shared';
 import { ATR_COLORS, formatNumber, formatPeriod } from './atrUtils';
 import type { EChartsTooltipParam } from './echartsTypes';
 import { fetchAgingRegionSummary } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, AgingRegionSummaryRow } from '../../services/atrAnalyticsApi';
+import VisualExportMenu from './VisualExportMenu';
+import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
 
 const REGION_ORDER = ['NAMER', 'EUROPE', 'APAC', 'MEA', 'CLA', 'GLOBAL', 'CATM'];
 
@@ -24,6 +26,19 @@ function sortRegions(regions: string[]): string[] {
   });
 }
 
+function getColumnsPerRow(regionCount: number): number {
+  if (regionCount <= 4) return 4;
+  if (regionCount <= 6) return 3;
+  return 4;
+}
+
+function getRowGridClass(columns: number): string {
+  if (columns <= 1) return 'grid-cols-1';
+  if (columns === 2) return 'grid-cols-2 lg:grid-cols-2';
+  if (columns === 3) return 'grid-cols-2 lg:grid-cols-3';
+  return 'grid-cols-2 lg:grid-cols-4';
+}
+
 interface Props {
   filters: ATRFilters;
   comparePeriod?: number;
@@ -33,6 +48,8 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
   const [data, setData] = useState<AgingRegionSummaryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -159,13 +176,66 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
     };
   }, [data]);
 
-  // Determine grid columns based on number of regions
-  const gridCols =
-    regions.length <= 4
-      ? 'grid-cols-2 lg:grid-cols-4'
-      : regions.length <= 6
-      ? 'grid-cols-2 lg:grid-cols-3'
-      : 'grid-cols-2 lg:grid-cols-4';
+  const columnsPerRow = useMemo(() => getColumnsPerRow(regions.length), [regions.length]);
+  const regionRows = useMemo(() => {
+    const rows: string[][] = [];
+    for (let index = 0; index < regions.length; index += columnsPerRow) {
+      rows.push(regions.slice(index, index + columnsPerRow));
+    }
+    return rows;
+  }, [regions, columnsPerRow]);
+
+  const handleExportFullPNG = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPNG(contentRef.current, 'aging_items_summary');
+  }, []);
+
+  const handleExportFullPDF = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPDF(contentRef.current, 'aging_items_summary', {
+      title: 'Aging Items Summary',
+      orientation: 'landscape',
+    });
+  }, []);
+
+  const handleExportRowPNG = useCallback(async (rowIndex: number) => {
+    const row = rowRefs.current[rowIndex];
+    if (!row) return;
+    await exportToPNG(row, `aging_items_summary_line_${rowIndex + 1}`);
+  }, []);
+
+  const handleExportRowPDF = useCallback(async (rowIndex: number) => {
+    const row = rowRefs.current[rowIndex];
+    if (!row) return;
+    await exportToPDF(row, `aging_items_summary_line_${rowIndex + 1}`, {
+      title: `Aging Items Summary - Line ${rowIndex + 1}`,
+      orientation: 'landscape',
+    });
+  }, []);
+
+  const exportOptions = useMemo(() => {
+    const options = [
+      { id: 'full-png', label: 'Export full visual (PNG)', onClick: handleExportFullPNG },
+      { id: 'full-pdf', label: 'Export full visual (PDF)', onClick: handleExportFullPDF },
+    ];
+
+    regionRows.forEach((_, rowIndex) => {
+      options.push(
+        {
+          id: `line-${rowIndex + 1}-png`,
+          label: `Export line ${rowIndex + 1} (PNG)`,
+          onClick: () => handleExportRowPNG(rowIndex),
+        },
+        {
+          id: `line-${rowIndex + 1}-pdf`,
+          label: `Export line ${rowIndex + 1} (PDF)`,
+          onClick: () => handleExportRowPDF(rowIndex),
+        }
+      );
+    });
+
+    return options;
+  }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
   return (
     <CardWrapper
@@ -173,18 +243,28 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
       loading={loading}
       error={error}
       headerRight={
-        <span className="text-xs text-gray-400">Count of Reconciling Items by Region and Aging</span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-gray-400">Count of Reconciling Items by Region and Aging</span>
+          <VisualExportMenu disabled={loading || !regions.length} options={exportOptions} />
+        </div>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-5" ref={contentRef}>
         {/* Region Charts Grid - each region has its own 60+ metrics + chart */}
-        <div className={`grid ${gridCols} gap-5`}>
-          {regions.map((region) => {
-            const pct = pctAged60Plus[region];
-            const count60 = items60Plus[region];
-            const pctNum = pct !== null && pct !== undefined ? Number(pct) : null;
+        {regionRows.map((rowRegions, rowIndex) => (
+          <div
+            key={`aging-row-${rowIndex + 1}`}
+            ref={(el) => {
+              rowRefs.current[rowIndex] = el;
+            }}
+            className={`grid ${getRowGridClass(Math.min(columnsPerRow, rowRegions.length))} gap-5`}
+          >
+            {rowRegions.map((region) => {
+             const pct = pctAged60Plus[region];
+             const count60 = items60Plus[region];
+             const pctNum = pct !== null && pct !== undefined ? Number(pct) : null;
 
-            return (
+             return (
               <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
                 {/* 60+ metric boxes at top of each region */}
                 <div className="flex gap-2 mb-2">
@@ -212,9 +292,10 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod }) => 
                   </div>
                 )}
               </div>
-            );
-          })}
-        </div>
+             );
+            })}
+          </div>
+        ))}
 
         <div className="text-xs text-gray-400 text-center italic">
           Note: For audit needs, 91+ aging can be further split into 91-180 and 180+ in detailed reports.

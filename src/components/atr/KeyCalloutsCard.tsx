@@ -4,66 +4,67 @@
  * Shows: Count of Recons, Late Recons, Avg Days Late, Rec Items, Items 60+ Days
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { CardWrapper } from './shared';
-import { formatNumber, formatPeriod, formatPeriodFull } from './atrUtils';
+import {
+  formatNumber,
+  formatPeriod,
+  formatPeriodFull,
+  KEY_CALLOUT_BASELINES,
+  getKeyCalloutBaseline,
+  calculateBaselinePctChange,
+} from './atrUtils';
 import {
   fetchKeyCallouts,
   fetchKeyCalloutsHistorical,
-  fetchKPITargetProgress,
-  fetchFilterOptions,
   createKeyCalloutsSnapshot,
 } from '../../services/atrAnalyticsApi';
 import type {
   ATRFilters,
   KeyCalloutsData,
   KeyCalloutsHistoricalRow,
-  KPITargetProgress,
 } from '../../services/atrAnalyticsApi';
+import VisualExportMenu from './VisualExportMenu';
+import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
 
 interface Props {
   filters: ATRFilters;
   comparePeriod?: number;
-  onComparePeriodChange?: (period: number | undefined) => void;
+  onComparePeriodChange?: (period: number) => void;
 }
 
 const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComparePeriod, onComparePeriodChange }) => {
   const [data, setData] = useState<KeyCalloutsData | null>(null);
   const [historical, setHistorical] = useState<KeyCalloutsHistoricalRow[]>([]);
-  const [targetProgress, setTargetProgress] = useState<KPITargetProgress[]>([]);
-  const [availablePeriods, setAvailablePeriods] = useState<number[]>([]);
   const selectedComparePeriod = externalComparePeriod;
   const setSelectedComparePeriod = onComparePeriodChange ?? (() => {});
+  const effectiveComparePeriod = selectedComparePeriod ?? 202512;
+  const selectedBaseline = useMemo(
+    () => getKeyCalloutBaseline(effectiveComparePeriod),
+    [effectiveComparePeriod]
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [snapshotting, setSnapshotting] = useState(false);
   const [snapshotMessage, setSnapshotMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // Load available periods once
-  useEffect(() => {
-    fetchFilterOptions()
-      .then((opts) => setAvailablePeriods(opts.periods.sort((a, b) => b - a)))
-      .catch(() => {});
-  }, []);
+  const cardContentRef = useRef<HTMLDivElement>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [callouts, hist, progress] = await Promise.all([
-        fetchKeyCallouts(filters, selectedComparePeriod),
+      const [callouts, hist] = await Promise.all([
+        fetchKeyCallouts(filters, effectiveComparePeriod),
         fetchKeyCalloutsHistorical(filters),
-        fetchKPITargetProgress(filters, selectedComparePeriod),
       ]);
       setData(callouts);
       setHistorical(hist);
-      setTargetProgress(progress);
     } catch (err: unknown) {
       setError((err as Error)?.message || 'Failed to load key callouts');
     } finally {
       setLoading(false);
     }
-  }, [filters, selectedComparePeriod]);
+  }, [filters, effectiveComparePeriod]);
 
   useEffect(() => {
     loadData();
@@ -85,7 +86,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
     setSnapshotMessage(null);
     setShowSnapshotModal(false);
     try {
-      await createKeyCalloutsSnapshot(filters, snapshotFormDate, selectedComparePeriod, snapshotFormTitle || undefined);
+      await createKeyCalloutsSnapshot(filters, snapshotFormDate, effectiveComparePeriod, snapshotFormTitle || undefined);
       setSnapshotMessage({ type: 'success', text: `Snapshot saved for ${snapshotFormDate}` });
       setTimeout(() => setSnapshotMessage(null), 3000);
       setSnapshotFormTitle('');
@@ -95,9 +96,21 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
     } finally {
       setSnapshotting(false);
     }
-  }, [filters, selectedComparePeriod, snapshotFormDate, snapshotFormTitle]);
+  }, [filters, effectiveComparePeriod, snapshotFormDate, snapshotFormTitle]);
 
-  const compLabel = data ? formatPeriod(data.comparison_period) : '';
+  const compLabel = selectedBaseline.label;
+  const resolvedData = useMemo(() => {
+    if (!data) return null;
+    const baseline = selectedBaseline.values;
+    return {
+      ...data,
+      count_recons_pct_change: calculateBaselinePctChange(data.count_recons, baseline.count_recons),
+      count_late_recons_pct_change: calculateBaselinePctChange(data.count_late_recons, baseline.count_late_recons),
+      avg_days_late_pct_change: calculateBaselinePctChange(data.avg_days_late, baseline.avg_days_late),
+      count_rec_items_pct_change: calculateBaselinePctChange(data.count_rec_items, baseline.count_rec_items),
+      items_aged_60_plus_pct_change: calculateBaselinePctChange(data.items_aged_60_plus, baseline.items_aged_60_plus),
+    };
+  }, [data, selectedBaseline]);
 
   const ChangeIndicator: React.FC<{ pctChange: number | null; isInverse?: boolean }> = ({
     pctChange,
@@ -118,39 +131,37 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
     );
   };
 
-  const KPICell: React.FC<{ metricName: string }> = ({ metricName }) => {
-    const tp = targetProgress.find((t) => t.metric_name === metricName);
-    if (!tp) return null;
-    return (
-      <span>
-        {tp.progress_pct}% of KPI Target (Target{' '}
-        {formatNumber(tp.target)} | Baseline {formatNumber(tp.baseline)} →
-        Current {formatNumber(tp.current)} | Gap {formatNumber(tp.gap)} |
-        Closed {formatNumber(tp.closed)})
-      </span>
-    );
-  };
-
   const periodSelector = (
     <div className="flex items-center gap-2">
       <label className="text-xs text-gray-500">Compare to:</label>
       <select
         className="text-xs border border-gray-300 rounded px-2 py-1 bg-white"
-        value={selectedComparePeriod ?? ''}
+        value={effectiveComparePeriod}
         onChange={(e) => {
-          const v = e.target.value;
-          setSelectedComparePeriod(v ? Number(v) : undefined);
+          setSelectedComparePeriod(Number(e.target.value));
         }}
       >
-        <option value="">Prior Period (Auto)</option>
-        {availablePeriods.map((p) => (
-          <option key={p} value={p}>
-            {formatPeriodFull(p)}
+        {KEY_CALLOUT_BASELINES.map((baseline) => (
+          <option key={baseline.period} value={baseline.period}>
+            {baseline.label}
           </option>
         ))}
       </select>
     </div>
   );
+
+  const handleExportPNG = useCallback(async () => {
+    if (!cardContentRef.current) return;
+    await exportToPNG(cardContentRef.current, `key_callouts_${effectiveComparePeriod}`);
+  }, [effectiveComparePeriod]);
+
+  const handleExportPDF = useCallback(async () => {
+    if (!cardContentRef.current) return;
+    await exportToPDF(cardContentRef.current, `key_callouts_${effectiveComparePeriod}`, {
+      title: `Key Callouts - ${selectedBaseline.label}`,
+      orientation: 'landscape',
+    });
+  }, [effectiveComparePeriod, selectedBaseline.label]);
 
   const headerRight = (
     <div className="flex items-center gap-4">
@@ -165,9 +176,16 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
           {snapshotMessage.text}
         </span>
       )}
+      <VisualExportMenu
+        disabled={!resolvedData}
+        options={[
+          { id: 'png-full', label: 'Export PNG', onClick: handleExportPNG },
+          { id: 'pdf-full', label: 'Export PDF', onClick: handleExportPDF },
+        ]}
+      />
       <button
         onClick={() => { setSnapshotFormDate(new Date().toISOString().slice(0, 10)); setShowSnapshotModal(true); }}
-        disabled={snapshotting || !data}
+        disabled={snapshotting || !resolvedData}
         className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 disabled:opacity-50 disabled:cursor-not-allowed"
         title="Take snapshot of current Key Callouts data"
       >
@@ -178,9 +196,9 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
         {snapshotting ? 'Saving...' : 'Snapshot'}
       </button>
       {periodSelector}
-      {data && (
+      {resolvedData && (
         <span className="text-xs text-gray-400">
-          NCR ATLEOS | {formatPeriodFull(data.current_period)}
+          NCR ATLEOS | {formatPeriodFull(resolvedData.current_period)}
         </span>
       )}
     </div>
@@ -188,52 +206,42 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
 
   // Historical table row definitions to avoid repetition
   const tableRows = [
-    { label: 'Count of Reconciliations', key: 'count_recons' as const, metric: 'Count of Reconciliations' },
-    { label: 'Count of Late Reconciliations', key: 'count_late_recons' as const, metric: 'Count of Late Reconciliations' },
-    { label: 'Average Days Late', key: 'avg_days_late' as const, metric: 'Average Days Late' },
-    { label: 'Count of Reconciling Items', key: 'count_rec_items' as const, metric: 'Count of Reconciling Items' },
-    { label: 'Reconciling Items Aged 60+ Days', key: 'items_aged_60_plus' as const, metric: 'Items Aged 60+ Days' },
+    { label: 'Count of Reconciliations', key: 'count_recons' as const },
+    { label: 'Count of Late Reconciliations', key: 'count_late_recons' as const },
+    { label: 'Average Days Late', key: 'avg_days_late' as const },
+    { label: 'Count of Reconciling Items', key: 'count_rec_items' as const },
+    { label: 'Reconciling Items Aged 60+ Days', key: 'items_aged_60_plus' as const },
   ] as const;
 
   return (
     <CardWrapper title="Key Callouts" loading={loading} error={error} headerRight={headerRight}>
-      {data && (
-        <div className="space-y-6">
-          {/* Highlights Row */}
-          <div className="bg-gradient-to-r from-teal-50 to-white rounded-lg p-4 border border-teal-100">
-            <h4 className="text-sm font-semibold text-teal-800 mb-3">
-              {formatPeriodFull(data.current_period)} Highlights
-            </h4>
-            <div className="grid grid-cols-5 gap-4">
-              <div className="text-center">
-                <div className="text-xs text-gray-500 uppercase tracking-wide">Count of Recons</div>
-                <div className="text-2xl font-bold text-gray-900">{formatNumber(data.count_recons)}</div>
-                <ChangeIndicator pctChange={data.count_recons_pct_change} />
+      {resolvedData && (
+        <div className="space-y-6" ref={cardContentRef}>
+          {/* KPI Highlight Cards — MJE-style with accent borders, hover effects */}
+          <div className="flex flex-wrap gap-3">
+            {[
+              { label: 'Count of Recons', value: formatNumber(resolvedData.count_recons), pctChange: resolvedData.count_recons_pct_change, isInverse: false, accent: '#006D5B' },
+              { label: 'Late Reconciliations', value: formatNumber(resolvedData.count_late_recons), pctChange: resolvedData.count_late_recons_pct_change, isInverse: true, accent: '#DC143C' },
+              { label: 'Average Days Late', value: Number(resolvedData.avg_days_late).toFixed(2), pctChange: resolvedData.avg_days_late_pct_change, isInverse: true, accent: '#F59E0B' },
+              { label: 'Count of Rec Items', value: formatNumber(resolvedData.count_rec_items), pctChange: resolvedData.count_rec_items_pct_change, isInverse: true, accent: '#6366F1' },
+              { label: 'Items Aged 60+ Days', value: formatNumber(resolvedData.items_aged_60_plus), pctChange: resolvedData.items_aged_60_plus_pct_change, isInverse: true, accent: '#E11D48' },
+            ].map((kpi) => (
+              <div
+                key={kpi.label}
+                className="group flex-1 min-w-[155px] relative overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 py-4 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg cursor-default"
+                style={{ borderTopWidth: 3, borderTopColor: kpi.accent }}
+              >
+                <div className="absolute -top-6 -right-6 w-16 h-16 rounded-full opacity-[0.06]" style={{ background: kpi.accent }} />
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">{kpi.label}</div>
+                <div className="text-2xl font-extrabold text-gray-900 leading-tight tracking-tight">{kpi.value}</div>
+                <div className="mt-1.5">
+                  <ChangeIndicator pctChange={kpi.pctChange} isInverse={kpi.isInverse} />
+                </div>
               </div>
-              <div className="text-center">
-                <div className="text-xs text-gray-500 uppercase tracking-wide">Count of Late Recons</div>
-                <div className="text-2xl font-bold text-gray-900">{formatNumber(data.count_late_recons)}</div>
-                <ChangeIndicator pctChange={data.count_late_recons_pct_change} isInverse />
-              </div>
-              <div className="text-center">
-                <div className="text-xs text-gray-500 uppercase tracking-wide">Average Days Late</div>
-                <div className="text-2xl font-bold text-gray-900">{Number(data.avg_days_late).toFixed(2)}</div>
-                <ChangeIndicator pctChange={data.avg_days_late_pct_change} isInverse />
-              </div>
-              <div className="text-center">
-                <div className="text-xs text-gray-500 uppercase tracking-wide">Count of Rec Items</div>
-                <div className="text-2xl font-bold text-gray-900">{formatNumber(data.count_rec_items)}</div>
-                <ChangeIndicator pctChange={data.count_rec_items_pct_change} isInverse />
-              </div>
-              <div className="text-center">
-                <div className="text-xs text-gray-500 uppercase tracking-wide">Items Aged 60+ Days</div>
-                <div className="text-2xl font-bold text-gray-900">{formatNumber(data.items_aged_60_plus)}</div>
-                <ChangeIndicator pctChange={data.items_aged_60_plus_pct_change} isInverse />
-              </div>
-            </div>
+            ))}
           </div>
 
-          {/* Historical Table */}
+          {/* Historical Table with Baselines */}
           <div className="overflow-x-auto">
             <h4 className="text-sm font-semibold text-gray-700 mb-2">
               Key Callouts{' '}
@@ -246,6 +254,14 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
               <thead>
                 <tr className="border-b border-gray-200">
                   <th className="text-left py-2 px-3 font-medium text-gray-600"></th>
+                  {KEY_CALLOUT_BASELINES.map((bl) => (
+                    <th
+                      key={bl.period}
+                      className="text-center py-2 px-3 font-medium text-indigo-600 bg-indigo-50/50"
+                    >
+                      {bl.shortLabel} Baseline
+                    </th>
+                  ))}
                   {historical.map((row) => (
                     <th
                       key={row.period_year_month}
@@ -254,9 +270,6 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                       {formatPeriod(row.period_year_month)}
                     </th>
                   ))}
-                  <th className="text-left py-2 px-3 font-medium text-gray-600 min-w-[300px]">
-                    KPI Target Progress
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -266,6 +279,18 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                     className={`border-b border-gray-100 ${idx % 2 === 1 ? 'bg-gray-50' : ''}`}
                   >
                     <td className="py-2 px-3 font-medium text-gray-700">{row.label}</td>
+                    {KEY_CALLOUT_BASELINES.map((bl) => {
+                      const val = bl.values[row.key];
+                      const display =
+                        row.key === 'avg_days_late'
+                          ? Number(val).toFixed(1)
+                          : formatNumber(val);
+                      return (
+                        <td key={bl.period} className="text-center py-2 px-3 font-semibold text-indigo-700 bg-indigo-50/30">
+                          {display}
+                        </td>
+                      );
+                    })}
                     {historical.map((h) => {
                       const val = h[row.key];
                       const display =
@@ -280,9 +305,6 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                         </td>
                       );
                     })}
-                    <td className="py-2 px-3 text-xs text-gray-500">
-                      <KPICell metricName={row.metric} />
-                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -5,6 +5,10 @@
 
 const API_BASE = '/api/data-load-status';
 
+function getAuthToken(): string | null {
+  return sessionStorage.getItem('token') || localStorage.getItem('token');
+}
+
 export interface JobStatus {
   id: number;
   job_name: string;
@@ -20,7 +24,7 @@ export interface JobStatus {
  * Get the latest status for a specific job
  */
 export async function getLatestJobStatus(jobName: 'MJE_INCREMENTAL' | 'CLOSE_TASK_SYNC' | 'ATR_DATA_LOAD'): Promise<JobStatus | null> {
-  const token = localStorage.getItem('token');
+  const token = getAuthToken();
   if (!token) return null;
 
   try {
@@ -48,7 +52,7 @@ export async function getLatestJobStatus(jobName: 'MJE_INCREMENTAL' | 'CLOSE_TAS
  * Get the latest status for all jobs
  */
 export async function getAllLatestStatuses(): Promise<JobStatus[]> {
-  const token = localStorage.getItem('token');
+  const token = getAuthToken();
   if (!token) return [];
 
   try {
