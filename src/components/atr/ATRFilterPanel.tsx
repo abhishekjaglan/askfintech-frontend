@@ -18,7 +18,7 @@ interface Props {
 const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
   const [options, setOptions] = useState<ATRFilterOptions | null>(null);
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const { hasAccess: hasCatmPermission, isPending: catmPending, requestAccess } = useFeatureGate(PERMISSIONS.DASHBOARD.ATR);
 
   // If user lost CATM permission while source is CATM, reset to All
@@ -81,6 +81,16 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
     onChange({});
   }, [onChange]);
 
+  // Format period for display (202601 -> "Jan 2026")
+  function formatPeriod(p: number | string): string {
+    const s = String(p);
+    if (s.length !== 6) return s;
+    const year = s.slice(0, 4);
+    const month = parseInt(s.slice(4, 6), 10);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[month - 1] || ''} ${year}`;
+  }
+
   const activeFilterCount =
     (filters.period?.length || 0) +
     (filters.region?.length || 0) +
@@ -91,6 +101,61 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
     (filters.rejectionStatus ? 1 : 0) +
     (filters.overdueStatus ? 1 : 0) +
     (filters.valueThreshold ? 1 : 0);
+
+  const activeFilterChips = (() => {
+    const chips: Array<{ key: string; label: string; onClear: () => void }> = [];
+    const addMultiChip = (
+      key: keyof ATRFilters,
+      label: string,
+      values: string[] | undefined,
+      formatter?: (value: string) => string,
+    ) => {
+      if (!values || values.length === 0) return;
+      const preview = values.length === 1
+        ? (formatter ? formatter(values[0]!) : values[0]!)
+        : `${values.length} selected`;
+      chips.push({
+        key: String(key),
+        label: `${label}: ${preview}`,
+        onClear: () => handleChange(key, []),
+      });
+    };
+    const addSingleChip = (
+      key: keyof ATRFilters,
+      label: string,
+      value: string | undefined,
+    ) => {
+      if (!value) return;
+      chips.push({
+        key: String(key),
+        label: `${label}: ${value}`,
+        onClear: () => handleSingleChange(key, undefined),
+      });
+    };
+
+    addMultiChip('period', 'Period', filters.period, (value) => formatPeriod(value));
+    addMultiChip('region', 'Region', filters.region);
+    addMultiChip('orgUnit', 'Org Unit', filters.orgUnit);
+    addMultiChip('status', 'Status', filters.status);
+    addMultiChip('statusDetailed', 'Status Detailed', filters.statusDetailed);
+    addMultiChip('ledger', 'Ledger', filters.ledger);
+    addMultiChip('department', 'Department', filters.department);
+    addMultiChip('preparer', 'Preparer', filters.preparer);
+    addMultiChip('accountType', 'Account Type', filters.accountType);
+    addSingleChip('valueThreshold', 'Value', filters.valueThreshold);
+    addSingleChip('rejectionStatus', 'Rejection', filters.rejectionStatus);
+    addSingleChip('overdueStatus', 'Overdue', filters.overdueStatus);
+
+    if (filters.source) {
+      chips.push({
+        key: 'source',
+        label: `Source: ${filters.source === 'NCR' ? 'Atleos' : 'CATM'}`,
+        onClear: () => handleSourceChange(undefined),
+      });
+    }
+
+    return chips;
+  })();
 
   if (loading) {
     return (
@@ -105,16 +170,6 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
       </div>
     );
   }
-
-  // Format period for display (202601 -> "Jan 2026")
-  const formatPeriod = (p: number | string): string => {
-    const s = String(p);
-    if (s.length !== 6) return s;
-    const year = s.slice(0, 4);
-    const month = parseInt(s.slice(4, 6), 10);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${months[month - 1] || ''} ${year}`;
-  };
 
   return (
     <div className="sticky top-16 z-30 bg-white/90 backdrop-blur-sm rounded-xl border border-gray-200/60 shadow-sm mb-4">
@@ -154,7 +209,7 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
 
       {/* Filter Controls */}
       {expanded && (
-        <div className="border-t border-gray-100 px-4 py-2.5 space-y-2.5">
+        <div className="border-t border-gray-100 px-3 py-2 space-y-2">
           {/* Source Toggle */}
           <div className="flex items-center gap-3">
             <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Source</span>
@@ -206,7 +261,7 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
           </div>
 
           {/* All Filters in Uniform Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-1.5">
             <MultiSelect
               label="Period"
               options={(options?.periods || []).map(p => String(p))}
@@ -293,6 +348,25 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               placeholder="All"
             />
           </div>
+
+          {activeFilterChips.length > 0 && (
+            <div className="pt-2 border-t border-gray-100">
+              <div className="flex flex-wrap gap-1.5">
+                {activeFilterChips.map((chip) => (
+                  <button
+                    type="button"
+                    key={chip.key}
+                    onClick={chip.onClear}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full border border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100"
+                    title="Click to clear this filter"
+                  >
+                    {chip.label}
+                    <span className="text-teal-500">×</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

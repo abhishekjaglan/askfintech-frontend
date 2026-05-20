@@ -4,10 +4,17 @@
  * Users can select a snapshot date and view the stored KPI data.
  */
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CardWrapper } from './shared';
-import { formatNumber, formatPeriod, formatPeriodFull } from './atrUtils';
+import {
+  formatNumber,
+  formatPeriod,
+  formatPeriodFull,
+  getKeyCalloutBaseline,
+  calculateBaselinePctChange,
+  KEY_CALLOUT_BASELINES,
+} from './atrUtils';
 import {
   listKeyCalloutsSnapshots,
   fetchKeyCalloutsSnapshot,
@@ -17,23 +24,25 @@ import type {
   KeyCalloutsSnapshotRecord,
   KeyCalloutsData,
   KeyCalloutsHistoricalRow,
-  KPITargetProgress,
   ItemsByRegionAmountRow,
   AgingRegionSummaryRow,
 } from '../../services/atrAnalyticsApi';
 import ReactECharts from 'echarts-for-react';
+import VisualExportMenu from './VisualExportMenu';
+import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
 
 type SnapshotTypeFilter = 'all' | 'manual' | 'automatic';
 
 const SnapshotsView: React.FC = () => {
   const navigate = useNavigate();
   const [snapshots, setSnapshots] = useState<KeyCalloutsSnapshotSummary[]>([]);
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [selectedSnapshotId, setSelectedSnapshotId] = useState<number | null>(null);
   const [snapshotData, setSnapshotData] = useState<KeyCalloutsSnapshotRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingSnapshot, setLoadingSnapshot] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [snapshotTypeFilter, setSnapshotTypeFilter] = useState<SnapshotTypeFilter>('all');
+  const [searchTerm, setSearchTerm] = useState('');
 
   const snapshotTypeCounts = useMemo(() => {
     const manual = snapshots.filter((s) => (s.snapshot_type ?? 'manual') === 'manual').length;
@@ -46,11 +55,26 @@ const SnapshotsView: React.FC = () => {
   }, [snapshots]);
 
   const filteredSnapshots = useMemo(() => {
-    if (snapshotTypeFilter === 'all') {
-      return snapshots;
-    }
-    return snapshots.filter((s) => (s.snapshot_type ?? 'manual') === snapshotTypeFilter);
-  }, [snapshots, snapshotTypeFilter]);
+    const typeFiltered = snapshotTypeFilter === 'all'
+      ? snapshots
+      : snapshots.filter((s) => (s.snapshot_type ?? 'manual') === snapshotTypeFilter);
+
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    if (!normalizedSearch) return typeFiltered;
+
+    return typeFiltered.filter((s) => {
+      const haystack = [
+        s.snapshot_date,
+        s.title ?? '',
+        formatPeriod(s.current_period),
+        formatPeriod(s.comparison_period),
+        s.snapshot_type,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(normalizedSearch);
+    });
+  }, [searchTerm, snapshots, snapshotTypeFilter]);
 
   // Load available snapshots on mount
   useEffect(() => {
@@ -59,7 +83,7 @@ const SnapshotsView: React.FC = () => {
       .then((list) => {
         setSnapshots(list);
         if (list.length > 0) {
-          setSelectedDate(list[0].snapshot_date);
+          setSelectedSnapshotId(list[0].snapshot_id);
         }
       })
       .catch((err) => setError(err?.message || 'Failed to load snapshots'))
@@ -69,29 +93,29 @@ const SnapshotsView: React.FC = () => {
   // Keep selection valid for the active type filter
   useEffect(() => {
     if (filteredSnapshots.length === 0) {
-      setSelectedDate(null);
+      setSelectedSnapshotId(null);
       setSnapshotData(null);
       return;
     }
 
-    const stillVisible = selectedDate
-      ? filteredSnapshots.some((s) => s.snapshot_date === selectedDate)
+    const stillVisible = selectedSnapshotId !== null
+      ? filteredSnapshots.some((s) => s.snapshot_id === selectedSnapshotId)
       : false;
 
     if (!stillVisible) {
-      setSelectedDate(filteredSnapshots[0].snapshot_date);
+      setSelectedSnapshotId(filteredSnapshots[0].snapshot_id);
     }
-  }, [filteredSnapshots, selectedDate]);
+  }, [filteredSnapshots, selectedSnapshotId]);
 
-  // Load snapshot data when date changes
+  // Load snapshot data when selection changes
   useEffect(() => {
-    if (!selectedDate) return;
+    if (!selectedSnapshotId) return;
     setLoadingSnapshot(true);
-    fetchKeyCalloutsSnapshot(selectedDate)
+    fetchKeyCalloutsSnapshot(selectedSnapshotId)
       .then((data) => setSnapshotData(data))
       .catch((err) => setError(err?.message || 'Failed to load snapshot'))
       .finally(() => setLoadingSnapshot(false));
-  }, [selectedDate]);
+  }, [selectedSnapshotId]);
 
   const payload = snapshotData?.payload;
   const keyCallouts = payload?.keyCallouts;
@@ -138,13 +162,13 @@ const SnapshotsView: React.FC = () => {
       <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
         {/* Snapshot Selector */}
         <div className="mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-amber-50/60 border-b border-amber-100">
-            <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-gray-50/80 border-b border-gray-200">
+            <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span className="text-sm font-semibold text-amber-800">Historical Snapshots</span>
+            <span className="text-xs font-semibold text-gray-700">Historical Snapshots</span>
 
-            <div className="ml-auto inline-flex rounded-lg bg-white border border-amber-200 p-0.5 text-xs">
+            <div className="ml-auto inline-flex rounded-md bg-white border border-gray-200 p-0.5 text-[11px]">
               <button
                 onClick={() => setSnapshotTypeFilter('all')}
                 className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
@@ -178,48 +202,77 @@ const SnapshotsView: React.FC = () => {
             </div>
           </div>
 
+          <div className="px-3 py-1.5 border-b border-gray-100 bg-white">
+            <div className="relative max-w-xs">
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Search snapshots..."
+                className="w-full rounded-md border border-gray-200 pl-7 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-teal-500 focus:border-transparent"
+              />
+              <svg className="w-3 h-3 text-gray-400 absolute left-2.5 top-[7px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35m1.6-5.4a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+
           {filteredSnapshots.length > 0 ? (
-            <div className="p-3 max-h-72 overflow-y-auto">
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
-                {filteredSnapshots.map((s) => {
-                  const snapshotType = s.snapshot_type ?? 'manual';
-                  return (
-                    <button
-                      key={s.snapshot_date}
-                      onClick={() => setSelectedDate(s.snapshot_date)}
-                      className={`text-left rounded-lg border px-3 py-2 transition-all ${
-                        selectedDate === s.snapshot_date
-                          ? 'border-teal-500 bg-teal-50 shadow-sm'
-                          : 'border-gray-200 bg-white hover:border-teal-200 hover:bg-teal-50/40'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-semibold text-gray-900">{s.snapshot_date}</span>
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
-                            snapshotType === 'automatic'
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {snapshotType}
-                        </span>
-                      </div>
-
-                      {s.title && <div className="mt-1 text-xs text-gray-700 truncate">{s.title}</div>}
-
-                      <div className="mt-1 text-[11px] text-gray-500">
-                        {formatPeriod(s.current_period)} vs {formatPeriod(s.comparison_period)}
-                        <span className="mx-1">·</span>
-                        {new Date(s.created_at).toLocaleDateString()}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="max-h-48 overflow-y-auto">
+              <table className="w-full text-xs">
+                <thead className="sticky top-0 bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th className="text-left py-1.5 px-3 font-medium text-gray-500">Date</th>
+                    <th className="text-left py-1.5 px-3 font-medium text-gray-500">Title</th>
+                    <th className="text-left py-1.5 px-3 font-medium text-gray-500">Periods</th>
+                    <th className="text-left py-1.5 px-3 font-medium text-gray-500">Type</th>
+                    <th className="text-left py-1.5 px-3 font-medium text-gray-500">Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredSnapshots.map((s) => {
+                    const snapshotType = s.snapshot_type ?? 'manual';
+                    const isSelected = selectedSnapshotId === s.snapshot_id;
+                    return (
+                      <tr
+                        key={s.snapshot_id}
+                        onClick={() => setSelectedSnapshotId(s.snapshot_id)}
+                        className={`cursor-pointer border-b border-gray-50 transition-colors ${
+                          isSelected
+                            ? 'bg-teal-50 font-medium'
+                            : 'hover:bg-gray-50'
+                        }`}
+                      >
+                        <td className="py-1.5 px-3 text-gray-900 font-medium whitespace-nowrap">
+                          {isSelected && <span className="inline-block w-1.5 h-1.5 rounded-full bg-teal-500 mr-1.5" />}
+                          {s.snapshot_date}
+                        </td>
+                        <td className="py-1.5 px-3 text-gray-700 truncate max-w-[140px]">{s.title || '—'}</td>
+                        <td className="py-1.5 px-3 text-gray-500 whitespace-nowrap">
+                          {formatPeriod(s.current_period)} vs {formatPeriod(s.comparison_period)}
+                        </td>
+                        <td className="py-1.5 px-3">
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                              snapshotType === 'automatic'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-indigo-50 text-indigo-700'
+                            }`}
+                          >
+                            {snapshotType === 'manual' ? 'Manual' : 'Scheduled'}
+                          </span>
+                        </td>
+                        <td className="py-1.5 px-3 text-gray-400 whitespace-nowrap">
+                          {new Date(s.created_at).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           ) : (
-            <div className="px-4 py-6 text-sm text-gray-500">
+            <div className="px-4 py-4 text-xs text-gray-500">
               No {snapshotTypeFilter === 'all' ? '' : snapshotTypeFilter + ' '}snapshots found.
             </div>
           )}
@@ -256,7 +309,6 @@ const SnapshotsView: React.FC = () => {
             <KeyCalloutsSnapshotCard
               data={keyCallouts}
               historical={payload.historical}
-              targetProgress={payload.targetProgress}
             />
 
             {/* Rec Items by Region & Amount */}
@@ -286,15 +338,27 @@ const SnapshotsView: React.FC = () => {
 interface KeyCalloutsSnapshotCardProps {
   data: KeyCalloutsData;
   historical: KeyCalloutsHistoricalRow[];
-  targetProgress: KPITargetProgress[];
 }
 
 const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
   data,
   historical,
-  targetProgress,
 }) => {
-  const compLabel = formatPeriod(data.comparison_period);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const baseline = getKeyCalloutBaseline(data.comparison_period);
+  const hasNamedBaseline = baseline.period === data.comparison_period;
+  const compLabel = hasNamedBaseline ? baseline.label : formatPeriod(data.comparison_period);
+  const resolvedData = useMemo(() => {
+    if (!hasNamedBaseline) return data;
+    return {
+      ...data,
+      count_recons_pct_change: calculateBaselinePctChange(data.count_recons, baseline.values.count_recons),
+      count_late_recons_pct_change: calculateBaselinePctChange(data.count_late_recons, baseline.values.count_late_recons),
+      avg_days_late_pct_change: calculateBaselinePctChange(data.avg_days_late, baseline.values.avg_days_late),
+      count_rec_items_pct_change: calculateBaselinePctChange(data.count_rec_items, baseline.values.count_rec_items),
+      items_aged_60_plus_pct_change: calculateBaselinePctChange(data.items_aged_60_plus, baseline.values.items_aged_60_plus),
+    };
+  }, [baseline, data, hasNamedBaseline]);
 
   const ChangeIndicator: React.FC<{ pctChange: number | null; isInverse?: boolean }> = ({
     pctChange,
@@ -315,64 +379,67 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
     );
   };
 
-  const KPICell: React.FC<{ metricName: string }> = ({ metricName }) => {
-    const tp = targetProgress.find((t) => t.metric_name === metricName);
-    if (!tp) return null;
-    return (
-      <span>
-        {tp.progress_pct}% of KPI Target (Target {formatNumber(tp.target)} | Baseline{' '}
-        {formatNumber(tp.baseline)} → Current {formatNumber(tp.current)} | Gap{' '}
-        {formatNumber(tp.gap)} | Closed {formatNumber(tp.closed)})
-      </span>
-    );
-  };
+  const handleExportPNG = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPNG(contentRef.current, `snapshot_key_callouts_${data.current_period}`);
+  }, [data.current_period]);
+
+  const handleExportPDF = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPDF(contentRef.current, `snapshot_key_callouts_${data.current_period}`, {
+      title: `Key Callouts Snapshot - ${formatPeriodFull(data.current_period)}`,
+      orientation: 'landscape',
+    });
+  }, [data.current_period]);
 
   const tableRows = [
-    { label: 'Count of Reconciliations', key: 'count_recons' as const, metric: 'Count of Reconciliations' },
-    { label: 'Count of Late Reconciliations', key: 'count_late_recons' as const, metric: 'Count of Late Reconciliations' },
-    { label: 'Average Days Late', key: 'avg_days_late' as const, metric: 'Average Days Late' },
-    { label: 'Count of Reconciling Items', key: 'count_rec_items' as const, metric: 'Count of Reconciling Items' },
-    { label: 'Reconciling Items Aged 60+ Days', key: 'items_aged_60_plus' as const, metric: 'Items Aged 60+ Days' },
+    { label: 'Count of Reconciliations', key: 'count_recons' as const },
+    { label: 'Count of Late Reconciliations', key: 'count_late_recons' as const },
+    { label: 'Average Days Late', key: 'avg_days_late' as const },
+    { label: 'Count of Reconciling Items', key: 'count_rec_items' as const },
+    { label: 'Reconciling Items Aged 60+ Days', key: 'items_aged_60_plus' as const },
   ] as const;
 
   return (
-    <CardWrapper title="Key Callouts (Snapshot)" loading={false} error={null}>
-      <div className="space-y-6">
-        {/* Highlights Row */}
-        <div className="bg-gradient-to-r from-teal-50 to-white rounded-lg p-4 border border-teal-100">
-          <h4 className="text-sm font-semibold text-teal-800 mb-3">
-            {formatPeriodFull(data.current_period)} Highlights
-          </h4>
-          <div className="grid grid-cols-5 gap-4">
-            <div className="text-center">
-              <div className="text-xs text-gray-500 uppercase tracking-wide">Count of Recons</div>
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(data.count_recons)}</div>
-              <ChangeIndicator pctChange={data.count_recons_pct_change} />
-            </div>
-            <div className="text-center">
-              <div className="text-xs text-gray-500 uppercase tracking-wide">Count of Late Recons</div>
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(data.count_late_recons)}</div>
-              <ChangeIndicator pctChange={data.count_late_recons_pct_change} isInverse />
-            </div>
-            <div className="text-center">
-              <div className="text-xs text-gray-500 uppercase tracking-wide">Average Days Late</div>
-              <div className="text-2xl font-bold text-gray-900">{Number(data.avg_days_late).toFixed(2)}</div>
-              <ChangeIndicator pctChange={data.avg_days_late_pct_change} isInverse />
-            </div>
-            <div className="text-center">
-              <div className="text-xs text-gray-500 uppercase tracking-wide">Count of Rec Items</div>
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(data.count_rec_items)}</div>
-              <ChangeIndicator pctChange={data.count_rec_items_pct_change} isInverse />
-            </div>
-            <div className="text-center">
-              <div className="text-xs text-gray-500 uppercase tracking-wide">Items Aged 60+ Days</div>
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(data.items_aged_60_plus)}</div>
-              <ChangeIndicator pctChange={data.items_aged_60_plus_pct_change} isInverse />
-            </div>
+    <CardWrapper
+      title="Key Callouts (Snapshot)"
+      loading={false}
+      error={null}
+      headerRight={(
+        <VisualExportMenu
+          options={[
+            { id: 'snapshot-key-callouts-png', label: 'Export PNG', onClick: handleExportPNG },
+            { id: 'snapshot-key-callouts-pdf', label: 'Export PDF', onClick: handleExportPDF },
+          ]}
+        />
+      )}
+    >
+      <div className="space-y-6" ref={contentRef}>
+          {/* KPI Highlight Cards — MJE-style */}
+          <div className="flex flex-wrap gap-3">
+            {[
+              { label: 'Count of Recons', value: formatNumber(resolvedData.count_recons), pctChange: resolvedData.count_recons_pct_change, isInverse: false, accent: '#006D5B' },
+              { label: 'Late Reconciliations', value: formatNumber(resolvedData.count_late_recons), pctChange: resolvedData.count_late_recons_pct_change, isInverse: true, accent: '#DC143C' },
+              { label: 'Average Days Late', value: Number(resolvedData.avg_days_late).toFixed(2), pctChange: resolvedData.avg_days_late_pct_change, isInverse: true, accent: '#F59E0B' },
+              { label: 'Count of Rec Items', value: formatNumber(resolvedData.count_rec_items), pctChange: resolvedData.count_rec_items_pct_change, isInverse: true, accent: '#6366F1' },
+              { label: 'Items Aged 60+ Days', value: formatNumber(resolvedData.items_aged_60_plus), pctChange: resolvedData.items_aged_60_plus_pct_change, isInverse: true, accent: '#E11D48' },
+            ].map((kpi) => (
+              <div
+                key={kpi.label}
+                className="group flex-1 min-w-[155px] relative overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 py-4 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg cursor-default"
+                style={{ borderTopWidth: 3, borderTopColor: kpi.accent }}
+              >
+                <div className="absolute -top-6 -right-6 w-16 h-16 rounded-full opacity-[0.06]" style={{ background: kpi.accent }} />
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">{kpi.label}</div>
+                <div className="text-2xl font-extrabold text-gray-900 leading-tight tracking-tight">{kpi.value}</div>
+                <div className="mt-1.5">
+                  <ChangeIndicator pctChange={kpi.pctChange} isInverse={kpi.isInverse} />
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
 
-        {/* Historical Table */}
+        {/* Historical Snapshot Table with Baselines — matches live dashboard */}
         <div className="overflow-x-auto">
           <h4 className="text-sm font-semibold text-gray-700 mb-2">
             Key Callouts{' '}
@@ -385,20 +452,43 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
             <thead>
               <tr className="border-b border-gray-200">
                 <th className="text-left py-2 px-3 font-medium text-gray-600"></th>
+                {KEY_CALLOUT_BASELINES.map((bl) => (
+                  <th
+                    key={bl.period}
+                    className="text-center py-2 px-3 font-medium text-indigo-600 bg-indigo-50/50"
+                  >
+                    {bl.shortLabel} Baseline
+                  </th>
+                ))}
                 {historical.map((row) => (
-                  <th key={row.period_year_month} className="text-center py-2 px-3 font-medium text-gray-600">
+                  <th
+                    key={row.period_year_month}
+                    className="text-center py-2 px-3 font-medium text-gray-600"
+                  >
                     {formatPeriod(row.period_year_month)}
                   </th>
                 ))}
-                <th className="text-left py-2 px-3 font-medium text-gray-600 min-w-[300px]">
-                  KPI Target Progress
-                </th>
               </tr>
             </thead>
             <tbody>
               {tableRows.map((row, idx) => (
-                <tr key={row.key} className={`border-b border-gray-100 ${idx % 2 === 1 ? 'bg-gray-50' : ''}`}>
+                <tr
+                  key={row.key}
+                  className={`border-b border-gray-100 ${idx % 2 === 1 ? 'bg-gray-50' : ''}`}
+                >
                   <td className="py-2 px-3 font-medium text-gray-700">{row.label}</td>
+                  {KEY_CALLOUT_BASELINES.map((bl) => {
+                    const val = bl.values[row.key];
+                    const display =
+                      row.key === 'avg_days_late'
+                        ? Number(val).toFixed(1)
+                        : formatNumber(val);
+                    return (
+                      <td key={bl.period} className="text-center py-2 px-3 font-semibold text-indigo-700 bg-indigo-50/30">
+                        {display}
+                      </td>
+                    );
+                  })}
                   {historical.map((h) => {
                     const val = h[row.key];
                     const display =
@@ -413,9 +503,6 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
                       </td>
                     );
                   })}
-                  <td className="py-2 px-3 text-xs text-gray-500">
-                    <KPICell metricName={row.metric} />
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -442,6 +529,19 @@ function sortRegions(regions: string[]): string[] {
   });
 }
 
+function getColumnsPerRow(regionCount: number): number {
+  if (regionCount <= 4) return 4;
+  if (regionCount <= 6) return 3;
+  return 4;
+}
+
+function getRowGridClass(columns: number): string {
+  if (columns <= 1) return 'grid-cols-1';
+  if (columns === 2) return 'grid-cols-2 lg:grid-cols-2';
+  if (columns === 3) return 'grid-cols-2 lg:grid-cols-3';
+  return 'grid-cols-2 lg:grid-cols-4';
+}
+
 interface RecItemsByRegionAmountSnapshotCardProps {
   data: ItemsByRegionAmountRow[];
   currentPeriod: number;
@@ -453,6 +553,9 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
   currentPeriod,
   compPeriod,
 }) => {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+
   const { regions, regionTotals, compTotals, buildRegionChart } = useMemo(() => {
     const allRegions = sortRegions([...new Set(data.map((r) => r.region))]);
 
@@ -537,22 +640,83 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
     return { regions: allRegions, regionTotals: totals, compTotals: comparisonTotals, buildRegionChart: buildChart };
   }, [data, currentPeriod, compPeriod]);
 
-  const gridCols =
-    regions.length <= 4
-      ? 'grid-cols-2 lg:grid-cols-4'
-      : regions.length <= 6
-      ? 'grid-cols-2 lg:grid-cols-3'
-      : 'grid-cols-2 lg:grid-cols-4';
+  const columnsPerRow = useMemo(() => getColumnsPerRow(regions.length), [regions.length]);
+  const regionRows = useMemo(() => {
+    const rows: string[][] = [];
+    for (let index = 0; index < regions.length; index += columnsPerRow) {
+      rows.push(regions.slice(index, index + columnsPerRow));
+    }
+    return rows;
+  }, [regions, columnsPerRow]);
+
+  const handleExportFullPNG = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPNG(contentRef.current, `snapshot_reconciling_items_by_region_${currentPeriod}`);
+  }, [currentPeriod]);
+
+  const handleExportFullPDF = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPDF(contentRef.current, `snapshot_reconciling_items_by_region_${currentPeriod}`, {
+      title: `Reconciling Items by Region Snapshot - ${formatPeriod(currentPeriod)}`,
+      orientation: 'landscape',
+    });
+  }, [currentPeriod]);
+
+  const handleExportRowPNG = useCallback(async (rowIndex: number) => {
+    const row = rowRefs.current[rowIndex];
+    if (!row) return;
+    await exportToPNG(row, `snapshot_reconciling_items_by_region_line_${rowIndex + 1}_${currentPeriod}`);
+  }, [currentPeriod]);
+
+  const handleExportRowPDF = useCallback(async (rowIndex: number) => {
+    const row = rowRefs.current[rowIndex];
+    if (!row) return;
+    await exportToPDF(row, `snapshot_reconciling_items_by_region_line_${rowIndex + 1}_${currentPeriod}`, {
+      title: `Reconciling Items by Region Snapshot - Line ${rowIndex + 1}`,
+      orientation: 'landscape',
+    });
+  }, [currentPeriod]);
+
+  const exportOptions = useMemo(() => {
+    const options = [
+      { id: 'snapshot-rec-full-png', label: 'Export full visual (PNG)', onClick: handleExportFullPNG },
+      { id: 'snapshot-rec-full-pdf', label: 'Export full visual (PDF)', onClick: handleExportFullPDF },
+    ];
+
+    regionRows.forEach((_, rowIndex) => {
+      options.push(
+        {
+          id: `snapshot-rec-line-${rowIndex + 1}-png`,
+          label: `Export line ${rowIndex + 1} (PNG)`,
+          onClick: () => handleExportRowPNG(rowIndex),
+        },
+        {
+          id: `snapshot-rec-line-${rowIndex + 1}-pdf`,
+          label: `Export line ${rowIndex + 1} (PDF)`,
+          onClick: () => handleExportRowPDF(rowIndex),
+        }
+      );
+    });
+    return options;
+  }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
   return (
     <CardWrapper
       title="Count of Reconciling Items by Region and Amount (Snapshot)"
       loading={false}
       error={null}
+      headerRight={<VisualExportMenu disabled={!regionRows.length} options={exportOptions} />}
     >
-      <div className="space-y-5">
-        <div className={`grid ${gridCols} gap-5`}>
-          {regions.map((region) => {
+      <div className="space-y-5" ref={contentRef}>
+        {regionRows.map((rowRegions, rowIndex) => (
+          <div
+            key={`snapshot-rec-row-${rowIndex + 1}`}
+            ref={(el) => {
+              rowRefs.current[rowIndex] = el;
+            }}
+            className={`grid ${getRowGridClass(Math.min(columnsPerRow, rowRegions.length))} gap-5`}
+          >
+            {rowRegions.map((region) => {
             const curTotal = regionTotals[region] || 0;
             const compTotal = compTotals[region] || 0;
             const momDelta = curTotal - compTotal;
@@ -605,8 +769,9 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
                 )}
               </div>
             );
-          })}
-        </div>
+            })}
+          </div>
+        ))}
       </div>
     </CardWrapper>
   );
@@ -629,6 +794,8 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
   currentPeriod,
   compPeriod,
 }) => {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
   const regions = useMemo(() => sortRegions([...new Set(data.map((r) => r.region))]), [data]);
 
   const { pctAged60Plus, items60Plus } = useMemo(() => {
@@ -706,24 +873,86 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
   };
 
   const gridCols =
-    regions.length <= 4
-      ? 'grid-cols-2 lg:grid-cols-4'
-      : regions.length <= 6
-      ? 'grid-cols-2 lg:grid-cols-3'
-      : 'grid-cols-2 lg:grid-cols-4';
+    getColumnsPerRow(regions.length);
+
+  const regionRows = useMemo(() => {
+    const rows: string[][] = [];
+    for (let index = 0; index < regions.length; index += gridCols) {
+      rows.push(regions.slice(index, index + gridCols));
+    }
+    return rows;
+  }, [gridCols, regions]);
+
+  const handleExportFullPNG = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPNG(contentRef.current, `snapshot_aging_items_summary_${currentPeriod}`);
+  }, [currentPeriod]);
+
+  const handleExportFullPDF = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPDF(contentRef.current, `snapshot_aging_items_summary_${currentPeriod}`, {
+      title: `Aging Items Summary Snapshot - ${formatPeriod(currentPeriod)}`,
+      orientation: 'landscape',
+    });
+  }, [currentPeriod]);
+
+  const handleExportRowPNG = useCallback(async (rowIndex: number) => {
+    const row = rowRefs.current[rowIndex];
+    if (!row) return;
+    await exportToPNG(row, `snapshot_aging_items_summary_line_${rowIndex + 1}_${currentPeriod}`);
+  }, [currentPeriod]);
+
+  const handleExportRowPDF = useCallback(async (rowIndex: number) => {
+    const row = rowRefs.current[rowIndex];
+    if (!row) return;
+    await exportToPDF(row, `snapshot_aging_items_summary_line_${rowIndex + 1}_${currentPeriod}`, {
+      title: `Aging Items Summary Snapshot - Line ${rowIndex + 1}`,
+      orientation: 'landscape',
+    });
+  }, [currentPeriod]);
+
+  const exportOptions = useMemo(() => {
+    const options = [
+      { id: 'snapshot-aging-full-png', label: 'Export full visual (PNG)', onClick: handleExportFullPNG },
+      { id: 'snapshot-aging-full-pdf', label: 'Export full visual (PDF)', onClick: handleExportFullPDF },
+    ];
+    regionRows.forEach((_, rowIndex) => {
+      options.push(
+        {
+          id: `snapshot-aging-line-${rowIndex + 1}-png`,
+          label: `Export line ${rowIndex + 1} (PNG)`,
+          onClick: () => handleExportRowPNG(rowIndex),
+        },
+        {
+          id: `snapshot-aging-line-${rowIndex + 1}-pdf`,
+          label: `Export line ${rowIndex + 1} (PDF)`,
+          onClick: () => handleExportRowPDF(rowIndex),
+        }
+      );
+    });
+    return options;
+  }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
   return (
     <CardWrapper
       title="Aging Summary by Region (Snapshot)"
       loading={false}
       error={null}
+      headerRight={<VisualExportMenu disabled={!regionRows.length} options={exportOptions} />}
     >
-      <div className="space-y-5">
-        <div className={`grid ${gridCols} gap-5`}>
-          {regions.map((region) => {
-            const pct = pctAged60Plus[region];
-            const count60 = items60Plus[region];
-            const pctNum = pct !== null && pct !== undefined ? Number(pct) : null;
+      <div className="space-y-5" ref={contentRef}>
+        {regionRows.map((rowRegions, rowIndex) => (
+          <div
+            key={`snapshot-aging-row-${rowIndex + 1}`}
+            ref={(el) => {
+              rowRefs.current[rowIndex] = el;
+            }}
+            className={`grid ${getRowGridClass(Math.min(gridCols, rowRegions.length))} gap-5`}
+          >
+            {rowRegions.map((region) => {
+             const pct = pctAged60Plus[region];
+             const count60 = items60Plus[region];
+             const pctNum = pct !== null && pct !== undefined ? Number(pct) : null;
 
             return (
               <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
@@ -751,8 +980,9 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
                 )}
               </div>
             );
-          })}
-        </div>
+            })}
+          </div>
+        ))}
       </div>
     </CardWrapper>
   );

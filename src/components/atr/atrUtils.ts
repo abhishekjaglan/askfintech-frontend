@@ -58,6 +58,60 @@ export const DAYS_LATE_BUCKETS = ['1', '2', '3', '4', '5-30', '30+'];
 
 export const VALUE_THRESHOLDS = ['$<10K', '$10K-100K', '$>100K'];
 
+export type KeyCalloutMetricKey =
+  | 'count_recons'
+  | 'count_late_recons'
+  | 'avg_days_late'
+  | 'count_rec_items'
+  | 'items_aged_60_plus';
+
+export interface KeyCalloutBaseline {
+  period: number;
+  label: string;
+  shortLabel: string;
+  values: Record<KeyCalloutMetricKey, number>;
+}
+
+export const KEY_CALLOUT_BASELINES: KeyCalloutBaseline[] = [
+  {
+    period: 202511,
+    label: 'Nov 25 Baseline',
+    shortLabel: 'Nov 25',
+    values: {
+      count_recons: 6432,
+      count_late_recons: 1414,
+      avg_days_late: 3,
+      count_rec_items: 3085,
+      items_aged_60_plus: 713,
+    },
+  },
+  {
+    period: 202512,
+    label: 'Dec 25 Baseline',
+    shortLabel: 'Dec 25',
+    values: {
+      count_recons: 6308,
+      count_late_recons: 1149,
+      avg_days_late: 5,
+      count_rec_items: 2092,
+      items_aged_60_plus: 68,
+    },
+  },
+];
+
+export function getKeyCalloutBaseline(period?: number | string): KeyCalloutBaseline {
+  const numeric = Number(period);
+  const found = KEY_CALLOUT_BASELINES.find((baseline) => baseline.period === numeric);
+  return found ?? KEY_CALLOUT_BASELINES[0]!;
+}
+
+export function calculateBaselinePctChange(current: number, baseline: number): number | null {
+  if (baseline === 0) {
+    return current > 0 ? 100 : null;
+  }
+  return Math.round(((current - baseline) / baseline) * 100);
+}
+
 // =============================================================================
 // FORMATTERS
 // =============================================================================

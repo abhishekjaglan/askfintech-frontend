@@ -5,13 +5,15 @@
  * All regions from data are shown with thin bars.
  */
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { CardWrapper } from './shared';
 import { ATR_COLORS, formatNumber, formatPeriod } from './atrUtils';
 import type { EChartsTooltipParam } from './echartsTypes';
 import { fetchItemsByRegionAmount } from '../../services/atrAnalyticsApi';
 import type { ATRFilters, ItemsByRegionAmountRow } from '../../services/atrAnalyticsApi';
+import VisualExportMenu from './VisualExportMenu';
+import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
 
 interface Props {
   filters: ATRFilters;
@@ -29,10 +31,25 @@ function sortRegions(regions: string[]): string[] {
   });
 }
 
+function getColumnsPerRow(regionCount: number): number {
+  if (regionCount <= 4) return 4;
+  if (regionCount <= 6) return 3;
+  return 4;
+}
+
+function getRowGridClass(columns: number): string {
+  if (columns <= 1) return 'grid-cols-1';
+  if (columns === 2) return 'grid-cols-2 lg:grid-cols-2';
+  if (columns === 3) return 'grid-cols-2 lg:grid-cols-3';
+  return 'grid-cols-2 lg:grid-cols-4';
+}
+
 const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod }) => {
   const [data, setData] = useState<ItemsByRegionAmountRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,13 +184,66 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
     return { regions: allRegions, regionTotals: totals, compTotals: comparisonTotals, buildRegionChart: buildChart };
   }, [data]);
 
-  // Determine grid columns based on number of regions
-  const gridCols =
-    regions.length <= 4
-      ? 'grid-cols-2 lg:grid-cols-4'
-      : regions.length <= 6
-      ? 'grid-cols-2 lg:grid-cols-3'
-      : 'grid-cols-2 lg:grid-cols-4';
+  const columnsPerRow = useMemo(() => getColumnsPerRow(regions.length), [regions.length]);
+  const regionRows = useMemo(() => {
+    const rows: string[][] = [];
+    for (let index = 0; index < regions.length; index += columnsPerRow) {
+      rows.push(regions.slice(index, index + columnsPerRow));
+    }
+    return rows;
+  }, [regions, columnsPerRow]);
+
+  const handleExportFullPNG = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPNG(contentRef.current, 'reconciling_items_by_region');
+  }, []);
+
+  const handleExportFullPDF = useCallback(async () => {
+    if (!contentRef.current) return;
+    await exportToPDF(contentRef.current, 'reconciling_items_by_region', {
+      title: 'Reconciling Items by Region',
+      orientation: 'landscape',
+    });
+  }, []);
+
+  const handleExportRowPNG = useCallback(async (rowIndex: number) => {
+    const row = rowRefs.current[rowIndex];
+    if (!row) return;
+    await exportToPNG(row, `reconciling_items_by_region_line_${rowIndex + 1}`);
+  }, []);
+
+  const handleExportRowPDF = useCallback(async (rowIndex: number) => {
+    const row = rowRefs.current[rowIndex];
+    if (!row) return;
+    await exportToPDF(row, `reconciling_items_by_region_line_${rowIndex + 1}`, {
+      title: `Reconciling Items by Region - Line ${rowIndex + 1}`,
+      orientation: 'landscape',
+    });
+  }, []);
+
+  const exportOptions = useMemo(() => {
+    const options = [
+      { id: 'full-png', label: 'Export full visual (PNG)', onClick: handleExportFullPNG },
+      { id: 'full-pdf', label: 'Export full visual (PDF)', onClick: handleExportFullPDF },
+    ];
+
+    regionRows.forEach((_, rowIndex) => {
+      options.push(
+        {
+          id: `line-${rowIndex + 1}-png`,
+          label: `Export line ${rowIndex + 1} (PNG)`,
+          onClick: () => handleExportRowPNG(rowIndex),
+        },
+        {
+          id: `line-${rowIndex + 1}-pdf`,
+          label: `Export line ${rowIndex + 1} (PDF)`,
+          onClick: () => handleExportRowPDF(rowIndex),
+        }
+      );
+    });
+
+    return options;
+  }, [handleExportFullPDF, handleExportFullPNG, handleExportRowPDF, handleExportRowPNG, regionRows]);
 
   return (
     <CardWrapper
@@ -181,15 +251,25 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
       loading={loading}
       error={error}
       headerRight={
-        <span className="text-xs text-gray-400">
-          Count of Reconciling Items by Region and Amount Grouping (Absolute Value)
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-gray-400">
+            Count of Reconciling Items by Region and Amount Grouping (Absolute Value)
+          </span>
+          <VisualExportMenu disabled={loading || !regions.length} options={exportOptions} />
+        </div>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-5" ref={contentRef}>
         {/* Region Charts Grid - each region has its own total + MoM + chart */}
-        <div className={`grid ${gridCols} gap-5`}>
-          {regions.map((region) => {
+        {regionRows.map((rowRegions, rowIndex) => (
+          <div
+            key={`region-row-${rowIndex + 1}`}
+            ref={(el) => {
+              rowRefs.current[rowIndex] = el;
+            }}
+            className={`grid ${getRowGridClass(Math.min(columnsPerRow, rowRegions.length))} gap-5`}
+          >
+            {rowRegions.map((region) => {
             const curTotal = regionTotals[region] || 0;
             const compTotal = compTotals[region] || 0;
             const momDelta = curTotal - compTotal;
@@ -246,8 +326,9 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod })
               )}
             </div>
             );
-          })}
-        </div>
+            })}
+          </div>
+        ))}
       </div>
     </CardWrapper>
   );

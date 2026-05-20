@@ -557,12 +557,15 @@ export interface KeyCalloutsSnapshotData {
 }
 
 export interface KeyCalloutsSnapshotSummary {
+  snapshot_id: number;
   snapshot_date: string;
   created_at: string;
   current_period: number;
   comparison_period: number;
   title?: string;
   snapshot_type: 'automatic' | 'manual';
+  created_by_user_id?: string | null;
+  created_by_email?: string | null;
 }
 
 export interface KeyCalloutsSnapshotRecord extends KeyCalloutsSnapshotSummary {
@@ -631,10 +634,10 @@ export async function listKeyCalloutsSnapshots(): Promise<KeyCalloutsSnapshotSum
 }
 
 export async function fetchKeyCalloutsSnapshot(
-  snapshotDate: string,
+  snapshotId: number,
 ): Promise<KeyCalloutsSnapshotRecord | null> {
   const { data } = await apiClient.get('/atr/key-callouts/snapshot', {
-    params: { snapshotDate },
+    params: { snapshotId },
   });
   return data.data;
 }

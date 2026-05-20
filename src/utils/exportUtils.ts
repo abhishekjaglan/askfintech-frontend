@@ -60,6 +60,45 @@ export function exportToCSV<T extends Record<string, any>>(
 }
 
 // ---------------------------------------------------------------------------
+// PNG Export
+// ---------------------------------------------------------------------------
+
+/**
+ * Export a DOM element to PNG.
+ */
+export async function exportToPNG(
+    element: HTMLElement,
+    filename: string,
+    options: {
+        scale?: number;
+        backgroundColor?: string;
+    } = {}
+): Promise<void> {
+    const { scale = 2, backgroundColor = '#ffffff' } = options;
+    const html2canvasModule = await import('html2canvas');
+    const html2canvas = html2canvasModule.default;
+
+    const canvas = await html2canvas(element, {
+        scale,
+        useCORS: true,
+        logging: false,
+        backgroundColor,
+    });
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((value) => {
+            if (!value) {
+                reject(new Error('Failed to generate PNG blob'));
+                return;
+            }
+            resolve(value);
+        }, 'image/png');
+    });
+
+    downloadBlob(blob, filename.endsWith('.png') ? filename : `${filename}.png`);
+}
+
+// ---------------------------------------------------------------------------
 // PDF Export (using html2canvas + jspdf)
 // ---------------------------------------------------------------------------
 
