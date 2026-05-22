@@ -78,9 +78,9 @@ export const KEY_CALLOUT_BASELINES: KeyCalloutBaseline[] = [
     label: 'Baseline Nov 25',
     shortLabel: 'Nov 25',
     values: {
-      count_recons: 6432,
-      count_late_recons: 1414,
-      avg_days_late: 3,
+      count_recons: 6626,
+      count_late_recons: 1445,
+      avg_days_late: 3.4,
       count_rec_items: 3085,
       items_aged_60_plus: 713,
     },
@@ -90,8 +90,8 @@ export const KEY_CALLOUT_BASELINES: KeyCalloutBaseline[] = [
     label: 'Baseline Dec 25',
     shortLabel: 'Dec 25',
     values: {
-      count_recons: 6308,
-      count_late_recons: 1149,
+      count_recons: 6330,
+      count_late_recons: 1157,
       avg_days_late: 5,
       count_rec_items: 2092,
       items_aged_60_plus: 68,

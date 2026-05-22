@@ -31,8 +31,10 @@ export interface ATRFilters {
   itemType?: string[];
   impact?: string[];
   reconcilingItemType?: string[];
+  excludeReconcilingItemType?: string[];
   valueThreshold?: string;
   frequency?: string[];
+  agingBracket?: string[];
 }
 
 export interface ATR2KPISummary {
@@ -231,11 +233,13 @@ export interface ATR4DrilldownRow {
   catm_region: string | null;
   age: number | null;
   name: string | null;
+  type: string | null;
   account_type: string | null;
   reconciling_item_type: string | null;
   impact: string | null;
   rec_rejection_status: string;
   amount: number | null;
+  dollar_bracket: string;
   short_description: string | null;
   source: string;
 }
@@ -287,6 +291,11 @@ function filtersToParams(filters: ATRFilters): Record<string, string> {
     } else {
       params[key] = String(value);
     }
+  }
+
+  // Backward-compatible alias for endpoints expecting snake_case query key.
+  if (params.agingBracket) {
+    params.aging_bucket = params.agingBracket;
   }
 
   return params;
@@ -645,6 +654,7 @@ export async function fetchKeyCalloutsSnapshot(
 export interface SnapshotScheduleInfo {
   next_run_at: string | null;
   source: 'scheduled' | 'computed' | 'unknown';
+  timezone: string;
 }
 
 export async function fetchSnapshotSchedule(): Promise<SnapshotScheduleInfo> {
