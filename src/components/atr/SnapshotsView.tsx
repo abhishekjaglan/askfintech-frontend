@@ -11,6 +11,7 @@ import {
   formatNumber,
   formatPeriod,
   formatPeriodFull,
+  KEY_CALLOUT_BASELINES,
   getKeyCalloutBaseline,
   calculateBaselinePctChange,
   buildKeyCalloutTableColumns,
@@ -34,6 +35,7 @@ import type { ExportItem } from './ExportPanel';
 import { exportToPDF, exportToPNG } from '../../utils/exportUtils';
 
 type SnapshotTypeFilter = 'all' | 'manual' | 'automatic';
+const DEFAULT_SNAPSHOT_TIMEZONE = 'America/New_York';
 
 const SnapshotsView: React.FC = () => {
   const navigate = useNavigate();
@@ -46,6 +48,7 @@ const SnapshotsView: React.FC = () => {
   const [snapshotTypeFilter, setSnapshotTypeFilter] = useState<SnapshotTypeFilter>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [nextSnapshotDate, setNextSnapshotDate] = useState<string | null>(null);
+  const [nextSnapshotTimezone, setNextSnapshotTimezone] = useState<string>(DEFAULT_SNAPSHOT_TIMEZONE);
 
   const snapshotTypeCounts = useMemo(() => {
     const manual = snapshots.filter((s) => (s.snapshot_type ?? 'manual') === 'manual').length;
@@ -98,9 +101,37 @@ const SnapshotsView: React.FC = () => {
         if (info.next_run_at) {
           setNextSnapshotDate(info.next_run_at);
         }
+        setNextSnapshotTimezone(info.timezone || DEFAULT_SNAPSHOT_TIMEZONE);
       })
       .catch(() => { /* non-critical */ });
   }, []);
+
+  const nextSnapshotLabel = useMemo(() => {
+    if (!nextSnapshotDate) return null;
+    const snapshotDate = new Date(nextSnapshotDate);
+    try {
+      return new Intl.DateTimeFormat('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: nextSnapshotTimezone,
+        timeZoneName: 'short',
+      }).format(snapshotDate);
+    } catch {
+      return snapshotDate.toLocaleString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'short',
+      });
+    }
+  }, [nextSnapshotDate, nextSnapshotTimezone]);
 
   // Keep selection valid for the active type filter
   useEffect(() => {
@@ -299,9 +330,9 @@ const SnapshotsView: React.FC = () => {
           <span className="text-[11px] text-emerald-800">
             Next automatic snapshot:{' '}
             <span className="font-semibold">
-              {new Date(nextSnapshotDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+              {nextSnapshotLabel}
             </span>
-            {' '}(BD16 — 16th business day of the month)
+            {' '}(end of BD16 — midnight at start of next day, {nextSnapshotTimezone})
           </span>
         </div>
         )}
@@ -371,20 +402,36 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
   historical,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
-  const baseline = getKeyCalloutBaseline(data.comparison_period);
-  const hasNamedBaseline = baseline.period === data.comparison_period;
-  const compLabel = hasNamedBaseline ? baseline.label : formatPeriod(data.comparison_period);
-  const resolvedData = useMemo(() => {
-    if (!hasNamedBaseline) return data;
-    return {
-      ...data,
-      count_recons_pct_change: calculateBaselinePctChange(data.count_recons, baseline.values.count_recons),
-      count_late_recons_pct_change: calculateBaselinePctChange(data.count_late_recons, baseline.values.count_late_recons),
-      avg_days_late_pct_change: calculateBaselinePctChange(data.avg_days_late, baseline.values.avg_days_late),
-      count_rec_items_pct_change: calculateBaselinePctChange(data.count_rec_items, baseline.values.count_rec_items),
-      items_aged_60_plus_pct_change: calculateBaselinePctChange(data.items_aged_60_plus, baseline.values.items_aged_60_plus),
-    };
-  }, [baseline, data, hasNamedBaseline]);
+  const defaultBaselinePeriod = useMemo(() => {
+    const snapshotHasConfiguredBaseline = KEY_CALLOUT_BASELINES.some(
+      (baseline) => baseline.period === data.comparison_period
+    );
+    if (snapshotHasConfiguredBaseline) {
+      return data.comparison_period;
+    }
+    const decBaseline = KEY_CALLOUT_BASELINES.find((baseline) => baseline.period === 202512);
+    return decBaseline?.period ?? KEY_CALLOUT_BASELINES[0]?.period ?? data.comparison_period;
+  }, [data.comparison_period]);
+  const [selectedComparePeriod, setSelectedComparePeriod] = useState<number>(defaultBaselinePeriod);
+
+  useEffect(() => {
+    setSelectedComparePeriod(defaultBaselinePeriod);
+  }, [defaultBaselinePeriod]);
+
+  const selectedBaseline = useMemo(
+    () => getKeyCalloutBaseline(selectedComparePeriod),
+    [selectedComparePeriod]
+  );
+  const compLabel = selectedBaseline.label;
+
+  const resolvedData = useMemo(() => ({
+    ...data,
+    count_recons_pct_change: calculateBaselinePctChange(data.count_recons, selectedBaseline.values.count_recons),
+    count_late_recons_pct_change: calculateBaselinePctChange(data.count_late_recons, selectedBaseline.values.count_late_recons),
+    avg_days_late_pct_change: calculateBaselinePctChange(data.avg_days_late, selectedBaseline.values.avg_days_late),
+    count_rec_items_pct_change: calculateBaselinePctChange(data.count_rec_items, selectedBaseline.values.count_rec_items),
+    items_aged_60_plus_pct_change: calculateBaselinePctChange(data.items_aged_60_plus, selectedBaseline.values.items_aged_60_plus),
+  }), [data, selectedBaseline]);
 
   const ChangeIndicator: React.FC<{ pctChange: number | null; isInverse?: boolean }> = ({
     pctChange,
@@ -439,7 +486,25 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
       title="Key Callouts (Snapshot)"
       loading={false}
       error={null}
-      headerRight={<ExportPanel items={exportItems} />}
+      headerRight={
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-gray-500">Compare to:</label>
+            <select
+              className="text-xs border border-gray-300 rounded px-2 py-1 bg-white"
+              value={selectedComparePeriod}
+              onChange={(event) => setSelectedComparePeriod(Number(event.target.value))}
+            >
+              {KEY_CALLOUT_BASELINES.map((baseline) => (
+                <option key={baseline.period} value={baseline.period}>
+                  {baseline.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <ExportPanel items={exportItems} />
+        </div>
+      }
     >
       <div className="space-y-6" ref={contentRef}>
           {/* KPI Highlight Cards — MJE-style */}
@@ -596,6 +661,10 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
 
   const [selectedComp, setSelectedComp] = useState<number | undefined>(externalCompPeriod);
   const effectiveComp = selectedComp ?? defaultComp;
+
+  useEffect(() => {
+    setSelectedComp(externalCompPeriod);
+  }, [externalCompPeriod, currentPeriod]);
 
   const { regions, regionTotals, compTotals, buildRegionChart } = useMemo(() => {
     const allRegions = sortRegions([...new Set(data.map((r) => r.region))]);
@@ -874,9 +943,14 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
   const [selectedComp, setSelectedComp] = useState<number | undefined>(externalCompPeriod);
   const effectiveComp = selectedComp ?? defaultComp;
 
-  const { pctAged60Plus, items60Plus } = useMemo(() => {
+  useEffect(() => {
+    setSelectedComp(externalCompPeriod);
+  }, [externalCompPeriod, currentPeriod]);
+
+  const { pctAged60Plus, items60Plus, momPctChange } = useMemo(() => {
     const pctMap: Record<string, number | null> = {};
     const countMap: Record<string, number | null> = {};
+    const momMap: Record<string, number | null> = {};
     for (const region of regions) {
       const row = data.find((r) => r.region === region && r.period_year_month === currentPeriod);
       pctMap[region] = row?.pct_aged_60_plus ?? null;
@@ -885,9 +959,22 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
           ['61-90', '91-180', '180+'].includes(r.aging_bucket)
       );
       countMap[region] = aged60Rows.reduce((sum, r) => sum + (r.item_count || 0), 0);
+
+      // MoM % change: total items current vs comparison period
+      const curTotal = data
+        .filter((r) => r.region === region && r.period_year_month === currentPeriod)
+        .reduce((sum, r) => sum + (r.item_count || 0), 0);
+      const compTotal = data
+        .filter((r) => r.region === region && r.period_year_month === effectiveComp)
+        .reduce((sum, r) => sum + (r.item_count || 0), 0);
+      if (compTotal > 0) {
+        momMap[region] = ((curTotal - compTotal) / compTotal) * 100;
+      } else {
+        momMap[region] = curTotal > 0 ? 100 : null;
+      }
     }
-    return { pctAged60Plus: pctMap, items60Plus: countMap };
-  }, [data, regions, currentPeriod]);
+    return { pctAged60Plus: pctMap, items60Plus: countMap, momPctChange: momMap };
+  }, [data, regions, currentPeriod, effectiveComp]);
 
   const getChartOption = (region: string) => {
     const regionData = data.filter((r) => r.region === region);
@@ -1049,6 +1136,9 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
              const pct = pctAged60Plus[region];
              const count60 = items60Plus[region];
              const pctNum = pct !== null && pct !== undefined ? Number(pct) : null;
+             const momPct = momPctChange[region];
+             const momIsPositive = momPct !== null && momPct > 0;
+             const momIsNegative = momPct !== null && momPct < 0;
 
             return (
               <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
@@ -1063,6 +1153,29 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
                     <div className="text-[9px] text-teal-700 uppercase leading-tight">% of Total</div>
                     <div className="text-lg font-bold text-gray-900">
                       {pctNum !== null && !isNaN(pctNum) ? `${pctNum.toFixed(1)}%` : '--'}
+                    </div>
+                  </div>
+                  <div className={`flex-1 text-center border rounded-md py-1.5 px-2 ${
+                    momIsPositive ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
+                    momIsNegative ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
+                    'bg-gradient-to-r from-gray-50 to-white border-gray-200'
+                  }`}>
+                    <div className="text-[9px] text-gray-500 uppercase leading-tight">MoM Change</div>
+                    <div className="flex items-center justify-center gap-0.5">
+                      <span className={`text-sm ${
+                        momIsPositive ? 'text-red-500' :
+                        momIsNegative ? 'text-green-500' :
+                        'text-gray-400'
+                      }`}>
+                        {momIsPositive ? '▲' : momIsNegative ? '▼' : '—'}
+                      </span>
+                      <span className={`text-sm font-bold ${
+                        momIsPositive ? 'text-red-600' :
+                        momIsNegative ? 'text-green-600' :
+                        'text-gray-600'
+                      }`}>
+                        {momPct !== null ? `${momPct > 0 ? '+' : ''}${momPct.toFixed(1)}%` : '--'}
+                      </span>
                     </div>
                   </div>
                 </div>

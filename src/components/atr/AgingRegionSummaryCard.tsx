@@ -82,12 +82,13 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
     return () => { cancelled = true; };
   }, [filters, effectiveComp]);
 
-  const { regions, pctAged60Plus, items60Plus, buildRegionChart, currentPeriod } = useMemo(() => {
+  const { regions, pctAged60Plus, items60Plus, momPctChange, buildRegionChart, currentPeriod } = useMemo(() => {
     if (!data.length)
       return {
         regions: [],
         pctAged60Plus: {} as Record<string, number | null>,
         items60Plus: {} as Record<string, number | null>,
+        momPctChange: {} as Record<string, number | null>,
         buildRegionChart: () => ({}),
         currentPeriod: 0,
       };
@@ -101,6 +102,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
     const curData = data.filter((d) => d.period_year_month === curPeriod);
     const regionPcts: Record<string, number | null> = {};
     const region60Plus: Record<string, number | null> = {};
+    const momMap: Record<string, number | null> = {};
     allRegions.forEach((region) => {
       const row = curData.find((d) => d.region === region);
       regionPcts[region] = row?.pct_aged_60_plus ?? null;
@@ -111,6 +113,19 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
       );
       const total60 = aged60Rows.reduce((sum, r) => sum + (r.item_count || 0), 0);
       region60Plus[region] = total60;
+
+      // MoM % change: total items current vs comparison period
+      const curTotal = data
+        .filter((r) => r.region === region && r.period_year_month === curPeriod)
+        .reduce((sum, r) => sum + (r.item_count || 0), 0);
+      const compTotal = data
+        .filter((r) => r.region === region && r.period_year_month === compPeriod)
+        .reduce((sum, r) => sum + (r.item_count || 0), 0);
+      if (compTotal > 0) {
+        momMap[region] = ((curTotal - compTotal) / compTotal) * 100;
+      } else {
+        momMap[region] = curTotal > 0 ? 100 : null;
+      }
     });
 
     const buildChart = (regionName: string) => {
@@ -186,6 +201,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
       regions: allRegions,
       pctAged60Plus: regionPcts,
       items60Plus: region60Plus,
+      momPctChange: momMap,
       buildRegionChart: buildChart,
       currentPeriod: curPeriod,
     };
@@ -295,10 +311,13 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
              const pct = pctAged60Plus[region];
              const count60 = items60Plus[region];
              const pctNum = pct !== null && pct !== undefined ? Number(pct) : null;
+             const momPct = momPctChange[region];
+             const momIsPositive = momPct !== null && momPct > 0;
+             const momIsNegative = momPct !== null && momPct < 0;
 
              return (
               <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
-                {/* 60+ metric boxes at top of each region */}
+                {/* 60+ metric boxes + MoM at top of each region */}
                 <div className="flex gap-2 mb-2">
                   <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-1.5 px-2 text-center">
                     <div className="text-[9px] text-teal-700 uppercase leading-tight">Items 60+ Days</div>
@@ -310,6 +329,29 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
                     <div className="text-[9px] text-teal-700 uppercase leading-tight">% of Total</div>
                     <div className="text-lg font-bold text-gray-900">
                       {pctNum !== null && !isNaN(pctNum) ? `${pctNum.toFixed(1)}%` : '--'}
+                    </div>
+                  </div>
+                  <div className={`flex-1 text-center border rounded-md py-1.5 px-2 ${
+                    momIsPositive ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
+                    momIsNegative ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
+                    'bg-gradient-to-r from-gray-50 to-white border-gray-200'
+                  }`}>
+                    <div className="text-[9px] text-gray-500 uppercase leading-tight">MoM Change</div>
+                    <div className="flex items-center justify-center gap-0.5">
+                      <span className={`text-sm ${
+                        momIsPositive ? 'text-red-500' :
+                        momIsNegative ? 'text-green-500' :
+                        'text-gray-400'
+                      }`}>
+                        {momIsPositive ? '▲' : momIsNegative ? '▼' : '—'}
+                      </span>
+                      <span className={`text-sm font-bold ${
+                        momIsPositive ? 'text-red-600' :
+                        momIsNegative ? 'text-green-600' :
+                        'text-gray-600'
+                      }`}>
+                        {momPct !== null ? `${momPct > 0 ? '+' : ''}${momPct.toFixed(1)}%` : '--'}
+                      </span>
                     </div>
                   </div>
                 </div>
