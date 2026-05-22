@@ -172,13 +172,15 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
   }
 
   return (
-    <div className="sticky top-16 z-30 bg-white/90 backdrop-blur-sm rounded-xl border border-gray-200/60 shadow-sm mb-4">
-      {/* Header */}
-      <div
-        className="flex items-center justify-between px-5 py-2 cursor-pointer hover:bg-gray-50/50 transition-colors rounded-t-xl"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <div className="flex items-center gap-3">
+    <div className="sticky top-16 z-30 rounded-xl border border-gray-200/70 bg-white/95 backdrop-blur-sm shadow-sm mb-4 overflow-hidden">
+      <div className="flex items-center gap-2 px-3.5 py-2 bg-gradient-to-r from-slate-50/80 to-white border-b border-gray-100/80">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="atr-dashboard-filters-panel"
+          onClick={() => setExpanded(!expanded)}
+          className="flex-1 flex items-center gap-2 text-left group"
+        >
           <svg
             className={`w-3.5 h-3.5 text-gray-400 transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`}
             fill="none"
@@ -187,81 +189,83 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
-          <h3 className="text-sm font-semibold text-gray-700">Filters</h3>
-          {activeFilterCount > 0 && (
-            <span className="bg-teal-50 text-teal-700 text-[11px] font-medium px-2 py-0.5 rounded-full border border-teal-200">
-              {activeFilterCount}
-            </span>
-          )}
-        </div>
+          <div className="flex items-center gap-2">
+            <h3 className="text-[13px] font-semibold text-gray-700">Filters</h3>
+            {activeFilterCount > 0 && (
+              <span className="bg-teal-50 text-teal-700 text-[11px] font-medium px-2 py-0.5 rounded-full border border-teal-200">
+                {activeFilterCount}
+              </span>
+            )}
+          </div>
+          <span className="ml-auto text-[11px] text-gray-500 group-hover:text-gray-700">
+            {expanded ? 'Hide' : 'Show'}
+          </span>
+        </button>
         {activeFilterCount > 0 && (
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleClearAll();
-            }}
-            className="text-xs text-gray-400 hover:text-red-500 transition-colors"
+            type="button"
+            onClick={handleClearAll}
+            className="text-[11px] px-2 py-0.5 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors"
           >
-            Reset
+            Reset all
           </button>
         )}
       </div>
 
-      {/* Filter Controls */}
       {expanded && (
-        <div className="border-t border-gray-100 px-3 py-2 space-y-2">
-          {/* Source Toggle */}
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Source</span>
-            <div className="inline-flex rounded-lg bg-gray-100/80 p-0.5">
-              <button
-                onClick={() => handleSourceChange(undefined)}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all duration-150 ${
-                  !filters.source
-                    ? 'bg-white text-teal-700 shadow-sm ring-1 ring-gray-200'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                All
-              </button>
-              <button
-                onClick={() => handleSourceChange('NCR')}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all duration-150 ${
-                  filters.source === 'NCR'
-                    ? 'bg-teal-600 text-white shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                Atleos
-              </button>
-              {hasCatmPermission ? (
-              <button
-                onClick={() => handleSourceChange('CATM')}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all duration-150 ${
-                  filters.source === 'CATM'
-                    ? 'bg-amber-600 text-white shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                CATM
-              </button>
-              ) : (
-              <button
-                onClick={() => requestAccess('dashboard:atr')}
-                className="px-3 py-1 text-xs font-medium rounded-md text-gray-400 hover:bg-gray-50 flex items-center gap-1"
-                title={catmPending ? 'Access request pending' : 'Request CATM access'}
-              >
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                <span className="text-[10px] text-amber-600">{catmPending ? 'Pending' : 'CATM'}</span>
-              </button>
-              )}
+        <div id="atr-dashboard-filters-panel" className="px-2.5 py-2 space-y-2">
+          <div className="rounded-lg border border-gray-200 bg-slate-50/70 px-2.5 py-1.5">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Source</span>
+              <div className="inline-flex rounded-lg bg-gray-100/80 p-0.5">
+                <button
+                  onClick={() => handleSourceChange(undefined)}
+                  className={`px-2.5 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${
+                    !filters.source
+                      ? 'bg-white text-teal-700 shadow-sm ring-1 ring-gray-200'
+                      : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => handleSourceChange('NCR')}
+                  className={`px-2.5 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${
+                    filters.source === 'NCR'
+                      ? 'bg-teal-600 text-white shadow-sm'
+                      : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  Atleos
+                </button>
+                {hasCatmPermission ? (
+                  <button
+                    onClick={() => handleSourceChange('CATM')}
+                    className={`px-2.5 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${
+                      filters.source === 'CATM'
+                        ? 'bg-amber-600 text-white shadow-sm'
+                        : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                  >
+                    CATM
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => requestAccess('dashboard:atr')}
+                    className="px-2.5 py-0.5 text-[11px] font-medium rounded-md text-gray-400 hover:bg-gray-50 flex items-center gap-1"
+                    title={catmPending ? 'Access request pending' : 'Request CATM access'}
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <span className="text-[10px] text-amber-600">{catmPending ? 'Pending' : 'CATM'}</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* All Filters in Uniform Grid */}
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 xl:grid-cols-8 gap-1.5">
             <MultiSelect
               label="Period"
               options={(options?.periods || []).map(p => String(p))}
@@ -350,14 +354,15 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
           </div>
 
           {activeFilterChips.length > 0 && (
-            <div className="pt-2 border-t border-gray-100">
+            <div className="pt-1.5 border-t border-gray-100">
+              <div className="text-[11px] text-gray-500 mb-1">Active filters (click to clear)</div>
               <div className="flex flex-wrap gap-1.5">
                 {activeFilterChips.map((chip) => (
                   <button
                     type="button"
                     key={chip.key}
                     onClick={chip.onClear}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full border border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100"
+                    className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100 transition-colors"
                     title="Click to clear this filter"
                   >
                     {chip.label}
@@ -367,6 +372,30 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {!expanded && activeFilterChips.length > 0 && (
+        <div className="px-3.5 pb-2">
+          <div className="flex flex-wrap gap-1.5">
+            {activeFilterChips.slice(0, 3).map((chip) => (
+              <button
+                type="button"
+                key={chip.key}
+                onClick={chip.onClear}
+                className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100 transition-colors"
+                title="Click to clear this filter"
+              >
+                {chip.label}
+                <span className="text-teal-500">×</span>
+              </button>
+            ))}
+            {activeFilterChips.length > 3 && (
+              <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-gray-200 bg-gray-50 text-gray-500">
+                +{activeFilterChips.length - 3} more
+              </span>
+            )}
+          </div>
         </div>
       )}
     </div>

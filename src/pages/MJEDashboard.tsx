@@ -104,7 +104,7 @@ const MJEDashboard: React.FC = () => {
     const setRegionSource = useMJEFilterStore(s => s.setRegionSource);
     const clearFilters = useMJEFilterStore(s => s.clearFilters);
     const [groupBy] = useState<'day' | 'week' | 'month'>('week');
-    const [filtersExpanded, setFiltersExpanded] = useState(true);
+    const [filtersExpanded, setFiltersExpanded] = useState(false);
 
     // --- CATM-specific state ---
     const [catmFilterOptions, setCatmFilterOptions] = useState<CATMFilterOptions | null>(null);

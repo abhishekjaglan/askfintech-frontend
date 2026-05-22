@@ -26,16 +26,23 @@ export const SourceToggle: React.FC<SourceToggleProps> = ({ source, onChange, cl
   ];
 
   return (
-    <div className={`inline-flex rounded-lg bg-gray-100 p-1 ${className}`}>
+    <div className={`relative inline-grid grid-cols-2 rounded-xl bg-white/10 border border-white/20 p-0.5 backdrop-blur-sm shadow-sm overflow-hidden ${className}`}>
+      <span
+        className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-lg bg-white/95 shadow-[0_1px_4px_rgba(0,0,0,0.18)] transition-transform duration-300 ease-out ${
+          source === 'ATR4' ? 'translate-x-full' : ''
+        }`}
+      />
       {options.map((opt) => (
         <button
+          type="button"
           key={opt.value}
           onClick={() => onChange(opt.value)}
-          className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+          className={`relative z-10 px-4 py-1.5 text-[12px] font-semibold whitespace-nowrap rounded-lg transition-colors duration-300 ${
             source === opt.value
-              ? 'bg-white text-teal-700 shadow-sm'
-              : 'text-gray-600 hover:text-gray-900'
+              ? 'text-indigo-800'
+              : 'text-white/80 hover:text-white'
           }`}
+          aria-pressed={source === opt.value}
         >
           {opt.label}
         </button>
@@ -227,31 +234,31 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
 
   return (
     <div ref={ref} className={`relative ${className}`}>
-      <label className="block text-xs text-gray-500 mb-1">{label}</label>
+      <label className="block text-[11px] text-gray-500 mb-0.5">{label}</label>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full px-3 py-2 text-left text-sm bg-white border rounded-md hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500 flex items-center justify-between ${
+        className={`w-full px-2.5 py-1.5 text-left text-xs bg-white border rounded-md hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500 flex items-center justify-between ${
           selected.length > 0 ? 'border-teal-500 bg-teal-50' : 'border-gray-200'
         }`}
       >
-        <span>{displayText}</span>
-        <span className="text-gray-400">▼</span>
+        <span className="truncate">{displayText}</span>
+        <span className="text-gray-400 text-[10px]">▼</span>
       </button>
       {isOpen && (
         <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg">
           {/* Search input */}
-          <div className="p-2 border-b border-gray-100">
+          <div className="p-1.5 border-b border-gray-100">
             <input
               ref={searchRef}
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search..."
-              className="w-full px-2 py-1.5 text-sm border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-teal-500"
+              className="w-full px-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-teal-500"
               onKeyDown={e => e.stopPropagation()}
             />
           </div>
           {/* Action buttons */}
-          <div className="flex gap-2 px-3 py-1.5 border-b border-gray-100 text-xs">
+          <div className="flex gap-2 px-2.5 py-1 border-b border-gray-100 text-[11px]">
             <button onClick={() => onChange([...options])} className="text-blue-600 hover:underline font-medium">
               All
             </button>
@@ -271,11 +278,11 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
             </button>
           </div>
           {/* Options list */}
-          <div className="max-h-60 overflow-auto">
+          <div className="max-h-52 overflow-auto">
             {filteredOptions.map((option) => (
               <label
                 key={option}
-                className={`flex items-center px-3 py-2 cursor-pointer text-sm ${
+                className={`flex items-center px-2.5 py-1.5 cursor-pointer text-xs ${
                   selected.includes(option) ? 'bg-teal-50' : 'hover:bg-gray-50'
                 }`}
               >
@@ -289,7 +296,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
               </label>
             ))}
             {filteredOptions.length === 0 && (
-              <div className="px-3 py-4 text-gray-400 text-sm text-center italic">
+              <div className="px-3 py-3 text-gray-400 text-xs text-center italic">
                 {search ? `No results for "${search}"` : 'No options'}
               </div>
             )}

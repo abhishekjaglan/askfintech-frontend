@@ -159,7 +159,7 @@ const MJEDrilldown: React.FC = () => {
     const [nextCursor, setNextCursor] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [exporting, setExporting] = useState(false);
-    const [filtersExpanded, setFiltersExpanded] = useState(true);
+    const [filtersExpanded, setFiltersExpanded] = useState(false);
     
     // Table state
     const [sorting, setSorting] = useState<SortingState>([]);
