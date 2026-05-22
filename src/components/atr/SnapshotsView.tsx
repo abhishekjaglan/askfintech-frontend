@@ -48,6 +48,7 @@ const SnapshotsView: React.FC = () => {
   const [snapshotTypeFilter, setSnapshotTypeFilter] = useState<SnapshotTypeFilter>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [nextSnapshotDate, setNextSnapshotDate] = useState<string | null>(null);
+  const [nextSnapshotBusinessDate, setNextSnapshotBusinessDate] = useState<string | null>(null);
   const [nextSnapshotTimezone, setNextSnapshotTimezone] = useState<string>(DEFAULT_SNAPSHOT_TIMEZONE);
 
   const snapshotTypeCounts = useMemo(() => {
@@ -101,37 +102,40 @@ const SnapshotsView: React.FC = () => {
         if (info.next_run_at) {
           setNextSnapshotDate(info.next_run_at);
         }
+        if (info.business_date) {
+          setNextSnapshotBusinessDate(info.business_date);
+        }
         setNextSnapshotTimezone(info.timezone || DEFAULT_SNAPSHOT_TIMEZONE);
       })
       .catch(() => { /* non-critical */ });
   }, []);
 
   const nextSnapshotLabel = useMemo(() => {
-    if (!nextSnapshotDate) return null;
-    const snapshotDate = new Date(nextSnapshotDate);
+    // Prefer business_date (the BD16 day) for display; fall back to next_run_at
+    const displayDateStr = nextSnapshotBusinessDate || nextSnapshotDate;
+    if (!displayDateStr) return null;
+    // business_date is YYYY-MM-DD (no time), next_run_at is ISO with time
+    const isDateOnly = displayDateStr.length === 10;
+    const snapshotDate = isDateOnly
+      ? new Date(displayDateStr + 'T23:59:00') // interpret as end-of-day for display
+      : new Date(displayDateStr);
     try {
       return new Intl.DateTimeFormat('en-US', {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
         year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        timeZone: nextSnapshotTimezone,
-        timeZoneName: 'short',
+        timeZone: isDateOnly ? nextSnapshotTimezone : nextSnapshotTimezone,
       }).format(snapshotDate);
     } catch {
-      return snapshotDate.toLocaleString('en-US', {
+      return snapshotDate.toLocaleDateString('en-US', {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
         year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        timeZoneName: 'short',
       });
     }
-  }, [nextSnapshotDate, nextSnapshotTimezone]);
+  }, [nextSnapshotDate, nextSnapshotBusinessDate, nextSnapshotTimezone]);
 
   // Keep selection valid for the active type filter
   useEffect(() => {
@@ -212,9 +216,9 @@ const SnapshotsView: React.FC = () => {
             <span className="text-[11px] text-emerald-800">
               Next automatic snapshot:{' '}
               <span className="font-semibold">
-                {nextSnapshotLabel}
+                End of {nextSnapshotLabel}
               </span>
-              {' '}(end of BD16 — midnight at start of next day, {nextSnapshotTimezone})
+              {' '}(midnight {nextSnapshotTimezone.replace('America/', '').replace('_', ' ')} — end of BD16)
             </span>
           </div>
         )}

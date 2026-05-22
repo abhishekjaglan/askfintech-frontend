@@ -653,6 +653,7 @@ export async function fetchKeyCalloutsSnapshot(
 
 export interface SnapshotScheduleInfo {
   next_run_at: string | null;
+  business_date: string | null;
   source: 'scheduled' | 'computed' | 'unknown';
   timezone: string;
 }
