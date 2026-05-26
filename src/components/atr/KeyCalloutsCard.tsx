@@ -225,7 +225,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
           {/* KPI Highlight Cards — MJE-style with accent borders, hover effects */}
           <div className="flex flex-wrap gap-3">
             {[
-              { label: 'Count of Recons', value: formatNumber(resolvedData.count_recons), pctChange: resolvedData.count_recons_pct_change, isInverse: false, accent: '#006D5B' },
+              { label: 'Count of Recons', value: formatNumber(resolvedData.count_recons), pctChange: resolvedData.count_recons_pct_change, isInverse: true, accent: '#006D5B' },
               { label: 'Late Reconciliations', value: formatNumber(resolvedData.count_late_recons), pctChange: resolvedData.count_late_recons_pct_change, isInverse: true, accent: '#DC143C' },
               { label: 'Average Days Late', value: Number(resolvedData.avg_days_late).toFixed(2), pctChange: resolvedData.avg_days_late_pct_change, isInverse: true, accent: '#F59E0B' },
               { label: 'Count of Rec Items', value: formatNumber(resolvedData.count_rec_items), pctChange: resolvedData.count_rec_items_pct_change, isInverse: true, accent: '#6366F1' },
@@ -263,7 +263,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                     <th
                       key={column.key}
                       className={`text-center py-2 px-3 font-medium ${
-                        column.kind === 'baseline' ? 'text-indigo-600 bg-indigo-50/50' : 'text-gray-600'
+                        column.kind === 'baseline' ? 'text-gray-900 bg-gray-50/50' : 'text-gray-600'
                       }`}
                     >
                       {column.kind === 'baseline'
@@ -305,7 +305,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                       return (
                         <td
                           key={`${row.key}-${column.key}`}
-                          className="text-center py-2 px-3 font-semibold text-indigo-700 bg-indigo-50/30"
+                          className="text-center py-2 px-3 font-semibold text-gray-900 bg-gray-50/30"
                         >
                           {baselineDisplay}
                         </td>

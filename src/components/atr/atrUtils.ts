@@ -119,13 +119,17 @@ export function buildKeyCalloutTableColumns(
 ): KeyCalloutTableColumn[] {
   const columns: KeyCalloutTableColumn[] = [];
   let insertedBaselines = false;
+  const baselinePeriods = new Set(KEY_CALLOUT_BASELINES.map((b) => b.period));
 
   historical.forEach((row) => {
-    columns.push({
-      kind: 'period',
-      key: `period-${row.period_year_month}`,
-      period: row.period_year_month,
-    });
+    // Skip periods that are covered by baselines
+    if (!baselinePeriods.has(row.period_year_month)) {
+      columns.push({
+        kind: 'period',
+        key: `period-${row.period_year_month}`,
+        period: row.period_year_month,
+      });
+    }
 
     if (!insertedBaselines && row.period_year_month === KEY_CALLOUT_BASELINE_ANCHOR_PERIOD) {
       KEY_CALLOUT_BASELINES.forEach((baseline) => {

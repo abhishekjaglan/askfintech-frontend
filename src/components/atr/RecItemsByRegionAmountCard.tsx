@@ -33,16 +33,14 @@ function sortRegions(regions: string[]): string[] {
 }
 
 function getColumnsPerRow(regionCount: number): number {
-  if (regionCount <= 4) return 4;
-  if (regionCount <= 6) return 3;
-  return 4;
+  if (regionCount <= 3) return regionCount;
+  return 3;
 }
 
 function getRowGridClass(columns: number): string {
   if (columns <= 1) return 'grid-cols-1';
   if (columns === 2) return 'grid-cols-2 lg:grid-cols-2';
-  if (columns === 3) return 'grid-cols-2 lg:grid-cols-3';
-  return 'grid-cols-2 lg:grid-cols-4';
+  return 'grid-cols-2 lg:grid-cols-3';
 }
 
 const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: externalComparePeriod }) => {
@@ -179,7 +177,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 9, color: '#666' },
+            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#555' },
           },
           {
             name: formatPeriod(curPeriod),
@@ -189,7 +187,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 9, color: '#333' },
+            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#222' },
           },
         ],
       };
@@ -223,16 +221,18 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
   const handleExportRowPNG = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    const name = rowIndex === 0 ? 'top_row' : 'bottom_row';
+    const names = ['top_row', 'middle_row', 'bottom_row'];
+    const name = names[rowIndex] ?? `row_${rowIndex + 1}`;
     await exportToPNG(row, `reconciling_items_by_region_${name}`);
   }, []);
 
   const handleExportRowPDF = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    const name = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
-    await exportToPDF(row, `reconciling_items_by_region_${rowIndex === 0 ? 'top_row' : 'bottom_row'}`, {
-      title: `Reconciling Items by Region - ${name}`,
+    const labels = ['Top Row', 'Middle Row', 'Bottom Row'];
+    const label = labels[rowIndex] ?? `Row ${rowIndex + 1}`;
+    await exportToPDF(row, `reconciling_items_by_region_${label.toLowerCase().replace(' ', '_')}`, {
+      title: `Reconciling Items by Region - ${label}`,
       orientation: 'landscape',
     });
   }, []);
@@ -241,8 +241,9 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
     const items: ExportItem[] = [
       { id: 'full', label: 'Full Visual', exportPNG: handleExportFullPNG, exportPDF: handleExportFullPDF },
     ];
+    const rowLabels = ['Top Row', 'Middle Row', 'Bottom Row'];
     regionRows.forEach((_, rowIndex) => {
-      const label = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
+      const label = rowLabels[rowIndex] ?? `Row ${rowIndex + 1}`;
       items.push({
         id: `row-${rowIndex}`,
         label,

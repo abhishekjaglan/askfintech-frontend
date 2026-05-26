@@ -28,16 +28,14 @@ function sortRegions(regions: string[]): string[] {
 }
 
 function getColumnsPerRow(regionCount: number): number {
-  if (regionCount <= 4) return 4;
-  if (regionCount <= 6) return 3;
-  return 4;
+  if (regionCount <= 3) return regionCount;
+  return 3;
 }
 
 function getRowGridClass(columns: number): string {
   if (columns <= 1) return 'grid-cols-1';
   if (columns === 2) return 'grid-cols-2 lg:grid-cols-2';
-  if (columns === 3) return 'grid-cols-2 lg:grid-cols-3';
-  return 'grid-cols-2 lg:grid-cols-4';
+  return 'grid-cols-2 lg:grid-cols-3';
 }
 
 interface Props {
@@ -114,18 +112,10 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
       const total60 = aged60Rows.reduce((sum, r) => sum + (r.item_count || 0), 0);
       region60Plus[region] = total60;
 
-      // MoM % change: total items current vs comparison period
-      const curTotal = data
-        .filter((r) => r.region === region && r.period_year_month === curPeriod)
-        .reduce((sum, r) => sum + (r.item_count || 0), 0);
-      const compTotal = data
-        .filter((r) => r.region === region && r.period_year_month === compPeriod)
-        .reduce((sum, r) => sum + (r.item_count || 0), 0);
-      if (compTotal > 0) {
-        momMap[region] = ((curTotal - compTotal) / compTotal) * 100;
-      } else {
-        momMap[region] = curTotal > 0 ? 100 : null;
-      }
+      // MoM change: use backend-computed mom_change (pct_aged_60_plus of previous - current)
+      // Positive = improvement (fewer 60+ items as % of total)
+      const rowWithMom = curData.find((d) => d.region === region && d.mom_change !== undefined && d.mom_change !== null);
+      momMap[region] = rowWithMom?.mom_change ?? null;
     });
 
     const buildChart = (regionName: string) => {
@@ -181,7 +171,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 9, color: '#666' },
+            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#555' },
           },
           {
             name: formatPeriod(curPeriod),
@@ -191,7 +181,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 9, color: '#333' },
+            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#222' },
           },
         ],
       };
@@ -232,16 +222,18 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
   const handleExportRowPNG = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    const name = rowIndex === 0 ? 'top_row' : 'bottom_row';
+    const names = ['top_row', 'middle_row', 'bottom_row'];
+    const name = names[rowIndex] ?? `row_${rowIndex + 1}`;
     await exportToPNG(row, `aging_items_summary_${name}`);
   }, []);
 
   const handleExportRowPDF = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    const name = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
-    await exportToPDF(row, `aging_items_summary_${rowIndex === 0 ? 'top_row' : 'bottom_row'}`, {
-      title: `Aging Items Summary - ${name}`,
+    const labels = ['Top Row', 'Middle Row', 'Bottom Row'];
+    const label = labels[rowIndex] ?? `Row ${rowIndex + 1}`;
+    await exportToPDF(row, `aging_items_summary_${label.toLowerCase().replace(' ', '_')}`, {
+      title: `Aging Items Summary - ${label}`,
       orientation: 'landscape',
     });
   }, []);
@@ -250,8 +242,9 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
     const items: ExportItem[] = [
       { id: 'full', label: 'Full Visual', exportPNG: handleExportFullPNG, exportPDF: handleExportFullPDF },
     ];
+    const rowLabels = ['Top Row', 'Middle Row', 'Bottom Row'];
     regionRows.forEach((_, rowIndex) => {
-      const label = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
+      const label = rowLabels[rowIndex] ?? `Row ${rowIndex + 1}`;
       items.push({
         id: `row-${rowIndex}`,
         label,
@@ -332,22 +325,22 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
                     </div>
                   </div>
                   <div className={`flex-1 text-center border rounded-md py-1.5 px-2 ${
-                    momIsPositive ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
-                    momIsNegative ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
+                    momIsPositive ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
+                    momIsNegative ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
                     'bg-gradient-to-r from-gray-50 to-white border-gray-200'
                   }`}>
                     <div className="text-[9px] text-gray-500 uppercase leading-tight">MoM Change</div>
                     <div className="flex items-center justify-center gap-0.5">
                       <span className={`text-sm ${
-                        momIsPositive ? 'text-red-500' :
-                        momIsNegative ? 'text-green-500' :
+                        momIsPositive ? 'text-green-500' :
+                        momIsNegative ? 'text-red-500' :
                         'text-gray-400'
                       }`}>
-                        {momIsPositive ? '▲' : momIsNegative ? '▼' : '—'}
+                        {momIsPositive ? '▼' : momIsNegative ? '▲' : '—'}
                       </span>
                       <span className={`text-sm font-bold ${
-                        momIsPositive ? 'text-red-600' :
-                        momIsNegative ? 'text-green-600' :
+                        momIsPositive ? 'text-green-600' :
+                        momIsNegative ? 'text-red-600' :
                         'text-gray-600'
                       }`}>
                         {momPct !== null ? `${momPct > 0 ? '+' : ''}${momPct.toFixed(1)}%` : '--'}
