@@ -505,7 +505,9 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
     { label: 'Count of Reconciling Items', key: 'count_rec_items' as const },
     { label: 'Reconciling Items Aged 60+ Days', key: 'items_aged_60_plus' as const },
   ] as const;
-  const tableColumns = useMemo(() => buildKeyCalloutTableColumns(historical), [historical]);
+  const tableColumns = useMemo(() => buildKeyCalloutTableColumns(
+    historical.filter((h) => h.period_year_month >= 202511)
+  ), [historical]);
   const historicalByPeriod = useMemo(
     () => new Map(historical.map((entry) => [entry.period_year_month, entry])),
     [historical]
@@ -540,7 +542,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
           {/* KPI Highlight Cards — MJE-style */}
           <div className="flex flex-wrap gap-3">
             {[
-              { label: 'Count of Recons', value: formatNumber(resolvedData.count_recons), pctChange: resolvedData.count_recons_pct_change, isInverse: false, accent: '#006D5B' },
+              { label: 'Count of Recons', value: formatNumber(resolvedData.count_recons), pctChange: resolvedData.count_recons_pct_change, isInverse: true, accent: '#006D5B' },
               { label: 'Late Reconciliations', value: formatNumber(resolvedData.count_late_recons), pctChange: resolvedData.count_late_recons_pct_change, isInverse: true, accent: '#DC143C' },
               { label: 'Average Days Late', value: Number(resolvedData.avg_days_late).toFixed(2), pctChange: resolvedData.avg_days_late_pct_change, isInverse: true, accent: '#F59E0B' },
               { label: 'Count of Rec Items', value: formatNumber(resolvedData.count_rec_items), pctChange: resolvedData.count_rec_items_pct_change, isInverse: true, accent: '#6366F1' },
@@ -566,9 +568,11 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
           <h4 className="text-sm font-semibold text-gray-700 mb-2">
             Key Callouts{' '}
             {historical.length > 0 &&
-              `for ${formatPeriodFull(historical[0].period_year_month)} to ${formatPeriodFull(
-                historical[historical.length - 1].period_year_month
-              )}`}
+              (() => {
+                const filtered = historical.filter((h) => h.period_year_month >= 202511);
+                if (!filtered.length) return '';
+                return `for ${formatPeriodFull(filtered[0].period_year_month)} to ${formatPeriodFull(filtered[filtered.length - 1].period_year_month)}`;
+              })()}
           </h4>
           <table className="min-w-full text-sm">
             <thead>
@@ -578,7 +582,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
                   <th
                     key={column.key}
                     className={`text-center py-2 px-3 font-medium ${
-                      column.kind === 'baseline' ? 'text-indigo-600 bg-indigo-50/50' : 'text-gray-600'
+                      column.kind === 'baseline' ? 'text-gray-900 bg-gray-50/50' : 'text-gray-600'
                     }`}
                   >
                     {column.kind === 'baseline'
@@ -620,7 +624,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
                     return (
                       <td
                         key={`${row.key}-${column.key}`}
-                        className="text-center py-2 px-3 font-semibold text-indigo-700 bg-indigo-50/30"
+                        className="text-center py-2 px-3 font-semibold text-gray-900 bg-gray-50/30"
                       >
                         {baselineDisplay}
                       </td>
@@ -653,16 +657,14 @@ function sortRegions(regions: string[]): string[] {
 }
 
 function getColumnsPerRow(regionCount: number): number {
-  if (regionCount <= 4) return 4;
-  if (regionCount <= 6) return 3;
-  return 4;
+  if (regionCount <= 3) return regionCount;
+  return 3;
 }
 
 function getRowGridClass(columns: number): string {
   if (columns <= 1) return 'grid-cols-1';
   if (columns === 2) return 'grid-cols-2 lg:grid-cols-2';
-  if (columns === 3) return 'grid-cols-2 lg:grid-cols-3';
-  return 'grid-cols-2 lg:grid-cols-4';
+  return 'grid-cols-2 lg:grid-cols-3';
 }
 
 interface RecItemsByRegionAmountSnapshotCardProps {
@@ -761,7 +763,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 9, color: '#666' },
+            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#555' },
           },
           {
             name: formatPeriod(currentPeriod),
@@ -771,7 +773,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 9, color: '#333' },
+            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#222' },
           },
         ],
       };
@@ -823,7 +825,8 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
     ];
 
     regionRows.forEach((_, rowIndex) => {
-      const label = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
+      const rowLabels = ['Top Row', 'Middle Row', 'Bottom Row'];
+      const label = rowLabels[rowIndex] ?? `Row ${rowIndex + 1}`;
       items.push({
         id: `row-${rowIndex}`,
         label,
@@ -990,21 +993,13 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
       );
       countMap[region] = aged60Rows.reduce((sum, r) => sum + (r.item_count || 0), 0);
 
-      // MoM % change: total items current vs comparison period
-      const curTotal = data
-        .filter((r) => r.region === region && r.period_year_month === currentPeriod)
-        .reduce((sum, r) => sum + (r.item_count || 0), 0);
-      const compTotal = data
-        .filter((r) => r.region === region && r.period_year_month === effectiveComp)
-        .reduce((sum, r) => sum + (r.item_count || 0), 0);
-      if (compTotal > 0) {
-        momMap[region] = ((curTotal - compTotal) / compTotal) * 100;
-      } else {
-        momMap[region] = curTotal > 0 ? 100 : null;
-      }
+      // MoM change: use backend-computed mom_change (pct_aged_60_plus of previous - current)
+      // Positive = improvement (fewer 60+ items as % of total)
+      const rowWithMom = data.find((d) => d.region === region && d.period_year_month === currentPeriod && d.mom_change !== undefined && d.mom_change !== null);
+      momMap[region] = rowWithMom?.mom_change ?? null;
     }
     return { pctAged60Plus: pctMap, items60Plus: countMap, momPctChange: momMap };
-  }, [data, regions, currentPeriod, effectiveComp]);
+  }, [data, regions, currentPeriod]);
 
   const getChartOption = (region: string) => {
     const regionData = data.filter((r) => r.region === region);
@@ -1047,7 +1042,7 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
           barWidth: '25%',
           barGap: '30%',
           barCategoryGap: '40%',
-          label: { show: true, position: 'top', fontSize: 9, color: '#666' },
+          label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#555' },
         },
         {
           name: formatPeriod(currentPeriod),
@@ -1057,7 +1052,7 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
           barWidth: '25%',
           barGap: '30%',
           barCategoryGap: '40%',
-          label: { show: true, position: 'top', fontSize: 9, color: '#333' },
+          label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#222' },
         },
       ],
     };
@@ -1106,8 +1101,9 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
     const items: ExportItem[] = [
       { id: 'full', label: 'Full Visual', exportPNG: handleExportFullPNG, exportPDF: handleExportFullPDF },
     ];
+    const rowLabels = ['Top Row', 'Middle Row', 'Bottom Row'];
     regionRows.forEach((_, rowIndex) => {
-      const label = rowIndex === 0 ? 'Top Row' : 'Bottom Row';
+      const label = rowLabels[rowIndex] ?? `Row ${rowIndex + 1}`;
       items.push({
         id: `row-${rowIndex}`,
         label,
@@ -1186,22 +1182,22 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
                     </div>
                   </div>
                   <div className={`flex-1 text-center border rounded-md py-1.5 px-2 ${
-                    momIsPositive ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
-                    momIsNegative ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
+                    momIsPositive ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
+                    momIsNegative ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
                     'bg-gradient-to-r from-gray-50 to-white border-gray-200'
                   }`}>
                     <div className="text-[9px] text-gray-500 uppercase leading-tight">MoM Change</div>
                     <div className="flex items-center justify-center gap-0.5">
                       <span className={`text-sm ${
-                        momIsPositive ? 'text-red-500' :
-                        momIsNegative ? 'text-green-500' :
+                        momIsPositive ? 'text-green-500' :
+                        momIsNegative ? 'text-red-500' :
                         'text-gray-400'
                       }`}>
-                        {momIsPositive ? '▲' : momIsNegative ? '▼' : '—'}
+                        {momIsPositive ? '▼' : momIsNegative ? '▲' : '—'}
                       </span>
                       <span className={`text-sm font-bold ${
-                        momIsPositive ? 'text-red-600' :
-                        momIsNegative ? 'text-green-600' :
+                        momIsPositive ? 'text-green-600' :
+                        momIsNegative ? 'text-red-600' :
                         'text-gray-600'
                       }`}>
                         {momPct !== null ? `${momPct > 0 ? '+' : ''}${momPct.toFixed(1)}%` : '--'}

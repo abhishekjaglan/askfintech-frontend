@@ -551,6 +551,7 @@ export interface AgingRegionSummaryRow {
   period_year_month: number;
   item_count: number;
   pct_aged_60_plus: number | null;
+  mom_change?: number | null;
 }
 
 // =============================================================================
