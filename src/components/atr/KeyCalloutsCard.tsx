@@ -255,19 +255,19 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                   historical[historical.length - 1].period_year_month
                 )}`}
             </h4>
-            <table className="min-w-full text-sm">
+            <table className="w-full text-xs border-collapse table-fixed">
               <thead>
                 <tr className="border-b border-gray-200">
-                  <th className="text-left py-2 px-3 font-medium text-gray-600"></th>
+                  <th className="text-left py-1 px-1.5 font-medium text-gray-600 w-[200px]"></th>
                   {tableColumns.map((column) => (
                     <th
                       key={column.key}
-                      className={`text-center py-2 px-3 font-medium ${
+                      className={`text-center py-1 px-1.5 font-medium ${
                         column.kind === 'baseline' ? 'text-gray-900 bg-gray-50/50' : 'text-gray-600'
                       }`}
                     >
                       {column.kind === 'baseline'
-                        ? `Baseline ${column.baseline.shortLabel}`
+                        ? column.baseline.shortLabel
                         : formatPeriod(column.period)}
                     </th>
                   ))}
@@ -279,7 +279,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                     key={row.key}
                     className={`border-b border-gray-100 ${idx % 2 === 1 ? 'bg-gray-50' : ''}`}
                   >
-                    <td className="py-2 px-3 font-medium text-gray-700">{row.label}</td>
+                    <td className="py-1 px-1.5 font-medium text-gray-700">{row.label}</td>
                     {tableColumns.map((column) => {
                       if (column.kind === 'period') {
                         const historicalEntry = historicalByPeriod.get(column.period);
@@ -291,7 +291,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                               : '-'
                             : formatNumber(typeof periodValue === 'number' ? periodValue : null);
                         return (
-                          <td key={`${row.key}-${column.key}`} className="text-center py-2 px-3">
+                          <td key={`${row.key}-${column.key}`} className="text-center py-1 px-1.5">
                             {display}
                           </td>
                         );
@@ -305,7 +305,7 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
                       return (
                         <td
                           key={`${row.key}-${column.key}`}
-                          className="text-center py-2 px-3 font-semibold text-gray-900 bg-gray-50/30"
+                          className="text-center py-1 px-1.5 font-semibold text-gray-900 bg-gray-50/30"
                         >
                           {baselineDisplay}
                         </td>
