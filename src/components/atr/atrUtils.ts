@@ -75,7 +75,7 @@ export interface KeyCalloutBaseline {
 export const KEY_CALLOUT_BASELINES: KeyCalloutBaseline[] = [
   {
     period: 202511,
-    label: 'Baseline Nov 25',
+    label: 'Nov 25',
     shortLabel: 'Nov 25',
     values: {
       count_recons: 6626,
@@ -87,7 +87,7 @@ export const KEY_CALLOUT_BASELINES: KeyCalloutBaseline[] = [
   },
   {
     period: 202512,
-    label: 'Baseline Dec 25',
+    label: 'Dec 25',
     shortLabel: 'Dec 25',
     values: {
       count_recons: 6330,
