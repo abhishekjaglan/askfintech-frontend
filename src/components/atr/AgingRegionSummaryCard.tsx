@@ -113,8 +113,8 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
       const total60 = aged60Rows.reduce((sum, r) => sum + (r.item_count || 0), 0);
       region60Plus[region] = total60;
 
-      // MoM change: use backend-computed mom_change (pct_aged_60_plus of previous - current)
-      // Positive = improvement (fewer 60+ items as % of total)
+      // MoM change: use backend-computed mom_change (pct_aged_60_plus of current - previous)
+      // Positive = worsening (more 60+ items as % of total). Negative = improvement.
       const rowWithMom = curData.find((d) => d.region === region && d.mom_change !== undefined && d.mom_change !== null);
       momMap[region] = rowWithMom?.mom_change ?? null;
     });
@@ -325,22 +325,22 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
                     </div>
                   </div>
                   <div className={`flex-1 text-center border rounded-md py-1.5 px-2 ${
-                    momIsPositive ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
-                    momIsNegative ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
+                    momIsPositive ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
+                    momIsNegative ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
                     'bg-gradient-to-r from-gray-50 to-white border-gray-200'
                   }`}>
                     <div className="text-[10px] text-gray-500 uppercase leading-tight font-semibold">MoM Change</div>
                     <div className="flex items-center justify-center gap-0.5">
                       <span className={`text-base ${
-                        momIsPositive ? 'text-green-500' :
-                        momIsNegative ? 'text-red-500' :
+                        momIsPositive ? 'text-red-500' :
+                        momIsNegative ? 'text-green-500' :
                         'text-gray-400'
                       }`}>
-                        {momIsPositive ? '▼' : momIsNegative ? '▲' : '—'}
+                        {momIsPositive ? '▲' : momIsNegative ? '▼' : '—'}
                       </span>
                       <span className={`text-base font-bold ${
-                        momIsPositive ? 'text-green-600' :
-                        momIsNegative ? 'text-red-600' :
+                        momIsPositive ? 'text-red-600' :
+                        momIsNegative ? 'text-green-600' :
                         'text-gray-600'
                       }`}>
                         {momPct !== null ? `${momPct > 0 ? '+' : ''}${momPct.toFixed(1)}%` : '--'}

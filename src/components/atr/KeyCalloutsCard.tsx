@@ -15,6 +15,7 @@ import {
   calculateBaselinePctChange,
   buildKeyCalloutTableColumns,
 } from './atrUtils';
+
 import {
   fetchKeyCallouts,
   fetchKeyCalloutsHistorical,
@@ -114,9 +115,39 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
     };
   }, [data, selectedBaseline]);
 
-  const ChangeIndicator: React.FC<{ pctChange: number | null; isInverse?: boolean }> = ({
+  const prevPeriodLabel = useMemo(() => {
+    if (!data || !historical.length) return '';
+    const currentPeriod = data.current_period;
+    const sortedPeriods = [...new Set(historical.map(h => h.period_year_month))].sort((a, b) => a - b);
+    const idx = sortedPeriods.indexOf(currentPeriod);
+    if (idx > 0) return formatPeriod(sortedPeriods[idx - 1]!);
+    return '';
+  }, [data, historical]);
+
+  const prevPeriodPctChanges = useMemo(() => {
+    if (!data || !historical.length) return null;
+    const currentPeriod = data.current_period;
+    const sortedPeriods = [...new Set(historical.map(h => h.period_year_month))].sort((a, b) => a - b);
+    const idx = sortedPeriods.indexOf(currentPeriod);
+    if (idx <= 0) return null;
+
+    const prevPeriod = sortedPeriods[idx - 1]!;
+    const prevRow = historical.find(h => h.period_year_month === prevPeriod);
+    if (!prevRow) return null;
+
+    return {
+      count_recons: calculateBaselinePctChange(data.count_recons, prevRow.count_recons),
+      count_late_recons: calculateBaselinePctChange(data.count_late_recons, prevRow.count_late_recons),
+      avg_days_late: calculateBaselinePctChange(data.avg_days_late, prevRow.avg_days_late ?? 0),
+      count_rec_items: calculateBaselinePctChange(data.count_rec_items, prevRow.count_rec_items),
+      items_aged_60_plus: calculateBaselinePctChange(data.items_aged_60_plus, prevRow.items_aged_60_plus),
+    };
+  }, [data, historical]);
+
+  const ChangeIndicator: React.FC<{ pctChange: number | null; isInverse?: boolean; label?: string }> = ({
     pctChange,
     isInverse = false,
+    label,
   }) => {
     if (pctChange === null || pctChange === undefined)
       return <span className="text-gray-400">--</span>;
@@ -125,10 +156,10 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
     const good = isInverse ? isDown : isUp;
     const bad = isInverse ? isUp : isDown;
     const color = bad ? 'text-red-600' : good ? 'text-green-600' : 'text-gray-500';
-    const arrow = isUp ? '↑' : isDown ? '↓' : '';
+    const arrow = isUp ? '▲' : isDown ? '▼' : '';
     return (
-      <span className={`text-xs font-medium ${color}`}>
-        {arrow} {Math.abs(pctChange)}% vs {compLabel}
+      <span className={`text-sm font-bold ${color}`}>
+        {arrow} {Math.abs(pctChange)}% {label ?? `vs ${compLabel}`}
       </span>
     );
   };
@@ -223,27 +254,64 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
       {resolvedData && (
         <div className="space-y-6" ref={cardContentRef}>
           {/* KPI Highlight Cards — MJE-style with accent borders, hover effects */}
-          <div className="flex flex-wrap gap-3">
-            {[
-              { label: 'Count of Recons', value: formatNumber(resolvedData.count_recons), pctChange: resolvedData.count_recons_pct_change, isInverse: true, accent: '#006D5B' },
-              { label: 'Late Reconciliations', value: formatNumber(resolvedData.count_late_recons), pctChange: resolvedData.count_late_recons_pct_change, isInverse: true, accent: '#DC143C' },
-              { label: 'Average Days Late', value: Number(resolvedData.avg_days_late).toFixed(2), pctChange: resolvedData.avg_days_late_pct_change, isInverse: true, accent: '#F59E0B' },
-              { label: 'Count of Rec Items', value: formatNumber(resolvedData.count_rec_items), pctChange: resolvedData.count_rec_items_pct_change, isInverse: true, accent: '#6366F1' },
-              { label: 'Items Aged 60+ Days', value: formatNumber(resolvedData.items_aged_60_plus), pctChange: resolvedData.items_aged_60_plus_pct_change, isInverse: true, accent: '#E11D48' },
-            ].map((kpi) => (
-              <div
-                key={kpi.label}
-                className="group flex-1 min-w-[155px] relative overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 py-4 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg cursor-default"
-                style={{ borderTopWidth: 3, borderTopColor: kpi.accent }}
-              >
-                <div className="absolute -top-6 -right-6 w-16 h-16 rounded-full opacity-[0.06]" style={{ background: kpi.accent }} />
-                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">{kpi.label}</div>
-                <div className="text-2xl font-extrabold text-gray-900 leading-tight tracking-tight">{kpi.value}</div>
-                <div className="mt-1.5">
-                  <ChangeIndicator pctChange={kpi.pctChange} isInverse={kpi.isInverse} />
+          <div className="space-y-4">
+            {/* Section: vs Baseline */}
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-2 px-1">
+                Current Period vs {compLabel} (Baseline)
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {[
+                  { label: 'Count of Recons', value: formatNumber(resolvedData.count_recons), pctChange: resolvedData.count_recons_pct_change, isInverse: true, accent: '#006D5B' },
+                  { label: 'Late Reconciliations', value: formatNumber(resolvedData.count_late_recons), pctChange: resolvedData.count_late_recons_pct_change, isInverse: true, accent: '#DC143C' },
+                  { label: 'Average Days Late', value: Number(resolvedData.avg_days_late).toFixed(2), pctChange: resolvedData.avg_days_late_pct_change, isInverse: true, accent: '#F59E0B' },
+                  { label: 'Count of Rec Items', value: formatNumber(resolvedData.count_rec_items), pctChange: resolvedData.count_rec_items_pct_change, isInverse: true, accent: '#6366F1' },
+                  { label: 'Items Aged 60+ Days', value: formatNumber(resolvedData.items_aged_60_plus), pctChange: resolvedData.items_aged_60_plus_pct_change, isInverse: true, accent: '#E11D48' },
+                ].map((kpi) => (
+                  <div
+                    key={kpi.label}
+                    className="group flex-1 min-w-[155px] relative overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 py-4 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg cursor-default"
+                    style={{ borderTopWidth: 3, borderTopColor: kpi.accent }}
+                  >
+                    <div className="absolute -top-6 -right-6 w-16 h-16 rounded-full opacity-[0.06]" style={{ background: kpi.accent }} />
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">{kpi.label}</div>
+                    <div className="text-2xl font-semibold text-gray-900 leading-tight tracking-tight">{kpi.value}</div>
+                    <div className="mt-1.5">
+                      <ChangeIndicator pctChange={kpi.pctChange} isInverse={kpi.isInverse} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Section: vs Previous Period */}
+            {prevPeriodPctChanges && (
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-2 px-1">
+                  Current Period vs {prevPeriodLabel} (Previous Period)
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  {[
+                    { label: 'Count of Recons', pctChange: prevPeriodPctChanges.count_recons, isInverse: true, accent: '#006D5B' },
+                    { label: 'Late Reconciliations', pctChange: prevPeriodPctChanges.count_late_recons, isInverse: true, accent: '#DC143C' },
+                    { label: 'Average Days Late', pctChange: prevPeriodPctChanges.avg_days_late, isInverse: true, accent: '#F59E0B' },
+                    { label: 'Count of Rec Items', pctChange: prevPeriodPctChanges.count_rec_items, isInverse: true, accent: '#6366F1' },
+                    { label: 'Items Aged 60+ Days', pctChange: prevPeriodPctChanges.items_aged_60_plus, isInverse: true, accent: '#E11D48' },
+                  ].map((kpi) => (
+                    <div
+                      key={`prev-${kpi.label}`}
+                      className="group flex-1 min-w-[155px] relative overflow-hidden rounded-2xl border border-gray-100 bg-gray-50/50 px-5 py-3 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-default"
+                      style={{ borderTopWidth: 3, borderTopColor: kpi.accent, opacity: 0.95 }}
+                    >
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">{kpi.label}</div>
+                      <div className="mt-1">
+                        <ChangeIndicator pctChange={kpi.pctChange} isInverse={kpi.isInverse} label={`vs ${prevPeriodLabel}`} />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            ))}
+            )}
           </div>
 
           {/* Historical Table with Baselines next to corresponding periods */}

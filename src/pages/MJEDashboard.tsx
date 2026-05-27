@@ -130,9 +130,7 @@ const MJEDashboard: React.FC = () => {
         const base: MJEFilters = { ...filters };
 
         // Reversal filter
-        if (reversalMode !== 'include') {
-            base.includeReversals = reversalMode;
-        }
+        base.includeReversals = reversalMode;
 
         // Region source toggle
         if (regionSource !== 'company') {
@@ -157,9 +155,7 @@ const MJEDashboard: React.FC = () => {
     // --- CATM effective filters ---
     const catmEffectiveFilters = useMemo((): CATMFilters => {
         const base: CATMFilters = { ...catmFilters };
-        if (catmReversalMode !== 'include') {
-            base.includeReversals = catmReversalMode;
-        }
+        base.includeReversals = catmReversalMode;
         return base;
     }, [catmFilters, catmReversalMode]);
 
