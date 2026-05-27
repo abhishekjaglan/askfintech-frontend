@@ -45,7 +45,7 @@ const SnapshotsView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadingSnapshot, setLoadingSnapshot] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [snapshotTypeFilter, setSnapshotTypeFilter] = useState<SnapshotTypeFilter>('all');
+  const [snapshotTypeFilter, setSnapshotTypeFilter] = useState<SnapshotTypeFilter>('automatic');
   const [searchTerm, setSearchTerm] = useState('');
   const [nextSnapshotDate, setNextSnapshotDate] = useState<string | null>(null);
   const [nextSnapshotBusinessDate, setNextSnapshotBusinessDate] = useState<string | null>(null);
@@ -476,7 +476,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
     const color = bad ? 'text-red-600' : good ? 'text-green-600' : 'text-gray-500';
     const arrow = isUp ? '↑' : isDown ? '↓' : '';
     return (
-      <span className={`text-xs font-medium ${color}`}>
+      <span className={`text-sm font-medium ${color}`}>
         {arrow} {Math.abs(pctChange)}% vs {compLabel}
       </span>
     );
@@ -550,12 +550,12 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
             ].map((kpi) => (
               <div
                 key={kpi.label}
-                className="group flex-1 min-w-[155px] relative overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 py-4 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg cursor-default"
+                className="group flex-1 min-w-[170px] relative overflow-hidden rounded-2xl border border-gray-200 bg-white px-6 py-5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg cursor-default"
                 style={{ borderTopWidth: 3, borderTopColor: kpi.accent }}
               >
                 <div className="absolute -top-6 -right-6 w-16 h-16 rounded-full opacity-[0.06]" style={{ background: kpi.accent }} />
-                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">{kpi.label}</div>
-                <div className="text-2xl font-extrabold text-gray-900 leading-tight tracking-tight">{kpi.value}</div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-1">{kpi.label}</div>
+                <div className="text-[2.1rem] font-extrabold text-gray-900 leading-tight tracking-tight">{kpi.value}</div>
                 <div className="mt-1.5">
                   <ChangeIndicator pctChange={kpi.pctChange} isInverse={kpi.isInverse} />
                 </div>
@@ -574,14 +574,14 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
                 return `for ${formatPeriodFull(filtered[0].period_year_month)} to ${formatPeriodFull(filtered[filtered.length - 1].period_year_month)}`;
               })()}
           </h4>
-          <table className="w-full text-xs border-collapse table-fixed">
+          <table className="w-full text-sm border-collapse table-fixed">
             <thead>
               <tr className="border-b border-gray-200">
-                <th className="text-left py-1 px-1.5 font-medium text-gray-600 w-[200px]"></th>
+                <th className="text-left py-1.5 px-2 font-medium text-gray-600 w-[220px]"></th>
                 {tableColumns.map((column) => (
                   <th
                     key={column.key}
-                    className={`text-center py-1 px-1.5 font-medium ${
+                    className={`text-center py-1.5 px-2 font-medium ${
                       column.kind === 'baseline' ? 'text-gray-900 bg-gray-50/50' : 'text-gray-600'
                     }`}
                   >
@@ -598,7 +598,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
                   key={row.key}
                   className={`border-b border-gray-100 ${idx % 2 === 1 ? 'bg-gray-50' : ''}`}
                 >
-                  <td className="py-1 px-1.5 font-medium text-gray-700">{row.label}</td>
+                  <td className="py-1.5 px-2 font-medium text-gray-700">{row.label}</td>
                   {tableColumns.map((column) => {
                     if (column.kind === 'period') {
                       const historicalEntry = historicalByPeriod.get(column.period);
@@ -610,7 +610,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
                             : '-'
                           : formatNumber(typeof periodValue === 'number' ? periodValue : null);
                       return (
-                        <td key={`${row.key}-${column.key}`} className="text-center py-1 px-1.5">
+                        <td key={`${row.key}-${column.key}`} className="text-center py-1.5 px-2">
                           {display}
                         </td>
                       );
@@ -624,7 +624,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
                     return (
                       <td
                         key={`${row.key}-${column.key}`}
-                        className="text-center py-1 px-1.5 font-semibold text-gray-900 bg-gray-50/30"
+                        className="text-center py-1.5 px-2 font-semibold text-gray-900 bg-gray-50/30"
                       >
                         {baselineDisplay}
                       </td>
@@ -656,15 +656,16 @@ function sortRegions(regions: string[]): string[] {
   });
 }
 
-function getColumnsPerRow(regionCount: number): number {
-  if (regionCount <= 3) return regionCount;
-  return 3;
+function buildRegionRows(regions: string[]): string[][] {
+  if (regions.length <= 4) return [regions];
+  return [regions.slice(0, 4), regions.slice(4)];
 }
 
 function getRowGridClass(columns: number): string {
   if (columns <= 1) return 'grid-cols-1';
   if (columns === 2) return 'grid-cols-2 lg:grid-cols-2';
-  return 'grid-cols-2 lg:grid-cols-3';
+  if (columns === 3) return 'grid-cols-2 lg:grid-cols-3';
+  return 'grid-cols-2 lg:grid-cols-4';
 }
 
 interface RecItemsByRegionAmountSnapshotCardProps {
@@ -739,20 +740,20 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
         legend: {
           data: [formatPeriod(effectiveComp), formatPeriod(currentPeriod)],
           bottom: 0,
-          textStyle: { fontSize: 9 },
-          itemWidth: 10,
-          itemHeight: 10,
+          textStyle: { fontSize: 11 },
+          itemWidth: 12,
+          itemHeight: 14,
         },
-        grid: { left: 60, right: 15, top: 15, bottom: 40 },
-        xAxis: { type: 'category', data: THRESHOLD_ORDER, axisLabel: { fontSize: 9 } },
+        grid: { left: 50, right: 8, top: 25, bottom: 50 },
+        xAxis: { type: 'category', data: THRESHOLD_ORDER.map((t) => t.replace('$', 'USD ')), axisLabel: { fontSize: 12 } },
         yAxis: {
           type: 'value',
           name: 'Count of Recon Items',
           nameLocation: 'middle',
           nameRotate: 90,
-          nameGap: 42,
-          nameTextStyle: { fontSize: 9, color: '#666' },
-          axisLabel: { fontSize: 9 },
+          nameGap: 38,
+          nameTextStyle: { fontSize: 11, color: '#666' },
+          axisLabel: { fontSize: 11 },
         },
         series: [
           {
@@ -763,7 +764,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#555' },
+            label: { show: true, position: 'top', fontSize: 14, fontWeight: 'bold', color: '#555' },
           },
           {
             name: formatPeriod(currentPeriod),
@@ -773,7 +774,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#222' },
+            label: { show: true, position: 'top', fontSize: 14, fontWeight: 'bold', color: '#222' },
           },
         ],
       };
@@ -782,14 +783,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
     return { regions: allRegions, regionTotals: totals, compTotals: comparisonTotals, buildRegionChart: buildChart };
   }, [data, currentPeriod, effectiveComp]);
 
-  const columnsPerRow = useMemo(() => getColumnsPerRow(regions.length), [regions.length]);
-  const regionRows = useMemo(() => {
-    const rows: string[][] = [];
-    for (let index = 0; index < regions.length; index += columnsPerRow) {
-      rows.push(regions.slice(index, index + columnsPerRow));
-    }
-    return rows;
-  }, [regions, columnsPerRow]);
+  const regionRows = useMemo(() => buildRegionRows(regions), [regions]);
 
   const handleExportFullPNG = useCallback(async () => {
     if (!contentRef.current) return;
@@ -825,7 +819,9 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
     ];
 
     regionRows.forEach((_, rowIndex) => {
-      const rowLabels = ['Top Row', 'Middle Row', 'Bottom Row'];
+      const rowLabels = regionRows.length === 2
+        ? ['Top Row', 'Bottom Row']
+        : ['Top Row', 'Middle Row', 'Bottom Row'];
       const label = rowLabels[rowIndex] ?? `Row ${rowIndex + 1}`;
       items.push({
         id: `row-${rowIndex}`,
@@ -879,7 +875,7 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
             ref={(el) => {
               rowRefs.current[rowIndex] = el;
             }}
-            className={`grid ${getRowGridClass(Math.min(columnsPerRow, rowRegions.length))} gap-5`}
+            className={`grid ${getRowGridClass(rowRegions.length)} gap-4`}
           >
             {rowRegions.map((region) => {
             const curTotal = regionTotals[region] || 0;
@@ -890,23 +886,23 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
             const isNeutral = momDelta === 0;
 
             return (
-              <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
+              <div key={region} className="border border-gray-200 rounded-lg p-4 bg-white shadow-sm">
                 <div className="flex gap-2 mb-2">
-                  <div className={`flex-1 text-center border rounded-md py-2 ${
+                  <div className={`flex-1 text-center border rounded-md py-2.5 ${
                     isPositive ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
                     isNegative ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
                     'bg-gradient-to-r from-gray-50 to-white border-gray-200'
                   }`}>
-                    <div className="text-[10px] text-gray-500 uppercase tracking-wide">MoM Change</div>
+                    <div className="text-[11px] text-gray-500 uppercase tracking-wide">MoM Change</div>
                     <div className="flex items-center justify-center gap-1">
-                      <span className={`text-lg ${
+                      <span className={`text-xl ${
                         isPositive ? 'text-red-500' :
                         isNegative ? 'text-green-500' :
                         'text-gray-400'
                       }`}>
                         {isPositive ? '▲' : isNegative ? '▼' : '—'}
                       </span>
-                      <span className={`text-lg font-bold ${
+                      <span className={`text-xl font-bold ${
                         isPositive ? 'text-red-600' :
                         isNegative ? 'text-green-600' :
                         'text-gray-600'
@@ -916,19 +912,19 @@ const RecItemsByRegionAmountSnapshotCard: React.FC<RecItemsByRegionAmountSnapsho
                     </div>
                   </div>
 
-                  <div className="flex-1 text-center bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2">
-                    <div className="text-[10px] text-teal-700 uppercase tracking-wide">Total</div>
-                    <div className="text-lg font-bold text-gray-900">
+                  <div className="flex-1 text-center bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2.5">
+                    <div className="text-[11px] text-teal-700 uppercase tracking-wide">Total</div>
+                    <div className="text-xl font-bold text-gray-900">
                       {formatNumber(curTotal)}
                     </div>
                   </div>
                 </div>
 
-                <h5 className="text-center text-sm font-semibold text-gray-700 mb-1">{region}</h5>
+                <h5 className="text-center text-base font-semibold text-gray-700 mb-1">{region}</h5>
                 {data.filter((d) => d.region === region).length > 0 ? (
-                  <ReactECharts option={buildRegionChart(region)} style={{ height: 220 }} notMerge />
+                  <ReactECharts option={buildRegionChart(region)} style={{ height: 300 }} notMerge />
                 ) : (
-                  <div className="h-[220px] flex items-center justify-center text-gray-400 text-sm">
+                  <div className="h-[300px] flex items-center justify-center text-gray-400 text-sm">
                     No data
                   </div>
                 )}
@@ -1018,20 +1014,20 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
       legend: {
         data: [formatPeriod(effectiveComp), formatPeriod(currentPeriod)],
         bottom: 0,
-        textStyle: { fontSize: 9 },
-        itemWidth: 10,
-        itemHeight: 10,
+        textStyle: { fontSize: 12 },
+        itemWidth: 14,
+        itemHeight: 14,
       },
-      grid: { left: 60, right: 15, top: 15, bottom: 40 },
-      xAxis: { type: 'category', data: bucketLabels, axisLabel: { fontSize: 9 } },
+      grid: { left: 50, right: 8, top: 25, bottom: 50 },
+      xAxis: { type: 'category', data: bucketLabels, axisLabel: { fontSize: 12 } },
       yAxis: {
         type: 'value',
         name: 'Count of Recon Items',
         nameLocation: 'middle',
         nameRotate: 90,
-        nameGap: 42,
-        nameTextStyle: { fontSize: 9, color: '#666' },
-        axisLabel: { fontSize: 9 },
+        nameGap: 38,
+        nameTextStyle: { fontSize: 11, color: '#666' },
+        axisLabel: { fontSize: 11 },
       },
       series: [
         {
@@ -1042,7 +1038,7 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
           barWidth: '25%',
           barGap: '30%',
           barCategoryGap: '40%',
-          label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#555' },
+          label: { show: true, position: 'top', fontSize: 14, fontWeight: 'bold', color: '#555' },
         },
         {
           name: formatPeriod(currentPeriod),
@@ -1052,22 +1048,13 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
           barWidth: '25%',
           barGap: '30%',
           barCategoryGap: '40%',
-          label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#222' },
+          label: { show: true, position: 'top', fontSize: 14, fontWeight: 'bold', color: '#222' },
         },
       ],
     };
   };
 
-  const gridCols =
-    getColumnsPerRow(regions.length);
-
-  const regionRows = useMemo(() => {
-    const rows: string[][] = [];
-    for (let index = 0; index < regions.length; index += gridCols) {
-      rows.push(regions.slice(index, index + gridCols));
-    }
-    return rows;
-  }, [gridCols, regions]);
+  const regionRows = useMemo(() => buildRegionRows(regions), [regions]);
 
   const handleExportFullPNG = useCallback(async () => {
     if (!contentRef.current) return;
@@ -1101,7 +1088,9 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
     const items: ExportItem[] = [
       { id: 'full', label: 'Full Visual', exportPNG: handleExportFullPNG, exportPDF: handleExportFullPDF },
     ];
-    const rowLabels = ['Top Row', 'Middle Row', 'Bottom Row'];
+    const rowLabels = regionRows.length === 2
+      ? ['Top Row', 'Bottom Row']
+      : ['Top Row', 'Middle Row', 'Bottom Row'];
     regionRows.forEach((_, rowIndex) => {
       const label = rowLabels[rowIndex] ?? `Row ${rowIndex + 1}`;
       items.push({
@@ -1156,7 +1145,7 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
             ref={(el) => {
               rowRefs.current[rowIndex] = el;
             }}
-            className={`grid ${getRowGridClass(Math.min(gridCols, rowRegions.length))} gap-5`}
+            className={`grid ${getRowGridClass(rowRegions.length)} gap-4`}
           >
             {rowRegions.map((region) => {
              const pct = pctAged60Plus[region];
@@ -1167,35 +1156,35 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
              const momIsNegative = momPct !== null && momPct < 0;
 
             return (
-              <div key={region} className="border border-gray-200 rounded-lg p-3 bg-white shadow-sm">
+              <div key={region} className="border border-gray-200 rounded-lg p-4 bg-white shadow-sm">
                 <div className="flex gap-2 mb-2">
-                  <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-1.5 px-2 text-center">
-                    <div className="text-[9px] text-teal-700 uppercase leading-tight">Items 60+ Days</div>
-                    <div className="text-lg font-bold text-gray-900">
+                  <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2 px-2 text-center">
+                    <div className="text-[10px] text-teal-700 uppercase leading-tight">Items 60+ Days</div>
+                    <div className="text-xl font-bold text-gray-900">
                       {count60 !== null ? formatNumber(count60) : '--'}
                     </div>
                   </div>
-                  <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-1.5 px-2 text-center">
-                    <div className="text-[9px] text-teal-700 uppercase leading-tight">% of Total</div>
-                    <div className="text-lg font-bold text-gray-900">
+                  <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2 px-2 text-center">
+                    <div className="text-[10px] text-teal-700 uppercase leading-tight">% of Total</div>
+                    <div className="text-xl font-bold text-gray-900">
                       {pctNum !== null && !isNaN(pctNum) ? `${pctNum.toFixed(1)}%` : '--'}
                     </div>
                   </div>
-                  <div className={`flex-1 text-center border rounded-md py-1.5 px-2 ${
+                  <div className={`flex-1 text-center border rounded-md py-2 px-2 ${
                     momIsPositive ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
                     momIsNegative ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
                     'bg-gradient-to-r from-gray-50 to-white border-gray-200'
                   }`}>
-                    <div className="text-[9px] text-gray-500 uppercase leading-tight">MoM Change</div>
+                    <div className="text-[10px] text-gray-500 uppercase leading-tight">MoM Change</div>
                     <div className="flex items-center justify-center gap-0.5">
-                      <span className={`text-sm ${
+                      <span className={`text-base ${
                         momIsPositive ? 'text-green-500' :
                         momIsNegative ? 'text-red-500' :
                         'text-gray-400'
                       }`}>
                         {momIsPositive ? '▼' : momIsNegative ? '▲' : '—'}
                       </span>
-                      <span className={`text-sm font-bold ${
+                      <span className={`text-base font-bold ${
                         momIsPositive ? 'text-green-600' :
                         momIsNegative ? 'text-red-600' :
                         'text-gray-600'
@@ -1205,11 +1194,11 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
                     </div>
                   </div>
                 </div>
-                <h5 className="text-center text-sm font-semibold text-gray-700 mb-1">{region}</h5>
+                <h5 className="text-center text-base font-semibold text-gray-700 mb-1">{region}</h5>
                 {data.filter((d) => d.region === region).length > 0 ? (
-                  <ReactECharts option={getChartOption(region)} style={{ height: 220 }} notMerge />
+                  <ReactECharts option={getChartOption(region)} style={{ height: 300 }} notMerge />
                 ) : (
-                  <div className="h-[220px] flex items-center justify-center text-gray-400 text-sm">
+                  <div className="h-[300px] flex items-center justify-center text-gray-400 text-sm">
                     No data
                   </div>
                 )}

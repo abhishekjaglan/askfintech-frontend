@@ -44,10 +44,28 @@ import { exportToCSV } from '../../utils/exportUtils';
 
 const AGING_BRACKETS = ['0-30', '31-60', '61-90', '91-180', '180+'];
 const DOLLAR_BRACKETS = ['$<10K', '$10K-100K', '$>100K'];
+const DOLLAR_BRACKET_LABELS: Record<string, string> = {
+  '$<10K': '<10K USD',
+  '$10K-100K': '10K-100K USD',
+  '$>100K': '>100K USD',
+};
 
 // ATR4 Key Callouts fixed scope filters applied in ATR4 view
 const ATR4_FIXED_ITEM_TYPES = ['Adjustment to Source System', 'Adjustment to Subsystem'];
 const ATR4_EXCLUDED_RECONCILING_TYPES = ['Timing Variance'];
+
+function formatDollarBracketLabel(bucket: string | null | undefined): string {
+  if (!bucket) return '-';
+  return DOLLAR_BRACKET_LABELS[bucket] ?? bucket;
+}
+
+function formatLocalAmount(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '-';
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
 
 // =============================================================================
 // COLUMN FILTER DROPDOWN
@@ -350,7 +368,7 @@ const ATRDrilldown: React.FC = () => {
     addMulti('department', 'Department', filters.department);
     addMulti('preparer', 'Preparer', filters.preparer);
     addMulti('accountType', 'Account Type', filters.accountType);
-    addSingle('valueThreshold', 'Value', filters.valueThreshold);
+    addSingle('valueThreshold', 'Value (USD)', filters.valueThreshold ? formatDollarBracketLabel(filters.valueThreshold) : undefined);
     addSingle('rejectionStatus', 'Rejection', filters.rejectionStatus);
     addSingle('overdueStatus', 'Overdue', filters.overdueStatus);
     if (filters.source) {
@@ -397,7 +415,7 @@ const ATRDrilldown: React.FC = () => {
           { key: 'type', header: 'Type' },
           { key: 'reconciling_item_type', header: 'Reconciling Type' },
           { key: 'age', header: 'Days Open' },
-          { key: 'amount', header: 'Item Amount' },
+          { key: 'amount', header: 'Item Amount (USD Basis)' },
           { key: 'short_description', header: 'Description' },
         ];
   }, [tableSource]);
@@ -523,7 +541,7 @@ const ATRDrilldown: React.FC = () => {
           }
         },
         {
-          id: 'dollar_bracket', header: 'Dollar Bracket',
+          id: 'dollar_bracket', header: 'USD Bracket',
           accessorFn: (row) => {
             const backendBucket = row.dollar_bracket as string | undefined;
             if (backendBucket && DOLLAR_BRACKETS.includes(backendBucket)) return backendBucket;
@@ -531,9 +549,10 @@ const ATRDrilldown: React.FC = () => {
             if (amt < 10000) return '$<10K';
             if (amt < 100000) return '$10K-100K';
             return '$>100K';
-          }
+          },
+          cell: (info) => formatDollarBracketLabel(info.getValue() as string | undefined),
         },
-        { accessorKey: 'amount', header: 'Item Amount', cell: (info) => formatCurrency(info.getValue() as number) },
+        { accessorKey: 'amount', header: 'Item Amount (USD Basis)', cell: (info) => formatLocalAmount(info.getValue() as number | null) },
         { accessorKey: 'age', header: 'Days Open', cell: (info) => { const v = info.getValue() as number | null; return v != null ? formatNumber(v) : '-'; } },
         { accessorKey: 'short_description', header: 'Description' },
       ];
@@ -813,9 +832,16 @@ const ATRDrilldown: React.FC = () => {
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
           {/* Toolbar */}
           <div className="flex items-center justify-between px-4 py-2 border-b bg-gray-50/80">
-            <span className="text-xs text-gray-500">
-              {data ? `Showing ${Math.min(pageSize, data.rows.length)} of ${formatNumber(data.total)} records` : ''}
-            </span>
+            <div className="flex flex-col">
+              <span className="text-xs text-gray-500">
+                {data ? `Showing ${Math.min(pageSize, data.rows.length)} of ${formatNumber(data.total)} records` : ''}
+              </span>
+              {tableSource === 'ATR4' && (
+                <span className="text-[10px] text-gray-400">
+                  Item Amount and USD Bracket share the same basis (NCR: amount_reporting, CATM: amount_functional × period FX to USD).
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={handleExportPage}
