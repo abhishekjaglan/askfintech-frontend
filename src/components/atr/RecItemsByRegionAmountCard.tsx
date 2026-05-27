@@ -32,15 +32,16 @@ function sortRegions(regions: string[]): string[] {
   });
 }
 
-function getColumnsPerRow(regionCount: number): number {
-  if (regionCount <= 3) return regionCount;
-  return 3;
+function buildRegionRows(regions: string[]): string[][] {
+  if (regions.length <= 4) return [regions];
+  return [regions.slice(0, 4), regions.slice(4)];
 }
 
 function getRowGridClass(columns: number): string {
   if (columns <= 1) return 'grid-cols-1';
   if (columns === 2) return 'grid-cols-2 lg:grid-cols-2';
-  return 'grid-cols-2 lg:grid-cols-3';
+  if (columns === 3) return 'grid-cols-2 lg:grid-cols-3';
+  return 'grid-cols-2 lg:grid-cols-4';
 }
 
 const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: externalComparePeriod }) => {
@@ -131,7 +132,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
       });
 
       // X-axis labels: each threshold bucket shows both period labels underneath
-      const xLabels = THRESHOLD_ORDER.map((t) => t.replace('$', '$'));
+      const xLabels = THRESHOLD_ORDER.map((t) => t.replace('$', 'USD '));
 
       return {
         tooltip: {
@@ -149,24 +150,24 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
         legend: {
           data: [formatPeriod(compPeriod), formatPeriod(curPeriod)],
           bottom: 0,
-          textStyle: { fontSize: 9 },
-          itemWidth: 10,
-          itemHeight: 10,
+          textStyle: { fontSize: 12 },
+          itemWidth: 14,
+          itemHeight: 14,
         },
-        grid: { left: 60, right: 15, top: 15, bottom: 40 },
+        grid: { left: 50, right: 8, top: 25, bottom: 50 },
         xAxis: {
           type: 'category',
           data: xLabels,
-          axisLabel: { fontSize: 9 },
+          axisLabel: { fontSize: 12 },
         },
         yAxis: {
           type: 'value',
           name: 'Count of Recon Items',
           nameLocation: 'middle',
           nameRotate: 90,
-          nameGap: 42,
-          nameTextStyle: { fontSize: 9, color: '#666' },
-          axisLabel: { formatter: (v: number) => formatNumber(v), fontSize: 9 },
+          nameGap: 38,
+          nameTextStyle: { fontSize: 11, color: '#666' },
+          axisLabel: { formatter: (v: number) => formatNumber(v), fontSize: 11 },
         },
         series: [
           {
@@ -177,7 +178,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#555' },
+            label: { show: true, position: 'top', fontSize: 14, fontWeight: 'bold', color: '#555' },
           },
           {
             name: formatPeriod(curPeriod),
@@ -187,7 +188,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#222' },
+            label: { show: true, position: 'top', fontSize: 14, fontWeight: 'bold', color: '#222' },
           },
         ],
       };
@@ -196,14 +197,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
     return { regions: allRegions, regionTotals: totals, compTotals: comparisonTotals, buildRegionChart: buildChart, currentPeriod: curPeriod };
   }, [data]);
 
-  const columnsPerRow = useMemo(() => getColumnsPerRow(regions.length), [regions.length]);
-  const regionRows = useMemo(() => {
-    const rows: string[][] = [];
-    for (let index = 0; index < regions.length; index += columnsPerRow) {
-      rows.push(regions.slice(index, index + columnsPerRow));
-    }
-    return rows;
-  }, [regions, columnsPerRow]);
+  const regionRows = useMemo(() => buildRegionRows(regions), [regions]);
 
   const handleExportFullPNG = useCallback(async () => {
     if (!contentRef.current) return;
@@ -221,27 +215,33 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
   const handleExportRowPNG = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    const names = ['top_row', 'middle_row', 'bottom_row'];
+    const names = regionRows.length === 2
+      ? ['top_row', 'bottom_row']
+      : ['top_row', 'middle_row', 'bottom_row'];
     const name = names[rowIndex] ?? `row_${rowIndex + 1}`;
     await exportToPNG(row, `reconciling_items_by_region_${name}`);
-  }, []);
+  }, [regionRows.length]);
 
   const handleExportRowPDF = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    const labels = ['Top Row', 'Middle Row', 'Bottom Row'];
+    const labels = regionRows.length === 2
+      ? ['Top Row', 'Bottom Row']
+      : ['Top Row', 'Middle Row', 'Bottom Row'];
     const label = labels[rowIndex] ?? `Row ${rowIndex + 1}`;
     await exportToPDF(row, `reconciling_items_by_region_${label.toLowerCase().replace(' ', '_')}`, {
       title: `Reconciling Items by Region - ${label}`,
       orientation: 'landscape',
     });
-  }, []);
+  }, [regionRows.length]);
 
   const exportItems: ExportItem[] = useMemo(() => {
     const items: ExportItem[] = [
       { id: 'full', label: 'Full Visual', exportPNG: handleExportFullPNG, exportPDF: handleExportFullPDF },
     ];
-    const rowLabels = ['Top Row', 'Middle Row', 'Bottom Row'];
+    const rowLabels = regionRows.length === 2
+      ? ['Top Row', 'Bottom Row']
+      : ['Top Row', 'Middle Row', 'Bottom Row'];
     regionRows.forEach((_, rowIndex) => {
       const label = rowLabels[rowIndex] ?? `Row ${rowIndex + 1}`;
       items.push({
@@ -285,7 +285,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
             </div>
           )}
           <span className="text-xs text-gray-400">
-            Count of Reconciling Items by Region and Amount Grouping (Absolute Value)
+            Count of Reconciling Items by Region and Amount Grouping (Absolute Value, USD Equivalent)
           </span>
           <ExportPanel disabled={loading || !regions.length} items={exportItems} />
         </div>
@@ -299,7 +299,7 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
             ref={(el) => {
               rowRefs.current[rowIndex] = el;
             }}
-            className={`grid ${getRowGridClass(Math.min(columnsPerRow, rowRegions.length))} gap-5`}
+            className={`grid ${getRowGridClass(rowRegions.length)} gap-4`}
           >
             {rowRegions.map((region) => {
             const curTotal = regionTotals[region] || 0;
@@ -319,17 +319,17 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
                   isNegative ? 'bg-gradient-to-r from-green-50 to-white border-green-200' :
                   'bg-gradient-to-r from-gray-50 to-white border-gray-200'
                 }`}>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-wide">MoM Change</div>
+                  <div className="text-[11px] text-gray-500 uppercase tracking-wide font-semibold">MoM Change</div>
                   <div className="flex items-center justify-center gap-1">
                     {/* Arrow indicator */}
-                    <span className={`text-lg ${
+                    <span className={`text-xl ${
                       isPositive ? 'text-red-500' :
                       isNegative ? 'text-green-500' :
                       'text-gray-400'
                     }`}>
                       {isPositive ? '▲' : isNegative ? '▼' : '—'}
                     </span>
-                    <span className={`text-lg font-bold ${
+                    <span className={`text-xl font-bold ${
                       isPositive ? 'text-red-600' :
                       isNegative ? 'text-green-600' :
                       'text-gray-600'
@@ -340,19 +340,19 @@ const RecItemsByRegionAmountCard: React.FC<Props> = ({ filters, comparePeriod: e
                 </div>
                 {/* Total box */}
                 <div className="flex-1 text-center bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-2">
-                  <div className="text-[10px] text-teal-700 uppercase tracking-wide">Total</div>
-                  <div className="text-lg font-bold text-gray-900">
+                  <div className="text-[11px] text-teal-700 uppercase tracking-wide font-semibold">Total</div>
+                  <div className="text-xl font-bold text-gray-900">
                     {formatNumber(curTotal)}
                   </div>
                 </div>
               </div>
               {/* Region name */}
-              <h5 className="text-center text-sm font-semibold text-gray-700 mb-1">{region}</h5>
+              <h5 className="text-center text-base font-semibold text-gray-700 mb-1">{region}</h5>
               {/* Chart */}
               {data.filter((d) => d.region === region).length > 0 ? (
-                <ReactECharts option={buildRegionChart(region)} style={{ height: 220 }} notMerge />
+                <ReactECharts option={buildRegionChart(region)} style={{ height: 300 }} notMerge />
               ) : (
-                <div className="h-[220px] flex items-center justify-center text-gray-400 text-sm">
+                <div className="h-[300px] flex items-center justify-center text-gray-400 text-sm">
                   No data
                 </div>
               )}

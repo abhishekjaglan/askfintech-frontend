@@ -27,15 +27,16 @@ function sortRegions(regions: string[]): string[] {
   });
 }
 
-function getColumnsPerRow(regionCount: number): number {
-  if (regionCount <= 3) return regionCount;
-  return 3;
+function buildRegionRows(regions: string[]): string[][] {
+  if (regions.length <= 4) return [regions];
+  return [regions.slice(0, 4), regions.slice(4)];
 }
 
 function getRowGridClass(columns: number): string {
   if (columns <= 1) return 'grid-cols-1';
   if (columns === 2) return 'grid-cols-2 lg:grid-cols-2';
-  return 'grid-cols-2 lg:grid-cols-3';
+  if (columns === 3) return 'grid-cols-2 lg:grid-cols-3';
+  return 'grid-cols-2 lg:grid-cols-4';
 }
 
 interface Props {
@@ -147,20 +148,20 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
         legend: {
           data: [formatPeriod(compPeriod), formatPeriod(curPeriod)],
           bottom: 0,
-          textStyle: { fontSize: 9 },
-          itemWidth: 10,
-          itemHeight: 10,
+          textStyle: { fontSize: 12 },
+          itemWidth: 14,
+          itemHeight: 14,
         },
-        grid: { left: 60, right: 15, top: 15, bottom: 40 },
-        xAxis: { type: 'category', data: bucketLabels, axisLabel: { fontSize: 9 } },
+        grid: { left: 50, right: 8, top: 25, bottom: 50 },
+        xAxis: { type: 'category', data: bucketLabels, axisLabel: { fontSize: 12 } },
         yAxis: {
           type: 'value',
           name: 'Count of Recon Items',
           nameLocation: 'middle',
           nameRotate: 90,
-          nameGap: 42,
-          nameTextStyle: { fontSize: 9, color: '#666' },
-          axisLabel: { formatter: (v: number) => formatNumber(v), fontSize: 9 },
+          nameGap: 38,
+          nameTextStyle: { fontSize: 11, color: '#666' },
+          axisLabel: { formatter: (v: number) => formatNumber(v), fontSize: 11 },
         },
         series: [
           {
@@ -171,7 +172,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#555' },
+            label: { show: true, position: 'top', fontSize: 14, fontWeight: 'bold', color: '#555' },
           },
           {
             name: formatPeriod(curPeriod),
@@ -181,7 +182,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
             barWidth: '25%',
             barGap: '30%',
             barCategoryGap: '40%',
-            label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#222' },
+            label: { show: true, position: 'top', fontSize: 14, fontWeight: 'bold', color: '#222' },
           },
         ],
       };
@@ -197,14 +198,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
     };
   }, [data]);
 
-  const columnsPerRow = useMemo(() => getColumnsPerRow(regions.length), [regions.length]);
-  const regionRows = useMemo(() => {
-    const rows: string[][] = [];
-    for (let index = 0; index < regions.length; index += columnsPerRow) {
-      rows.push(regions.slice(index, index + columnsPerRow));
-    }
-    return rows;
-  }, [regions, columnsPerRow]);
+  const regionRows = useMemo(() => buildRegionRows(regions), [regions]);
 
   const handleExportFullPNG = useCallback(async () => {
     if (!contentRef.current) return;
@@ -222,27 +216,33 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
   const handleExportRowPNG = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    const names = ['top_row', 'middle_row', 'bottom_row'];
+    const names = regionRows.length === 2
+      ? ['top_row', 'bottom_row']
+      : ['top_row', 'middle_row', 'bottom_row'];
     const name = names[rowIndex] ?? `row_${rowIndex + 1}`;
     await exportToPNG(row, `aging_items_summary_${name}`);
-  }, []);
+  }, [regionRows.length]);
 
   const handleExportRowPDF = useCallback(async (rowIndex: number) => {
     const row = rowRefs.current[rowIndex];
     if (!row) return;
-    const labels = ['Top Row', 'Middle Row', 'Bottom Row'];
+    const labels = regionRows.length === 2
+      ? ['Top Row', 'Bottom Row']
+      : ['Top Row', 'Middle Row', 'Bottom Row'];
     const label = labels[rowIndex] ?? `Row ${rowIndex + 1}`;
     await exportToPDF(row, `aging_items_summary_${label.toLowerCase().replace(' ', '_')}`, {
       title: `Aging Items Summary - ${label}`,
       orientation: 'landscape',
     });
-  }, []);
+  }, [regionRows.length]);
 
   const exportItems: ExportItem[] = useMemo(() => {
     const items: ExportItem[] = [
       { id: 'full', label: 'Full Visual', exportPNG: handleExportFullPNG, exportPDF: handleExportFullPDF },
     ];
-    const rowLabels = ['Top Row', 'Middle Row', 'Bottom Row'];
+    const rowLabels = regionRows.length === 2
+      ? ['Top Row', 'Bottom Row']
+      : ['Top Row', 'Middle Row', 'Bottom Row'];
     regionRows.forEach((_, rowIndex) => {
       const label = rowLabels[rowIndex] ?? `Row ${rowIndex + 1}`;
       items.push({
@@ -298,7 +298,7 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
             ref={(el) => {
               rowRefs.current[rowIndex] = el;
             }}
-            className={`grid ${getRowGridClass(Math.min(columnsPerRow, rowRegions.length))} gap-5`}
+            className={`grid ${getRowGridClass(rowRegions.length)} gap-4`}
           >
             {rowRegions.map((region) => {
              const pct = pctAged60Plus[region];
@@ -313,14 +313,14 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
                 {/* 60+ metric boxes + MoM at top of each region */}
                 <div className="flex gap-2 mb-2">
                   <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-1.5 px-2 text-center">
-                    <div className="text-[9px] text-teal-700 uppercase leading-tight">Items 60+ Days</div>
-                    <div className="text-lg font-bold text-gray-900">
+                    <div className="text-[10px] text-teal-700 uppercase leading-tight font-semibold">Items 60+ Days</div>
+                    <div className="text-xl font-bold text-gray-900">
                       {count60 !== null ? formatNumber(count60) : '--'}
                     </div>
                   </div>
                   <div className="flex-1 bg-gradient-to-r from-teal-50 to-white border border-teal-100 rounded-md py-1.5 px-2 text-center">
-                    <div className="text-[9px] text-teal-700 uppercase leading-tight">% of Total</div>
-                    <div className="text-lg font-bold text-gray-900">
+                    <div className="text-[10px] text-teal-700 uppercase leading-tight font-semibold">% of Total</div>
+                    <div className="text-xl font-bold text-gray-900">
                       {pctNum !== null && !isNaN(pctNum) ? `${pctNum.toFixed(1)}%` : '--'}
                     </div>
                   </div>
@@ -329,16 +329,16 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
                     momIsNegative ? 'bg-gradient-to-r from-red-50 to-white border-red-200' :
                     'bg-gradient-to-r from-gray-50 to-white border-gray-200'
                   }`}>
-                    <div className="text-[9px] text-gray-500 uppercase leading-tight">MoM Change</div>
+                    <div className="text-[10px] text-gray-500 uppercase leading-tight font-semibold">MoM Change</div>
                     <div className="flex items-center justify-center gap-0.5">
-                      <span className={`text-sm ${
+                      <span className={`text-base ${
                         momIsPositive ? 'text-green-500' :
                         momIsNegative ? 'text-red-500' :
                         'text-gray-400'
                       }`}>
                         {momIsPositive ? '▼' : momIsNegative ? '▲' : '—'}
                       </span>
-                      <span className={`text-sm font-bold ${
+                      <span className={`text-base font-bold ${
                         momIsPositive ? 'text-green-600' :
                         momIsNegative ? 'text-red-600' :
                         'text-gray-600'
@@ -349,12 +349,12 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
                   </div>
                 </div>
                 {/* Region name */}
-                <h5 className="text-center text-sm font-semibold text-gray-700 mb-1">{region}</h5>
+                <h5 className="text-center text-base font-semibold text-gray-700 mb-1">{region}</h5>
                 {/* Chart */}
                 {data.filter((d) => d.region === region).length > 0 ? (
-                  <ReactECharts option={buildRegionChart(region)} style={{ height: 220 }} notMerge />
+                  <ReactECharts option={buildRegionChart(region)} style={{ height: 300 }} notMerge />
                 ) : (
-                  <div className="h-[220px] flex items-center justify-center text-gray-400 text-sm">
+                  <div className="h-[300px] flex items-center justify-center text-gray-400 text-sm">
                     No data
                   </div>
                 )}

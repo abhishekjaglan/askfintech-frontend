@@ -179,23 +179,24 @@ export function calculateBaselinePctChange(current: number, baseline: number): n
  * Format a number as currency (abbreviated)
  * e.g., 1234567 -> "1.23M", 12345 -> "12.35K", 123 -> "123"
  */
-export function formatCurrency(value: number | null | undefined, compact = false): string {
+export function formatCurrency(value: number | null | undefined, compact = false, currencyCode?: string): string {
   if (value === null || value === undefined) return '-';
-  
+
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
   const decimals = compact ? 1 : 2;
-  
+  const symbol = currencyCode ? `${currencyCode} ` : '$';
+
   if (abs >= 1_000_000_000) {
-    return `${sign}$${(abs / 1_000_000_000).toFixed(decimals)}B`;
+    return `${sign}${symbol}${(abs / 1_000_000_000).toFixed(decimals)}B`;
   }
   if (abs >= 1_000_000) {
-    return `${sign}$${(abs / 1_000_000).toFixed(decimals)}M`;
+    return `${sign}${symbol}${(abs / 1_000_000).toFixed(decimals)}M`;
   }
   if (abs >= 1_000) {
-    return `${sign}$${(abs / 1_000).toFixed(decimals)}K`;
+    return `${sign}${symbol}${(abs / 1_000).toFixed(decimals)}K`;
   }
-  return `${sign}$${abs.toFixed(0)}`;
+  return `${sign}${symbol}${abs.toFixed(0)}`;
 }
 
 /**

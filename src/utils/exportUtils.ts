@@ -74,7 +74,7 @@ export async function exportToPNG(
         backgroundColor?: string;
     } = {}
 ): Promise<void> {
-    const { scale = 2, backgroundColor = '#ffffff' } = options;
+    const { scale = 3, backgroundColor = '#ffffff' } = options;
     const html2canvasModule = await import('html2canvas');
     const html2canvas = html2canvasModule.default;
 
@@ -119,7 +119,7 @@ export async function exportToPDF(
         scale?: number;
     } = {}
 ): Promise<void> {
-    const { orientation = 'landscape', format = 'a4', title, scale = 2 } = options;
+    const { orientation = 'landscape', format = 'a4', title, scale = 3 } = options;
 
     // Dynamically import to keep bundle size small
     const [html2canvasModule, jsPDFModule] = await Promise.all([
