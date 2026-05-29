@@ -34,7 +34,7 @@ const Login = () => {
     return (
         <div className="min-h-screen flex">
             {/* Left Panel - Branding */}
-            <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#003D2B] via-[#004d36] to-[#006647] relative overflow-hidden">
+            <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-[#003D2B] via-[#004d36] to-[#006647] relative overflow-hidden">
                 {/* Decorative Elements */}
                 <div className="absolute inset-0">
                     <div className="absolute top-20 left-20 w-72 h-72 bg-emerald-400/10 rounded-full blur-3xl"></div>
@@ -109,10 +109,10 @@ const Login = () => {
             </div>
 
             {/* Right Panel - SSO Login */}
-            <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-gray-50 dark:bg-gray-900">
+            <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-gray-50 dark:bg-gray-900 overflow-y-auto">
                 <div className="w-full max-w-md mx-auto">
                     {/* Mobile Logo */}
-                    <div className="lg:hidden text-center mb-10">
+                    <div className="md:hidden text-center mb-10">
                         <div className="inline-flex items-center justify-center w-14 h-14 bg-gradient-to-br from-[#003D2B] to-[#006647] rounded-2xl shadow-lg mb-4">
                             <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
