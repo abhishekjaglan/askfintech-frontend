@@ -6,6 +6,8 @@
  */
 
 import React, { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { PlanStep, StreamingState } from '../types';
 
 interface PlanProgressProps {
@@ -18,8 +20,8 @@ const PlanProgress: React.FC<PlanProgressProps> = ({ streamingState }) => {
     if (!plan || plan.length === 0) {
         if (isStreaming) {
             return (
-                <div className="plan-progress-container animate-pulse">
-                    <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                <div className="plan-progress-container">
+                    <div className="plan-progress-loading">
                         <LoadingDots />
                         <span>Analyzing your question and creating a plan...</span>
                     </div>
@@ -29,21 +31,40 @@ const PlanProgress: React.FC<PlanProgressProps> = ({ streamingState }) => {
         return null;
     }
 
+    const completedSteps = plan.filter(s => s.status === 'completed').length;
+    const totalSteps = plan.length;
+
     return (
         <div className="plan-progress-container">
-            {/* Plan header */}
+            {/* Plan header with progress bar */}
+            <div className="plan-progress-header">
+                <div className="plan-progress-title">
+                    <span className="plan-progress-icon">📋</span>
+                    <span>Execution Plan</span>
+                    <span className="plan-progress-counter">{completedSteps}/{totalSteps}</span>
+                </div>
+                <div className="plan-progress-bar">
+                    <div
+                        className="plan-progress-bar-fill"
+                        style={{ width: `${(completedSteps / totalSteps) * 100}%` }}
+                    />
+                </div>
+            </div>
+
+            {/* Reasoning */}
             {reasoning && (
-                <div className="plan-reasoning text-xs text-gray-500 dark:text-gray-400 mb-2 italic">
+                <div className="plan-reasoning">
                     💡 {reasoning}
                 </div>
             )}
 
             {/* Steps list */}
-            <div className="plan-steps space-y-1">
+            <div className="plan-steps">
                 {plan.map((step, idx) => (
                     <StepItem
                         key={`${streamingState.planVersion}-${idx}`}
                         step={step}
+                        stepNumber={idx + 1}
                         isActive={currentStepIndex === idx}
                     />
                 ))}
@@ -51,7 +72,7 @@ const PlanProgress: React.FC<PlanProgressProps> = ({ streamingState }) => {
 
             {/* Synthesis indicator */}
             {isStreaming && currentStepIndex === null && plan.every(s => s.status === 'completed' || s.status === 'failed') && (
-                <div className="mt-2 flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
+                <div className="plan-synthesizing">
                     <LoadingDots />
                     <span>Synthesizing final answer...</span>
                 </div>
@@ -59,7 +80,7 @@ const PlanProgress: React.FC<PlanProgressProps> = ({ streamingState }) => {
 
             {/* Replan indicator */}
             {streamingState.replans > 0 && (
-                <div className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                <div className="plan-replan-notice">
                     🔄 Plan revised {streamingState.replans} time{streamingState.replans > 1 ? 's' : ''} based on findings
                 </div>
             )}
@@ -73,46 +94,49 @@ const PlanProgress: React.FC<PlanProgressProps> = ({ streamingState }) => {
 
 interface StepItemProps {
     step: PlanStep;
+    stepNumber: number;
     isActive: boolean;
 }
 
-const StepItem: React.FC<StepItemProps> = ({ step, isActive }) => {
+const StepItem: React.FC<StepItemProps> = ({ step, stepNumber, isActive }) => {
     const [expanded, setExpanded] = useState(false);
     const hasResult = step.result || step.error;
 
+    const statusClass =
+        step.status === 'completed' ? 'step-completed' :
+        step.status === 'failed' ? 'step-failed' :
+        step.status === 'in_progress' ? 'step-active' :
+        step.status === 'skipped' ? 'step-skipped' :
+        'step-pending';
+
     return (
-        <div
-            className={`step-item flex flex-col rounded px-2 py-1 transition-all duration-200 ${
-                isActive ? 'bg-blue-50 dark:bg-blue-900/20' : ''
-            }`}
-        >
+        <div className={`step-item ${statusClass} ${isActive ? 'step-current' : ''}`}>
             <div
-                className={`flex items-center gap-2 ${hasResult ? 'cursor-pointer' : ''}`}
+                className={`step-item-header ${hasResult ? 'step-clickable' : ''}`}
                 onClick={() => hasResult && setExpanded(!expanded)}
             >
                 <StepStatusIcon status={step.status} isActive={isActive} />
-                <span className={`text-sm flex-1 ${
-                    step.status === 'completed' ? 'text-gray-700 dark:text-gray-300' :
-                    step.status === 'failed' ? 'text-red-600 dark:text-red-400' :
-                    step.status === 'in_progress' ? 'text-blue-700 dark:text-blue-300 font-medium' :
-                    'text-gray-500 dark:text-gray-400'
-                }`}>
-                    {step.description}
-                </span>
+                <span className="step-number">#{stepNumber}</span>
+                <span className="step-description">{step.description}</span>
+                {step.toolHint && (
+                    <span className="step-tool-badge">{step.toolHint}</span>
+                )}
                 {hasResult && (
-                    <span className="text-xs text-gray-400">
-                        {expanded ? '▼' : '▶'}
+                    <span className="step-expand-icon">
+                        {expanded ? '▾' : '▸'}
                     </span>
                 )}
             </div>
 
-            {/* Expanded result */}
+            {/* Expanded result with markdown rendering */}
             {expanded && hasResult && (
-                <div className="ml-6 mt-1 text-xs text-gray-600 dark:text-gray-400 border-l-2 border-gray-200 dark:border-gray-700 pl-2 max-h-32 overflow-y-auto">
+                <div className="step-result-panel">
                     {step.error ? (
-                        <span className="text-red-500">❌ {step.error}</span>
+                        <div className="step-error-content">❌ {step.error}</div>
                     ) : (
-                        <span>{step.result}</span>
+                        <div className="step-result-content">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{step.result || ''}</ReactMarkdown>
+                        </div>
                     )}
                 </div>
             )}
@@ -132,20 +156,20 @@ interface StepStatusIconProps {
 const StepStatusIcon: React.FC<StepStatusIconProps> = ({ status, isActive }) => {
     switch (status) {
         case 'completed':
-            return <span className="text-green-500 text-sm">✓</span>;
+            return <span className="step-icon step-icon-done">✓</span>;
         case 'failed':
-            return <span className="text-red-500 text-sm">✗</span>;
+            return <span className="step-icon step-icon-error">✗</span>;
         case 'in_progress':
             return (
-                <span className={`text-blue-500 text-sm ${isActive ? 'animate-spin' : ''}`}>
+                <span className={`step-icon step-icon-running ${isActive ? 'animate-spin' : ''}`}>
                     ⟳
                 </span>
             );
         case 'skipped':
-            return <span className="text-gray-400 text-sm">○</span>;
+            return <span className="step-icon step-icon-skipped">–</span>;
         case 'pending':
         default:
-            return <span className="text-gray-300 dark:text-gray-600 text-sm">○</span>;
+            return <span className="step-icon step-icon-pending">○</span>;
     }
 };
 
@@ -154,10 +178,10 @@ const StepStatusIcon: React.FC<StepStatusIconProps> = ({ status, isActive }) => 
 // ============================================================================
 
 const LoadingDots: React.FC = () => (
-    <span className="inline-flex gap-0.5">
-        <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce" style={{ animationDelay: '0ms' }} />
-        <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce" style={{ animationDelay: '150ms' }} />
-        <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce" style={{ animationDelay: '300ms' }} />
+    <span className="loading-dots">
+        <span className="loading-dot" style={{ animationDelay: '0ms' }} />
+        <span className="loading-dot" style={{ animationDelay: '150ms' }} />
+        <span className="loading-dot" style={{ animationDelay: '300ms' }} />
     </span>
 );
 

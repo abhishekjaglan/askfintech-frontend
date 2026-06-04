@@ -155,10 +155,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
 
                 {/* Plan Progress — shown during streaming */}
                 {showPlanProgress && (
-                    <div className="flex justify-start">
-                        <div className="max-w-[70%] rounded-lg pl-3 py-2" style={{ backgroundColor: 'rgba(243, 244, 246, 0.3)' }}>
-                            <PlanProgress streamingState={streamingState} />
-                        </div>
+                    <div className="flex justify-start" style={{ padding: '8px 16px' }}>
+                        <PlanProgress streamingState={streamingState} />
                     </div>
                 )}
 
