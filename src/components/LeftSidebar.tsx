@@ -1,17 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { useConversationStore } from '../stores/conversationStore';
-import { AgentSelector } from './AgentSelector';
 import ConversationList from './ConversationList';
-import type { Agent } from '../types/agent.types';
 
 interface LeftSidebarProps {
     isCollapsed: boolean;
-    selectedAgent: Agent;
-    onAgentChange: (agent: Agent) => void;
 }
 
-const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, selectedAgent, onAgentChange }) => {
+const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed }) => {
     const navigate = useNavigate();
     const { user, logout } = useAuthStore();
     const { reset: resetConversations } = useConversationStore();
@@ -25,26 +21,6 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, selectedAgent, o
     return (
         <aside className={`left-sidebar ${isCollapsed ? 'collapsed' : ''}`}>
             <div className="sidebar-content">
-                {!isCollapsed && (
-                    <>
-                        {/* <div className="sidebar-branding flex items-center justify-center">
-                            <div className="user-name text-lg font-medium text-gray-900 dark:text-white">
-                                {user?.firstName && user?.lastName 
-                                    ? `${user.firstName} ${user.lastName}` 
-                                    : user?.username || 'User'}
-                            </div>
-                        </div> */}
-
-                        {/* Agent Selector */}
-                        <div className="mt-4 px-2">
-                            <AgentSelector 
-                                selectedAgent={selectedAgent}
-                                onAgentChange={onAgentChange}
-                            />
-                        </div>
-                    </>
-                )}
-
                 {!isCollapsed && (
                     <>
                         {/* Conversation History */}

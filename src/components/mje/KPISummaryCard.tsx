@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useState, useRef } from 'react';
 import { fetchKPIs, type MJEFilters, type KPISummary, type PeriodKPI, type Granularity } from '../../services/mjeAnalyticsApi';
-import { KPICard, Spinner, fmtNum, fmtUSD } from './shared';
+import { KPICard, Spinner, fmtNum, fmtUSD } from '../catm/shared';
 // import CardExportMenu from './CardExportMenu';
 // import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 

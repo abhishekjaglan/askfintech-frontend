@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { sendMessageToBackend } from '../services/api';
 import type { DisplayMessage } from '../types';
-import type { Agent } from '../types/agent.types';
 import Message from './Message';
+import PlanProgress from './PlanProgress';
 import InputArea from './InputArea';
 import Spinner from './Spinner';
 import { useConversationStore } from '../stores/conversationStore';
+import { useSSEChat } from '../hooks/useSSEChat';
 
 interface ChatWindowProps {
     isLeftSidebarCollapsed?: boolean;
-    selectedAgent: Agent;
 }
 
-const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed, selectedAgent }) => {
+const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
     const [isLoading, setIsLoading] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     
@@ -27,13 +27,40 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed, selecte
         loadMoreMessages
     } = useConversationStore();
 
+    // SSE streaming hook
+    const { streamingState, sendStreamingMessage, isStreaming } = useSSEChat({
+        onComplete: (answer, metadata) => {
+            // Add assistant message when streaming completes
+            const assistantMessage = {
+                _id: `stream-assistant-${Date.now()}`,
+                conversationId: activeConversationId || '',
+                userId: '',
+                role: 'assistant' as const,
+                content: answer,
+                timestamp: new Date(),
+                metadata: metadata as any
+            };
+            addMessage(assistantMessage);
+        },
+        onError: (error) => {
+            const errorMessage = {
+                _id: `error-${Date.now()}`,
+                conversationId: activeConversationId || '',
+                userId: '',
+                role: 'assistant' as const,
+                content: `Sorry, I encountered an error: ${error}`,
+                timestamp: new Date()
+            };
+            addMessage(errorMessage);
+        }
+    });
+
     // Convert store messages to DisplayMessage format
     const messages: DisplayMessage[] = storeMessages.map(msg => ({
         id: msg._id,
         role: msg.role,
         content: msg.content,
         timestamp: new Date(msg.timestamp).toISOString(),
-        agentType: msg.agentType,
         sources: msg.sources,
         visualization: msg.visualization
     }));
@@ -44,7 +71,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed, selecte
 
     useEffect(() => {
         scrollToBottom();
-    }, [messages]);
+    }, [messages, streamingState.plan]);
 
     const handleSendMessage = async (text: string) => {
         if (!text.trim()) return;
@@ -63,38 +90,17 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed, selecte
             const userMessage = {
                 _id: `temp-user-${Date.now()}`,
                 conversationId,
-                userId: '', // Will be set by backend
+                userId: '',
                 role: 'user' as const,
                 content: text,
-                agentType: selectedAgent.type,
                 timestamp: new Date()
             };
 
             // Optimistically add user message
             addMessage(userMessage);
 
-            // Send to backend with conversation ID
-            const response = await sendMessageToBackend(
-                text, 
-                selectedAgent.type, 
-                conversationId
-            );
-
-            // Create assistant message
-            const assistantMessage = {
-                _id: `temp-assistant-${Date.now()}`,
-                conversationId: response.conversationId || conversationId,
-                userId: '', // Will be set by backend
-                role: 'assistant' as const,
-                content: response.assistantResponse,
-                sources: response.sources,
-                agentType: selectedAgent.type,
-                timestamp: new Date(),
-                visualization: response.visualization
-            };
-
-            // Add assistant message
-            addMessage(assistantMessage);
+            // Use SSE streaming endpoint
+            await sendStreamingMessage(text, conversationId);
 
         } catch (error) {
             console.error('Failed to send message:', error);
@@ -117,6 +123,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed, selecte
             loadMoreMessages();
         }
     };
+
+    const showPlanProgress = isStreaming || (streamingState.plan && !streamingState.finalAnswer);
 
     return (
         <div className={`chat-window ${isLeftSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
@@ -144,14 +152,25 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed, selecte
                 {messages.map(msg => (
                     <Message key={msg.id} message={msg} />
                 ))}
-                {isLoading && (
+
+                {/* Plan Progress — shown during streaming */}
+                {showPlanProgress && (
+                    <div className="flex justify-start">
+                        <div className="max-w-[70%] rounded-lg pl-3 py-2" style={{ backgroundColor: 'rgba(243, 244, 246, 0.3)' }}>
+                            <PlanProgress streamingState={streamingState} />
+                        </div>
+                    </div>
+                )}
+
+                {/* Legacy spinner for non-streaming loading states */}
+                {isLoading && !isStreaming && (
                     <div className="spinner-container">
                         <Spinner />
                     </div>
                 )}
                 <div ref={messagesEndRef} />
             </div>
-            <InputArea onSendMessage={handleSendMessage} disabled={isLoading} />
+            <InputArea onSendMessage={handleSendMessage} disabled={isLoading || isStreaming} />
         </div>
     );
 };

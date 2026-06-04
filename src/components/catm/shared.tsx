@@ -1,3 +1,5 @@
+/* eslint-disable react-refresh/only-export-components */
+
 /**
  * Shared constants, helpers, and UI primitives for CATM dashboard cards.
  * Re-exports common utilities from MJE shared for consistency.
@@ -6,7 +8,6 @@ import React from 'react';
 
 // Re-export common utilities from MJE shared
 export {
-    PALETTE_VIVID,
     PALETTE_GRADIENT,
     fmtUSD,
     fmtNum,
