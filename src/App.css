@@ -1150,7 +1150,7 @@ body.dark {
 }
 
 .plan-progress-bar {
-     height: 3px;
+     height: 4px;
      background: #d1fae5;
      border-radius: 2px;
      overflow: hidden;
@@ -1162,21 +1162,26 @@ body.dark {
 
 .plan-progress-bar-fill {
      height: 100%;
-     background: linear-gradient(90deg, #10b981, #059669);
+     background: linear-gradient(90deg, #00c853, #10b981, #059669);
      border-radius: 2px;
-     transition: width 0.4s ease;
+     transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .plan-reasoning {
      font-size: 12px;
-     color: #6b7280;
+     color: #4b5563;
      font-style: italic;
      margin-bottom: 8px;
-     padding-left: 4px;
+     padding: 4px 8px;
+     background: rgba(0, 0, 0, 0.02);
+     border-radius: 4px;
+     border-left: 2px solid rgba(0, 200, 83, 0.3);
 }
 
 .dark .plan-reasoning {
      color: #9ca3af;
+     background: rgba(255, 255, 255, 0.02);
+     border-left-color: rgba(52, 211, 153, 0.3);
 }
 
 .plan-steps {
@@ -1255,9 +1260,10 @@ body.dark {
 
 .step-description {
      flex: 1;
-     font-size: 12px;
+     font-size: 13px;
      color: #374151;
      line-height: 1.4;
+     font-weight: 450;
 }
 
 .dark .step-description {
@@ -1302,15 +1308,17 @@ body.dark {
 .step-tool-badge {
      font-size: 9px;
      font-family: 'SF Mono', 'Menlo', monospace;
-     background: rgba(16, 185, 129, 0.1);
-     color: #059669;
-     padding: 1px 5px;
-     border-radius: 3px;
+     background: rgba(0, 200, 83, 0.1);
+     color: #009624;
+     padding: 2px 6px;
+     border-radius: 4px;
      white-space: nowrap;
+     margin-left: auto;
+     letter-spacing: 0.02em;
 }
 
 .dark .step-tool-badge {
-     background: rgba(16, 185, 129, 0.15);
+     background: rgba(0, 200, 83, 0.15);
      color: #34d399;
 }
 
@@ -2803,8 +2811,9 @@ button {
 /* Formatted Chat Message Styles - Enhanced UI/UX */
 .formatted-chat-message-wrapper {
      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
-     line-height: 1.6;
+     line-height: 1.55;
      color: #2d3748;
+     font-size: 0.8125rem;
 }
 
 .dark .formatted-chat-message-wrapper {
@@ -2813,28 +2822,28 @@ button {
 
 /* Typography Hierarchy */
 .formatted-heading-1 {
-     font-size: 1.875rem;
+     font-size: 1.25rem;
      font-weight: 700;
      color: #1a202c;
-     margin: 1.5rem 0 1rem 0;
-     line-height: 1.2;
-     border-bottom: 3px solid #3182ce;
-     padding-bottom: 0.5rem;
+     margin: 1rem 0 0.6rem 0;
+     line-height: 1.25;
+     border-bottom: 2px solid #00c853;
+     padding-bottom: 0.35rem;
 }
 
 .dark .formatted-heading-1 {
      color: #f7fafc;
-     border-bottom-color: #63b3ed;
+     border-bottom-color: #34d399;
 }
 
 .formatted-heading-2 {
-     font-size: 1.5rem;
+     font-size: 1.05rem;
      font-weight: 600;
      color: #2d3748;
-     margin: 1.25rem 0 0.75rem 0;
+     margin: 0.85rem 0 0.5rem 0;
      line-height: 1.3;
      position: relative;
-     padding-left: 1rem;
+     padding-left: 0.75rem;
 }
 
 .formatted-heading-2::before {
@@ -2843,8 +2852,8 @@ button {
      left: 0;
      top: 0.125rem;
      bottom: 0.125rem;
-     width: 4px;
-     background: linear-gradient(to bottom, #4299e1, #3182ce);
+     width: 3px;
+     background: linear-gradient(to bottom, #00c853, #009624);
      border-radius: 2px;
 }
 
@@ -2853,14 +2862,14 @@ button {
 }
 
 .dark .formatted-heading-2::before {
-     background: linear-gradient(to bottom, #63b3ed, #4299e1);
+     background: linear-gradient(to bottom, #34d399, #10b981);
 }
 
 .formatted-heading-3 {
-     font-size: 1.25rem;
+     font-size: 0.95rem;
      font-weight: 600;
      color: #2d3748;
-     margin: 1rem 0 0.5rem 0;
+     margin: 0.7rem 0 0.35rem 0;
      line-height: 1.4;
 }
 
@@ -2869,10 +2878,10 @@ button {
 }
 
 .formatted-heading-4 {
-     font-size: 1.125rem;
-     font-weight: 500;
+     font-size: 0.875rem;
+     font-weight: 600;
      color: #4a5568;
-     margin: 0.75rem 0 0.5rem 0;
+     margin: 0.5rem 0 0.3rem 0;
      line-height: 1.4;
 }
 
@@ -2882,10 +2891,10 @@ button {
 
 /* Paragraphs */
 .formatted-paragraph {
-     margin: 0.15rem 0;
-     line-height: 1.7;
+     margin: 0.1rem 0;
+     line-height: 1.55;
      color: #4a5568;
-     font-size: 0.95rem;
+     font-size: 0.8125rem;
 }
 
 .dark .formatted-paragraph {
@@ -2894,8 +2903,8 @@ button {
 
 /* Lists */
 .formatted-list {
-     margin: 0.75rem 0;
-     padding-left: 1.5rem;
+     margin: 0.4rem 0;
+     padding-left: 1.25rem;
 }
 
 .formatted-unordered-list {
@@ -2904,22 +2913,22 @@ button {
 
 .formatted-unordered-list .formatted-list-item {
      position: relative;
-     padding-left: 1.25rem;
-     margin: 0.5rem 0;
-     line-height: 1.6;
+     padding-left: 1rem;
+     margin: 0.2rem 0;
+     line-height: 1.5;
      color: #4a5568;
-     font-size: 0.95rem;
+     font-size: 0.8125rem;
 }
 
 .formatted-unordered-list .formatted-list-item::before {
      content: '•';
      position: absolute;
      left: 0;
-     color: #3182ce;
+     color: #00c853;
      font-weight: bold;
-     font-size: 1.2rem;
+     font-size: 1rem;
      line-height: 1;
-     top: 0.125rem;
+     top: 0.15rem;
 }
 
 .dark .formatted-unordered-list .formatted-list-item {
@@ -2927,7 +2936,7 @@ button {
 }
 
 .dark .formatted-unordered-list .formatted-list-item::before {
-     color: #63b3ed;
+     color: #34d399;
 }
 
 .formatted-ordered-list {
@@ -2957,11 +2966,11 @@ button {
 
 .formatted-ordered-list > .formatted-list-item {
      position: relative;
-     padding-left: 2rem;
-     margin: 0.5rem 0;
-     line-height: 1.6;
+     padding-left: 1.75rem;
+     margin: 0.2rem 0;
+     line-height: 1.5;
      color: #4a5568;
-     font-size: 0.95rem;
+     font-size: 0.8125rem;
      counter-increment: list-counter;
 }
 
@@ -2969,11 +2978,11 @@ button {
      content: counter(list-counter) '.';
      position: absolute;
      left: 0;
-     color: #3182ce;
+     color: #00c853;
      font-weight: 600;
-     font-size: 0.95rem;
-     line-height: 1.6;
-     min-width: 1.5rem;
+     font-size: 0.8125rem;
+     line-height: 1.5;
+     min-width: 1.25rem;
 }
 
 .dark .formatted-ordered-list > .formatted-list-item {
@@ -3035,11 +3044,11 @@ button {
 .formatted-code-block {
      background: #1a202c;
      border: 1px solid #2d3748;
-     border-radius: 0.5rem;
-     padding: 1rem;
-     margin: 1rem 0;
+     border-radius: 8px;
+     padding: 0.65rem 0.85rem;
+     margin: 0.6rem 0;
      overflow-x: auto;
-     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
      position: relative;
 }
 
@@ -3050,8 +3059,8 @@ button {
      left: 0;
      right: 0;
      height: 2px;
-     background: linear-gradient(90deg, #3182ce, #63b3ed, #90cdf4);
-     border-radius: 0.5rem 0.5rem 0 0;
+     background: linear-gradient(90deg, #00c853, #26a69a, #4dd0e1);
+     border-radius: 8px 8px 0 0;
 }
 
 .dark .formatted-code-block {
@@ -3062,8 +3071,8 @@ button {
 .formatted-code-content {
      color: #e2e8f0;
      font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
-     font-size: 0.875rem;
-     line-height: 1.5;
+     font-size: 0.8rem;
+     line-height: 1.45;
 }
 
 /* Strong and Emphasis */
@@ -3120,63 +3129,70 @@ button {
 /* Tables */
 .formatted-table-wrapper {
      overflow-x: auto;
-     margin: 1rem 0;
-     border-radius: 0.5rem;
-     box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+     margin: 0.6rem 0;
+     border-radius: 8px;
+     border: 1px solid #e2e8f0;
+}
+
+.dark .formatted-table-wrapper {
+     border-color: #374151;
 }
 
 .formatted-table {
      width: 100%;
      border-collapse: collapse;
      background: white;
-     border-radius: 0.5rem;
+     border-radius: 8px;
      overflow: hidden;
+     font-size: 0.8rem;
 }
 
 .dark .formatted-table {
-     background: #2d3748;
+     background: rgba(30, 41, 59, 0.6);
 }
 
 .formatted-table-head {
-     background: #f7fafc;
+     background: #f8fafc;
 }
 
 .dark .formatted-table-head {
-     background: #4a5568;
+     background: rgba(51, 65, 85, 0.6);
 }
 
 .formatted-table-header {
-     padding: 0.75rem 1rem;
+     padding: 0.5rem 0.75rem;
      text-align: left;
      font-weight: 600;
      color: #2d3748;
-     border-bottom: 2px solid #e2e8f0;
-     font-size: 0.875rem;
+     border-bottom: 1px solid #e2e8f0;
+     font-size: 0.75rem;
+     text-transform: uppercase;
+     letter-spacing: 0.025em;
 }
 
 .dark .formatted-table-header {
-     color: #f7fafc;
-     border-bottom-color: #4a5568;
+     color: #e5e7eb;
+     border-bottom-color: #374151;
 }
 
 .formatted-table-cell {
-     padding: 0.75rem 1rem;
-     border-bottom: 1px solid #e2e8f0;
+     padding: 0.45rem 0.75rem;
+     border-bottom: 1px solid #f1f5f9;
      color: #4a5568;
-     font-size: 0.875rem;
+     font-size: 0.8rem;
 }
 
 .dark .formatted-table-cell {
-     border-bottom-color: #4a5568;
+     border-bottom-color: #1e293b;
      color: #cbd5e0;
 }
 
 .formatted-table-row:hover {
-     background: #f7fafc;
+     background: #f0fdf4;
 }
 
 .dark .formatted-table-row:hover {
-     background: #4a5568;
+     background: rgba(16, 185, 129, 0.06);
 }
 
 /* Dividers */
