@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { sendMessageToBackend } from '../services/api';
 import type { DisplayMessage } from '../types';
 import Message from './Message';
 import PlanProgress from './PlanProgress';
 import InputArea from './InputArea';
-import Spinner from './Spinner';
 import { useConversationStore } from '../stores/conversationStore';
 import { useSSEChat } from '../hooks/useSSEChat';
+import { useAuthStore } from '../stores/authStore';
 
 interface ChatWindowProps {
     isLeftSidebarCollapsed?: boolean;
@@ -15,6 +14,7 @@ interface ChatWindowProps {
 const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
     const [isLoading, setIsLoading] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const { user } = useAuthStore();
     
     // Get conversation state from store
     const {
@@ -30,7 +30,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
     // SSE streaming hook
     const { streamingState, sendStreamingMessage, isStreaming } = useSSEChat({
         onComplete: (answer, metadata) => {
-            // Add assistant message when streaming completes
             const assistantMessage = {
                 _id: `stream-assistant-${Date.now()}`,
                 conversationId: activeConversationId || '',
@@ -79,14 +78,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
         setIsLoading(true);
 
         try {
-            // Create or get conversation ID
             let conversationId = activeConversationId;
             if (!conversationId) {
                 const newConversation = await createConversation();
                 conversationId = newConversation._id;
             }
 
-            // Create user message for optimistic update
             const userMessage = {
                 _id: `temp-user-${Date.now()}`,
                 conversationId,
@@ -96,10 +93,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
                 timestamp: new Date()
             };
 
-            // Optimistically add user message
             addMessage(userMessage);
-
-            // Use SSE streaming endpoint
             await sendStreamingMessage(text, conversationId);
 
         } catch (error) {
@@ -125,49 +119,82 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
     };
 
     const showPlanProgress = isStreaming || (streamingState.plan && !streamingState.finalAnswer);
+    const isEmpty = messages.length === 0 && !isStreaming;
+    const firstName = user?.firstName || user?.username || 'there';
 
     return (
-        <div className={`chat-window ${isLeftSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-            <div className="message-list">
-                {hasMore && (
-                    <div className="load-more-container" style={{ textAlign: 'center', padding: '10px' }}>
-                        <button 
-                            onClick={handleLoadMore} 
-                            disabled={isLoadingMessages}
-                            className="load-more-button"
-                            style={{
-                                padding: '8px 16px',
-                                backgroundColor: '#003D2B',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '4px',
-                                cursor: isLoadingMessages ? 'not-allowed' : 'pointer',
-                                opacity: isLoadingMessages ? 0.6 : 1
-                            }}
-                        >
-                            {isLoadingMessages ? 'Loading...' : 'Load More Messages'}
-                        </button>
+        <div className={`chat-window-modern ${isLeftSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+            {/* Messages area */}
+            <div className="chat-messages-area">
+                {isEmpty ? (
+                    <div className="chat-empty-state">
+                        <div className="chat-empty-icon">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                        </div>
+                        <h2 className="chat-empty-title">Hi {firstName}! How can I help?</h2>
+                        <p className="chat-empty-subtitle">
+                            Ask me about journal entries, reconciliation data, finance processes, or anything else.
+                        </p>
+                        <div className="chat-suggestions">
+                            <button className="chat-suggestion-chip" onClick={() => handleSendMessage('Show me the top 10 accounts by journal entry volume this month')}>
+                                📊 Top accounts by JE volume
+                            </button>
+                            <button className="chat-suggestion-chip" onClick={() => handleSendMessage('What regions have the highest MJE activity?')}>
+                                🌍 Regional MJE activity
+                            </button>
+                            <button className="chat-suggestion-chip" onClick={() => handleSendMessage('Summarize the ATR aging report')}>
+                                📋 ATR aging summary
+                            </button>
+                        </div>
                     </div>
-                )}
-                {messages.map(msg => (
-                    <Message key={msg.id} message={msg} />
-                ))}
+                ) : (
+                    <div className="chat-messages-list">
+                        {hasMore && (
+                            <div className="chat-load-more">
+                                <button 
+                                    onClick={handleLoadMore} 
+                                    disabled={isLoadingMessages}
+                                    className="chat-load-more-btn"
+                                >
+                                    {isLoadingMessages ? (
+                                        <span className="chat-load-spinner" />
+                                    ) : (
+                                        <>
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                <polyline points="17 11 12 6 7 11" />
+                                                <polyline points="17 18 12 13 7 18" />
+                                            </svg>
+                                            Load earlier messages
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        )}
+                        {messages.map(msg => (
+                            <Message key={msg.id} message={msg} />
+                        ))}
 
-                {/* Plan Progress — shown during streaming */}
-                {showPlanProgress && (
-                    <div className="flex justify-start" style={{ padding: '8px 16px' }}>
-                        <PlanProgress streamingState={streamingState} />
-                    </div>
-                )}
+                        {showPlanProgress && (
+                            <div className="chat-plan-progress-wrap">
+                                <PlanProgress streamingState={streamingState} />
+                            </div>
+                        )}
 
-                {/* Legacy spinner for non-streaming loading states */}
-                {isLoading && !isStreaming && (
-                    <div className="spinner-container">
-                        <Spinner />
+                        {isLoading && !isStreaming && (
+                            <div className="chat-typing-indicator">
+                                <div className="typing-dot" />
+                                <div className="typing-dot" />
+                                <div className="typing-dot" />
+                            </div>
+                        )}
+                        <div ref={messagesEndRef} />
                     </div>
                 )}
-                <div ref={messagesEndRef} />
             </div>
+
+            {/* Input area */}
             <InputArea onSendMessage={handleSendMessage} disabled={isLoading || isStreaming} />
         </div>
     );

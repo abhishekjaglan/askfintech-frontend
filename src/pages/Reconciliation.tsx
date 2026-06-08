@@ -74,12 +74,14 @@ const Reconciliation: React.FC = () => {
             <div
                 style={{
                     background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
-                    padding: '14px 28px',
+                    padding: '14px 16px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
                     position: 'relative' as const,
+                    flexWrap: 'wrap' as const,
+                    gap: '8px',
                 }}
             >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -143,11 +145,11 @@ const Reconciliation: React.FC = () => {
                 style={{
                     maxWidth: 960,
                     margin: '48px auto 0',
-                    padding: '0 28px',
+                    padding: '0 16px',
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
                     gap: 28,
                 }}
+                className="recon-cards-grid"
             >
                 {RECON_SOURCES.map((src) => {
                     const hasPermission = !src.requiredPermission

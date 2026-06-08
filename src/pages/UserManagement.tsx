@@ -144,9 +144,10 @@ const UserManagement: React.FC = () => {
     }
 
     return (
-        <div style={{ minHeight: '100vh', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
+        <div className="page-responsive-container" style={{ minHeight: '100vh', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
             {/* Header */}
             <div
+                className="page-header-bar"
                 style={{
                     background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
                     padding: '14px 28px',
@@ -235,7 +236,7 @@ const UserManagement: React.FC = () => {
             )}
 
             {/* User cards */}
-            <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div className="user-mgmt-cards" style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {users.map(u => {
                     const displayName = u.firstName && u.lastName
                         ? `${u.firstName} ${u.lastName}`

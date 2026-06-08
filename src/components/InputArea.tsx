@@ -19,7 +19,7 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
           const textarea = textareaRef.current;
           if (textarea) {
                textarea.style.height = 'auto';
-               textarea.style.height = `${textarea.scrollHeight}px`;
+               textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
           }
      };
 
@@ -31,28 +31,35 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
      };
 
      return (
-          <div className="input-area">
-               <textarea value={input} onChange={(e) => setInput(e.target.value)} onInput={handleInput} onKeyDown={handleKeyPress} className="input-field" placeholder="Type your message..." ref={textareaRef} rows={1} disabled={disabled} />
-
-               <div className="input-actions">
-                    {/* <button onClick={handleFileAttach} className="input-action-btn file-attach-btn" title="Attach file" type="button" disabled={disabled}>
-                         <svg className="input-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                         </svg>
-                    </button>
-
-                    <button onClick={handleMicClick} className="input-action-btn mic-btn" title="Voice message" type="button" disabled={disabled}>
-                         <svg className="input-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
-                         </svg>
-                    </button> */}
-
-                    <button onClick={handleSend} disabled={!input.trim() || disabled} className="send-button" title="Send message" type="button">
-                         <svg className="send-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          <div className="chat-input-container">
+               <div className="chat-input-wrapper">
+                    <textarea
+                         value={input}
+                         onChange={(e) => setInput(e.target.value)}
+                         onInput={handleInput}
+                         onKeyDown={handleKeyPress}
+                         className="chat-input-field"
+                         placeholder="Ask anything about your finance data..."
+                         ref={textareaRef}
+                         rows={1}
+                         disabled={disabled}
+                    />
+                    <button
+                         onClick={handleSend}
+                         disabled={!input.trim() || disabled}
+                         className="chat-send-btn"
+                         title="Send message"
+                         type="button"
+                    >
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <line x1="22" y1="2" x2="11" y2="13" />
+                              <polygon points="22 2 15 22 11 13 2 9 22 2" />
                          </svg>
                     </button>
                </div>
+               <p className="chat-input-hint">
+                    Press <kbd>Enter</kbd> to send, <kbd>Shift+Enter</kbd> for new line
+               </p>
           </div>
      );
 };
