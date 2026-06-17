@@ -11,6 +11,8 @@ import {
     type Granularity,
 } from '../../services/catmAnalyticsApi';
 import { CATMSection, Spinner, NoData, CATM_GRADIENT_PAIRS, GranularityToggle, fmtUSD, fmtNum } from './shared';
+import CardExportMenu from '../mje/CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props {
     filters: CATMFilters;
@@ -124,6 +126,27 @@ const CATMDepartmentBreakdownCard: React.FC<Props> = ({ filters, granularity: de
         };
     }, [pageData]);
 
+    const handleExportCSV = () => {
+        exportToCSV(sorted, 'catm_department_breakdown', [
+            { key: 'department', header: 'Department' },
+            { key: 'user_count', header: 'User Count' },
+            { key: 'total_journals', header: 'Total Journals' },
+            { key: 'total_dr', header: 'Total Debits' },
+            { key: 'total_cr', header: 'Total Credits' },
+            { key: 'unique_ledgers', header: 'Unique Ledgers' },
+            { key: 'active_periods', header: 'Active Periods' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, `catm_department_breakdown_p${page + 1}`, {
+                title: 'CATM Department Breakdown',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     const renderContent = () => {
         if (loading) return <Spinner />;
         if (!data.length) return <NoData />;
@@ -189,7 +212,14 @@ const CATMDepartmentBreakdownCard: React.FC<Props> = ({ filters, granularity: de
             title="Department Breakdown"
             subtitle="Journal activity by HR department (from employee hierarchy)"
             headerRight={
-                <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
+                </div>
             }
         >
             {renderContent()}
