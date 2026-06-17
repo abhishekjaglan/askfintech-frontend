@@ -1071,14 +1071,14 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
 
   const getChartOption = (region: string) => {
     const regionData = data.filter((r) => r.region === region);
-    const bucketLabels = ['0-30', '31-60', '61-90', '91+'];
+    const bucketLabels = ['0-30', '31-60', '61-90', '91-180', '180+'];
 
     const getValues = (period: number) => {
       const vals = AGING_BUCKET_ORDER.map((bucket) => {
         const row = regionData.find((r) => r.aging_bucket === bucket && r.period_year_month === period);
         return row?.item_count || 0;
       });
-      return [vals[0], vals[1], vals[2], vals[3] + vals[4]];
+      return vals;
     };
 
     return {

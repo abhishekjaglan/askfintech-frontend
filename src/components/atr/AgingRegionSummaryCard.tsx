@@ -122,14 +122,14 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
     const buildChart = (regionName: string) => {
       const regionData = data.filter((d) => d.region === regionName);
       const agingBuckets = ['0-30', '31-60', '61-90', '91-180', '180+'];
-      const bucketLabels = ['0-30', '31-60', '61-90', '91+'];
+      const bucketLabels = ['0-30', '31-60', '61-90', '91-180', '180+'];
 
       const getValues = (period: number) => {
         const vals = agingBuckets.map((bucket) => {
           const row = regionData.find((d) => d.aging_bucket === bucket && d.period_year_month === period);
           return row?.item_count || 0;
         });
-        return [vals[0], vals[1], vals[2], vals[3] + vals[4]];
+        return vals;
       };
 
       return {
@@ -364,9 +364,6 @@ const AgingRegionSummaryCard: React.FC<Props> = ({ filters, comparePeriod: exter
           </div>
         ))}
 
-        <div className="text-xs text-gray-400 text-center italic">
-          Note: For audit needs, 91+ aging can be further split into 91-180 and 180+ in detailed reports.
-        </div>
       </div>
     </CardWrapper>
   );
