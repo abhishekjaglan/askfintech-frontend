@@ -11,6 +11,8 @@ import {
     type Granularity,
 } from '../../services/catmAnalyticsApi';
 import { CATMSection, Spinner, NoData, CATM_PALETTE, fmtPeriod, GranularityToggle } from './shared';
+import CardExportMenu from '../mje/CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props {
     filters: CATMFilters;
@@ -108,6 +110,27 @@ const CATMUserTrendsCard: React.FC<Props> = ({ filters, granularity: defaultGran
         }
     }, [onDrilldown, data]);
 
+    const handleExportCSV = () => {
+        exportToCSV(data, 'catm_user_activity_trends', [
+            { key: 'period', header: 'Period' },
+            { key: 'user_id', header: 'User ID' },
+            { key: 'employee_name', header: 'Employee Name' },
+            { key: 'hr_department', header: 'HR Department' },
+            { key: 'journal_count', header: 'Journal Count' },
+            { key: 'accounted_dr', header: 'Accounted Debits' },
+            { key: 'accounted_cr', header: 'Accounted Credits' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'catm_user_activity_trends', {
+                title: 'CATM User Activity Trends',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     const renderContent = () => {
         if (loading) return <Spinner />;
         if (!data.length || !option) return <NoData />;
@@ -129,7 +152,14 @@ const CATMUserTrendsCard: React.FC<Props> = ({ filters, granularity: defaultGran
             title="User Activity Trends"
             subtitle="Top 10 users' journal activity across periods"
             headerRight={
-                <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
+                </div>
             }
         >
             {renderContent()}

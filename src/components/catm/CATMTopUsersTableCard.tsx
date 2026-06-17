@@ -3,7 +3,7 @@
  * with employee names resolved from employee_hierarchy.
  * Self-contained: fetches its own data.
  */
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
     useReactTable, getCoreRowModel, getSortedRowModel,
     getPaginationRowModel, flexRender, createColumnHelper,
@@ -16,6 +16,8 @@ import {
     type Granularity,
 } from '../../services/catmAnalyticsApi';
 import { CATMSection, Spinner, NoData, fmtUSD, fmtNum, pageBtnStyle } from './shared';
+import CardExportMenu from '../mje/CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props {
     filters: CATMFilters;
@@ -27,6 +29,7 @@ const CATMTopUsersTableCard: React.FC<Props> = ({ filters, granularity, onDrilld
     const [data, setData] = useState<CATMUserActivityRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [sorting, setSorting] = useState<SortingState>([{ id: 'journal_count', desc: true }]);
+    const tableRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -158,13 +161,39 @@ const CATMTopUsersTableCard: React.FC<Props> = ({ filters, granularity, onDrilld
         initialState: { pagination: { pageSize: 10 } },
     });
 
+    const handleExportCSV = () => {
+        exportToCSV(data, 'catm_top_users_activity', [
+            { key: 'user_id', header: 'User ID' },
+            { key: 'email', header: 'Email' },
+            { key: 'employee_name', header: 'Employee Name' },
+            { key: 'employee_type', header: 'Employee Type' },
+            { key: 'hr_department', header: 'HR Department' },
+            { key: 'journal_count', header: 'Journal Count' },
+            { key: 'accounted_dr', header: 'Accounted Debits' },
+            { key: 'accounted_cr', header: 'Accounted Credits' },
+            { key: 'unique_ledgers', header: 'Unique Ledgers' },
+            { key: 'unique_segments', header: 'Unique Segments' },
+            { key: 'active_periods', header: 'Active Periods' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (tableRef.current) {
+            await exportToPDF(tableRef.current, 'catm_top_users_activity', {
+                title: 'CATM Top Users by Activity',
+                orientation: 'landscape',
+                format: 'a3',
+            });
+        }
+    };
+
     const renderContent = () => {
         if (loading) return <Spinner />;
         if (!data.length) return <NoData />;
 
         return (
-            <>
-                <div style={{ overflowX: 'auto', maxHeight: 500 }}>
+            <div ref={tableRef}>
+                <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                         <thead>
                             {table.getHeaderGroups().map(headerGroup => (
@@ -271,7 +300,7 @@ const CATMTopUsersTableCard: React.FC<Props> = ({ filters, granularity, onDrilld
                         </button>
                     </div>
                 </div>
-            </>
+            </div>
         );
     };
 
@@ -279,6 +308,13 @@ const CATMTopUsersTableCard: React.FC<Props> = ({ filters, granularity, onDrilld
         <CATMSection
             title="Top Users by Activity"
             subtitle="Users sorted by journal entry count (click row to drill down)"
+            headerRight={
+                <CardExportMenu
+                    onExportCSV={handleExportCSV}
+                    onExportPDF={handleExportPDF}
+                    disabled={loading || !data.length}
+                />
+            }
         >
             {renderContent()}
         </CATMSection>

@@ -2,7 +2,7 @@
  * CATM Period Trends Card — Line/Area chart showing journal activity over time.
  * Self-contained: fetches its own data from KPIs endpoint (byPeriod).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
@@ -13,6 +13,8 @@ import {
     type Granularity,
 } from '../../services/catmAnalyticsApi';
 import { CATMSection, Spinner, NoData, fmtNum, fmtUSD, fmtPeriod, pillStyle, pillActive } from './shared';
+import CardExportMenu from '../mje/CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props {
     filters: CATMFilters;
@@ -25,6 +27,7 @@ const CATMPeriodTrendsCard: React.FC<Props> = ({ filters, granularity }) => {
     const [data, setData] = useState<CATMPeriodKPI[]>([]);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState<ViewMode>('journals');
+    const chartRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -48,12 +51,32 @@ const CATMPeriodTrendsCard: React.FC<Props> = ({ filters, granularity }) => {
             unique_users: row.unique_users,
         }));
 
+    const handleExportCSV = () => {
+        exportToCSV(chartData, 'catm_period_trends', [
+            { key: 'period', header: 'Period' },
+            { key: 'periodLabel', header: 'Period Label' },
+            { key: 'journal_count', header: 'Journal Count' },
+            { key: 'accounted_dr', header: 'Accounted Debits' },
+            { key: 'accounted_cr', header: 'Accounted Credits' },
+            { key: 'unique_users', header: 'Unique Users' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'catm_period_trends', {
+                title: 'CATM Period Trends',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     const renderContent = () => {
         if (loading) return <Spinner />;
         if (!data.length) return <NoData />;
 
         return (
-            <div style={{ height: 350 }}>
+            <div ref={chartRef} style={{ height: 350 }}>
                 <ResponsiveContainer width="100%" height="100%">
                     {viewMode === 'journals' ? (
                         <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
@@ -184,25 +207,32 @@ const CATMPeriodTrendsCard: React.FC<Props> = ({ filters, granularity }) => {
             title="Period Trends"
             subtitle="Journal activity over time by accounting period"
             headerRight={
-                <div style={{ display: 'flex', gap: 4 }}>
-                    <button
-                        onClick={() => setViewMode('journals')}
-                        style={{
-                            ...pillStyle,
-                            ...(viewMode === 'journals' ? { ...pillActive, background: '#059669', borderColor: '#059669' } : {}),
-                        }}
-                    >
-                        Journals
-                    </button>
-                    <button
-                        onClick={() => setViewMode('amounts')}
-                        style={{
-                            ...pillStyle,
-                            ...(viewMode === 'amounts' ? { ...pillActive, background: '#0d9488', borderColor: '#0d9488' } : {}),
-                        }}
-                    >
-                        Amounts
-                    </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                        <button
+                            onClick={() => setViewMode('journals')}
+                            style={{
+                                ...pillStyle,
+                                ...(viewMode === 'journals' ? { ...pillActive, background: '#059669', borderColor: '#059669' } : {}),
+                            }}
+                        >
+                            Journals
+                        </button>
+                        <button
+                            onClick={() => setViewMode('amounts')}
+                            style={{
+                                ...pillStyle,
+                                ...(viewMode === 'amounts' ? { ...pillActive, background: '#0d9488', borderColor: '#0d9488' } : {}),
+                            }}
+                        >
+                            Amounts
+                        </button>
+                    </div>
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !chartData.length}
+                    />
                 </div>
             }
         >
