@@ -55,33 +55,71 @@ export interface AuthResponse {
 }
 
 export interface InputAreaProps {
-    onSendMessage: (message: string) => void;
+    onSendMessage: (
+        message: string,
+        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean }
+    ) => void;
     disabled?: boolean;
 }
+
+export type AnalysisMode = 'auto' | 'fast' | 'deep';
 
 // ============================================================================
 // SSE STREAMING TYPES — for ReAct Planner-Executor
 // ============================================================================
 
 export type PlanStepStatus = 'pending' | 'in_progress' | 'completed' | 'failed' | 'skipped';
+export type PlanStepType =
+    | 'triage'
+    | 'acquire'
+    | 'analyze'
+    | 'validate'
+    | 'synthesize'
+    | 'discovery'
+    | 'schema'
+    | 'domain_rules'
+    | 'value_validation'
+    | 'query'
+    | 'verification'
+    | 'synthesis';
+
+export interface StepProgressEntry {
+    detail: string;
+    phase?: 'analysis' | 'tool_call' | 'tool_result' | 'memory_read' | 'memory_write' | 'replan' | 'triage' | 'clarification' | 'approval';
+    toolName?: string;
+    outputKey?: string;
+    timestamp: string;
+}
 
 export interface PlanStep {
     index: number;
     description: string;
+    stepType: PlanStepType;
     toolHint?: string;
+    allowedTools?: string[];
+    inputKeys?: string[];
+    outputKey?: string;
+    expectedOutput?: string;
+    successCriteria?: string;
     status: PlanStepStatus;
     result?: string;
     error?: string;
     startedAt?: string;
     completedAt?: string;
+    latestProgress?: StepProgressEntry;
+    progressLog?: StepProgressEntry[];
 }
 
 export type SSEEventType =
+    | 'triage_complete'
     | 'plan_created'
     | 'step_started'
     | 'step_progress'
     | 'step_completed'
     | 'step_failed'
+    | 'clarification_required'
+    | 'approval_required'
+    | 'execution_paused'
     | 'replanning'
     | 'synthesizing'
     | 'complete'
@@ -93,6 +131,26 @@ export interface SSEEvent {
     [key: string]: unknown;
 }
 
+export interface StreamingTriage {
+    mode: AnalysisMode;
+    strategy: 'direct' | 'compact' | 'deep';
+    complexity: 'simple' | 'medium' | 'high';
+    domains: Array<'github' | 'confluence' | 'data' | 'general'>;
+}
+
+export interface StreamingClarification {
+    missingFields: string[];
+    questions: Array<{ field: string; question: string; example?: string }>;
+    prompt: string;
+}
+
+export interface StreamingApproval {
+    actionType: 'confluence_write';
+    tools: string[];
+    reason: string;
+    prompt: string;
+}
+
 export interface StreamingState {
     isStreaming: boolean;
     plan: PlanStep[] | null;
@@ -102,6 +160,10 @@ export interface StreamingState {
     replans: number;
     finalAnswer: string | null;
     error: string | null;
+    triage?: StreamingTriage;
+    clarification?: StreamingClarification;
+    approval?: StreamingApproval;
+    pausedReason?: 'clarification_required' | 'approval_required' | null;
     metadata?: {
         totalSteps: number;
         completedSteps: number;
@@ -109,5 +171,6 @@ export interface StreamingState {
         replans: number;
         processingTimeMs: number;
         toolsUsed: string[];
+        memoryKeys: string[];
     };
 }

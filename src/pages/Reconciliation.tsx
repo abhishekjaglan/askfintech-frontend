@@ -1,5 +1,5 @@
 /**
- * Reconciliation Hub Page
+ * Finance Insights & Analytics Page
  *
  * Landing page for all reconciliation sources (MJE, ARCS, etc.)
  * Displays modular cards for each data source. Active sources navigate
@@ -45,9 +45,9 @@ const RECON_SOURCES: ReconSource[] = [
     },
     {
         id: 'arcs',
-        name: 'ARCS Reconciliation',
+        name: 'ARCS Post Close KPIs',
         description:
-            'Track reconciliation status, aging analysis, and workflow metrics for Atleos (NCR) and CardTronics (CATM) data sources. Includes % closed, open queue, and rejection tracking.',
+            'Track ARCS post-close KPI trends for Atleos (NCR) and CardTronics (CATM), including Key Callouts, current status, aging analysis, and workflow metrics.',
         icon: '📊',
         route: '/reconciliation/atr',
         active: true,
@@ -108,7 +108,7 @@ const Reconciliation: React.FC = () => {
                         ←
                     </button>
                     <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#fff', letterSpacing: -0.3 }}>
-                        Reconciliation
+                        Finance Insights & Analytics
                     </h1>
                 </div>
                 {/* Centered Brand */}
@@ -136,7 +136,7 @@ const Reconciliation: React.FC = () => {
                     AskFinanceTech
                 </h2>
                 <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
-                    Select a reconciliation source
+                    Select a dashboard experience
                 </div>
             </div>
 

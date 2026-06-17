@@ -73,24 +73,30 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, onCloseMobile, s
 
                                 <button
                                     onClick={() => handleNavigate('/chat')}
-                                    className={`sidebar-nav-item ${isChatActive ? 'active' : ''}`}
+                                    className={`sidebar-nav-item has-detail ${isChatActive ? 'active' : ''}`}
                                 >
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                                     </svg>
-                                    <span>Chat</span>
+                                    <span className="sidebar-nav-content">
+                                        <span className="sidebar-nav-title">AI Copilot</span>
+                                        <span className="sidebar-nav-subtitle">Ask data, docs, and repository context questions</span>
+                                    </span>
                                 </button>
 
                                 <button
                                     onClick={() => handleNavigate('/reconciliation')}
-                                    className={`sidebar-nav-item ${isActive('/reconciliation') || location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/reconciliation/') ? 'active' : ''}`}
+                                    className={`sidebar-nav-item has-detail ${isActive('/reconciliation') || location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/reconciliation/') ? 'active' : ''}`}
                                 >
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                         <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
                                         <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
                                         <path d="M9 14l2 2 4-4" />
                                     </svg>
-                                    <span>Reconciliation</span>
+                                    <span className="sidebar-nav-content">
+                                        <span className="sidebar-nav-title">Finance Insights & Analytics</span>
+                                        <span className="sidebar-nav-subtitle">MJE and ARCS dashboards with drilldowns</span>
+                                    </span>
                                 </button>
 
                                 <button

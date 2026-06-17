@@ -444,7 +444,7 @@ const MJEDashboard: React.FC = () => {
                             <button
                                 onClick={() => navigate('/reconciliation')}
                                 className="text-white/70 hover:text-white p-2 rounded-md hover:bg-white/10 transition-colors"
-                                title="Back to Reconciliation Hub"
+                                title="Back to Finance Insights & Analytics"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />

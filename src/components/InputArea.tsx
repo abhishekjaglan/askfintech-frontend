@@ -3,11 +3,13 @@ import type { InputAreaProps } from '../types';
 
 const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }) => {
      const [input, setInput] = useState('');
+     const [analysisMode, setAnalysisMode] = useState<'auto' | 'fast' | 'deep'>('auto');
+     const [allowWriteTools, setAllowWriteTools] = useState(false);
      const textareaRef = useRef<HTMLTextAreaElement>(null);
 
      const handleSend = () => {
           if (input.trim()) {
-               onSendMessage(input);
+               onSendMessage(input, { analysisMode, allowWriteTools });
                setInput('');
                if (textareaRef.current) {
                     textareaRef.current.style.height = 'auto';
@@ -32,6 +34,29 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
 
      return (
           <div className="chat-input-container">
+               <div className="chat-input-controls">
+                    <label className="chat-input-control-item">
+                         <span>Mode</span>
+                         <select
+                              value={analysisMode}
+                              onChange={(e) => setAnalysisMode(e.target.value as 'auto' | 'fast' | 'deep')}
+                              disabled={disabled}
+                         >
+                              <option value="auto">Auto</option>
+                              <option value="fast">Fast</option>
+                              <option value="deep">Deep</option>
+                         </select>
+                    </label>
+                    <label className="chat-input-control-item">
+                         <input
+                              type="checkbox"
+                              checked={allowWriteTools}
+                              onChange={(e) => setAllowWriteTools(e.target.checked)}
+                              disabled={disabled}
+                         />
+                         <span>Allow Confluence write actions</span>
+                    </label>
+               </div>
                <div className="chat-input-wrapper">
                     <textarea
                          value={input}
@@ -39,7 +64,7 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
                          onInput={handleInput}
                          onKeyDown={handleKeyPress}
                          className="chat-input-field"
-                         placeholder="Ask anything about your finance data..."
+                         placeholder="Ask across finance data, Confluence docs, and repository context..."
                          ref={textareaRef}
                          rows={1}
                          disabled={disabled}

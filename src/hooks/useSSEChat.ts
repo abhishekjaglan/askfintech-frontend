@@ -5,7 +5,7 @@
  */
 
 import { useState, useCallback, useRef } from 'react';
-import type { PlanStep, StreamingState, SSEEvent } from '../types';
+import type { AnalysisMode, PlanStep, StreamingState, SSEEvent, StepProgressEntry } from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
@@ -16,7 +16,11 @@ interface UseSSEChatOptions {
 
 interface UseSSEChatReturn {
     streamingState: StreamingState;
-    sendStreamingMessage: (prompt: string, conversationId?: string) => Promise<void>;
+    sendStreamingMessage: (
+        prompt: string,
+        conversationId?: string,
+        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean }
+    ) => Promise<void>;
     cancelStream: () => void;
     isStreaming: boolean;
 }
@@ -28,7 +32,8 @@ const initialStreamingState: StreamingState = {
     currentStepIndex: null,
     replans: 0,
     finalAnswer: null,
-    error: null
+    error: null,
+    pausedReason: null
 };
 
 export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
@@ -45,7 +50,8 @@ export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
 
     const sendStreamingMessage = useCallback(async (
         prompt: string,
-        conversationId?: string
+        conversationId?: string,
+        requestOptions?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean }
     ) => {
         // Cancel any existing stream
         if (abortControllerRef.current) {
@@ -63,7 +69,11 @@ export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
             currentStepIndex: null,
             replans: 0,
             finalAnswer: null,
-            error: null
+            error: null,
+            triage: undefined,
+            clarification: undefined,
+            approval: undefined,
+            pausedReason: null
         });
 
         try {
@@ -77,7 +87,9 @@ export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
                 body: JSON.stringify({
                     prompt,
                     conversationId,
-                    temperature: 0.2
+                    temperature: 0.2,
+                    analysisMode: requestOptions?.analysisMode ?? 'auto',
+                    allowWriteTools: requestOptions?.allowWriteTools ?? false
                 }),
                 signal: controller.signal
             });
@@ -165,12 +177,33 @@ function handleSSEEvent(
     options?: UseSSEChatOptions
 ): void {
     switch (event.type) {
+        case 'triage_complete':
+            setState(prev => ({
+                ...prev,
+                triage: {
+                    mode: String((event as any).mode ?? 'auto') as AnalysisMode,
+                    strategy: String((event as any).strategy ?? 'compact') as 'direct' | 'compact' | 'deep',
+                    complexity: String((event as any).complexity ?? 'medium') as 'simple' | 'medium' | 'high',
+                    domains: Array.isArray((event as any).domains)
+                        ? ((event as any).domains as Array<'github' | 'confluence' | 'data' | 'general'>)
+                        : ['general']
+                }
+            }));
+            break;
+
         case 'plan_created':
             setState(prev => ({
                 ...prev,
-                plan: (event as any).plan.steps as PlanStep[],
+                plan: ((event as any).plan.steps as PlanStep[]).map(step => ({
+                    ...step,
+                    progressLog: [],
+                    latestProgress: undefined
+                })),
                 planVersion: prev.planVersion + 1,
-                reasoning: (event as any).reasoning
+                reasoning: (event as any).reasoning,
+                clarification: undefined,
+                approval: undefined,
+                pausedReason: null
             }));
             break;
 
@@ -190,7 +223,27 @@ function handleSSEEvent(
             break;
 
         case 'step_progress':
-            // Could be used for more granular UI updates in the future
+            setState(prev => {
+                const plan = prev.plan ? [...prev.plan] : [];
+                const stepIndex = (event as any).stepIndex as number;
+                if (plan[stepIndex]) {
+                    const progressEntry: StepProgressEntry = {
+                        detail: String((event as any).detail ?? ''),
+                        phase: (event as any).phase as StepProgressEntry['phase'],
+                        toolName: (event as any).toolName as string | undefined,
+                        outputKey: (event as any).outputKey as string | undefined,
+                        timestamp: new Date().toISOString()
+                    };
+
+                    const existingProgressLog = plan[stepIndex].progressLog || [];
+                    plan[stepIndex] = {
+                        ...plan[stepIndex],
+                        latestProgress: progressEntry,
+                        progressLog: [...existingProgressLog, progressEntry].slice(-20)
+                    };
+                }
+                return { ...prev, plan };
+            });
             break;
 
         case 'step_completed':
@@ -228,7 +281,11 @@ function handleSSEEvent(
         case 'replanning':
             setState(prev => ({
                 ...prev,
-                plan: (event as any).newPlan.steps as PlanStep[],
+                plan: ((event as any).newPlan.steps as PlanStep[]).map(step => ({
+                    ...step,
+                    progressLog: [],
+                    latestProgress: undefined
+                })),
                 planVersion: (event as any).planVersion,
                 replans: prev.replans + 1
             }));
@@ -238,13 +295,47 @@ function handleSSEEvent(
             setState(prev => ({ ...prev, currentStepIndex: null }));
             break;
 
+        case 'clarification_required':
+            setState(prev => ({
+                ...prev,
+                clarification: {
+                    missingFields: Array.isArray((event as any).missingFields) ? (event as any).missingFields as string[] : [],
+                    questions: Array.isArray((event as any).questions) ? (event as any).questions as Array<{ field: string; question: string; example?: string }> : [],
+                    prompt: String((event as any).prompt ?? '')
+                },
+                pausedReason: 'clarification_required'
+            }));
+            break;
+
+        case 'approval_required':
+            setState(prev => ({
+                ...prev,
+                approval: {
+                    actionType: 'confluence_write',
+                    tools: Array.isArray((event as any).tools) ? (event as any).tools as string[] : [],
+                    reason: String((event as any).reason ?? ''),
+                    prompt: String((event as any).prompt ?? '')
+                },
+                pausedReason: 'approval_required'
+            }));
+            break;
+
+        case 'execution_paused':
+            setState(prev => ({
+                ...prev,
+                isStreaming: false,
+                pausedReason: ((event as any).reason === 'approval_required' ? 'approval_required' : 'clarification_required')
+            }));
+            break;
+
         case 'complete': {
             const completeEvent = event as any;
             setState(prev => ({
                 ...prev,
                 isStreaming: false,
                 finalAnswer: completeEvent.answer,
-                metadata: completeEvent.metadata
+                metadata: completeEvent.metadata,
+                pausedReason: null
             }));
             options?.onComplete?.(completeEvent.answer, completeEvent.metadata);
             break;
@@ -254,7 +345,8 @@ function handleSSEEvent(
             setState(prev => ({
                 ...prev,
                 isStreaming: false,
-                error: (event as any).message
+                error: (event as any).message,
+                pausedReason: null
             }));
             options?.onError?.((event as any).message);
             break;

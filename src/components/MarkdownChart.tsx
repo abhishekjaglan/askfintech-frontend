@@ -34,37 +34,31 @@ interface MarkdownChartProps {
 
 const DEFAULT_COLORS = ['#00c853', '#26a69a', '#4dd0e1', '#7c4dff', '#ff6d00', '#ffd600'];
 
-const containerStyle: React.CSSProperties = {
-  background: 'rgba(17, 24, 39, 0.6)',
-  backdropFilter: 'blur(12px)',
-  border: '1px solid rgba(0, 200, 83, 0.15)',
-  borderRadius: '12px',
-  padding: '16px',
-};
-
-const titleStyle: React.CSSProperties = {
-  fontSize: '13px',
-  color: '#e5e7eb',
-  marginBottom: '12px',
-  fontWeight: 500,
-};
-
 const MarkdownChart: React.FC<MarkdownChartProps> = ({ config }) => {
   const { type, title, data, xKey, yKey, colors, stacked, height = 280 } = config;
   const palette = colors && colors.length > 0 ? colors : DEFAULT_COLORS;
   const yKeys = Array.isArray(yKey) ? yKey : [yKey];
+  const isDarkTheme = typeof document !== 'undefined' && document.body.classList.contains('dark');
+  const tickColor = isDarkTheme ? '#cbd5e1' : '#475569';
+  const gridStroke = isDarkTheme ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.3)';
+  const tooltipContentStyle = {
+    background: isDarkTheme ? '#0f172a' : '#ffffff',
+    border: isDarkTheme ? '1px solid #334155' : '1px solid #cbd5e1',
+    borderRadius: 8,
+  };
+  const tooltipLabelStyle = { color: isDarkTheme ? '#e5e7eb' : '#111827' };
 
   const renderChart = () => {
     switch (type) {
       case 'bar':
         return (
           <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-            <XAxis dataKey={xKey} tick={{ fill: '#9ca3af', fontSize: 11 }} />
-            <YAxis tick={{ fill: '#9ca3af', fontSize: 11 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+            <XAxis dataKey={xKey} tick={{ fill: tickColor, fontSize: 11 }} />
+            <YAxis tick={{ fill: tickColor, fontSize: 11 }} />
             <Tooltip
-              contentStyle={{ background: '#1f2937', border: '1px solid rgba(0,200,83,0.2)', borderRadius: 8 }}
-              labelStyle={{ color: '#e5e7eb' }}
+              contentStyle={tooltipContentStyle}
+              labelStyle={tooltipLabelStyle}
             />
             <Legend wrapperStyle={{ fontSize: 11 }} />
             {yKeys.map((key, i) => (
@@ -81,12 +75,12 @@ const MarkdownChart: React.FC<MarkdownChartProps> = ({ config }) => {
       case 'line':
         return (
           <LineChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-            <XAxis dataKey={xKey} tick={{ fill: '#9ca3af', fontSize: 11 }} />
-            <YAxis tick={{ fill: '#9ca3af', fontSize: 11 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+            <XAxis dataKey={xKey} tick={{ fill: tickColor, fontSize: 11 }} />
+            <YAxis tick={{ fill: tickColor, fontSize: 11 }} />
             <Tooltip
-              contentStyle={{ background: '#1f2937', border: '1px solid rgba(0,200,83,0.2)', borderRadius: 8 }}
-              labelStyle={{ color: '#e5e7eb' }}
+              contentStyle={tooltipContentStyle}
+              labelStyle={tooltipLabelStyle}
             />
             <Legend wrapperStyle={{ fontSize: 11 }} />
             {yKeys.map((key, i) => (
@@ -113,12 +107,12 @@ const MarkdownChart: React.FC<MarkdownChartProps> = ({ config }) => {
                 </linearGradient>
               ))}
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-            <XAxis dataKey={xKey} tick={{ fill: '#9ca3af', fontSize: 11 }} />
-            <YAxis tick={{ fill: '#9ca3af', fontSize: 11 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+            <XAxis dataKey={xKey} tick={{ fill: tickColor, fontSize: 11 }} />
+            <YAxis tick={{ fill: tickColor, fontSize: 11 }} />
             <Tooltip
-              contentStyle={{ background: '#1f2937', border: '1px solid rgba(0,200,83,0.2)', borderRadius: 8 }}
-              labelStyle={{ color: '#e5e7eb' }}
+              contentStyle={tooltipContentStyle}
+              labelStyle={tooltipLabelStyle}
             />
             <Legend wrapperStyle={{ fontSize: 11 }} />
             {yKeys.map((key, i) => (
@@ -147,15 +141,15 @@ const MarkdownChart: React.FC<MarkdownChartProps> = ({ config }) => {
               cy="50%"
               outerRadius={type === 'donut' ? 90 : 100}
               innerRadius={type === 'donut' ? 55 : 0}
-              label={{ fill: '#e5e7eb', fontSize: 11 }}
+              label={{ fill: tickColor, fontSize: 11 }}
             >
               {data.map((_, i) => (
                 <Cell key={`cell-${i}`} fill={palette[i % palette.length]} />
               ))}
             </Pie>
             <Tooltip
-              contentStyle={{ background: '#1f2937', border: '1px solid rgba(0,200,83,0.2)', borderRadius: 8 }}
-              labelStyle={{ color: '#e5e7eb' }}
+              contentStyle={tooltipContentStyle}
+              labelStyle={tooltipLabelStyle}
             />
             <Legend wrapperStyle={{ fontSize: 11 }} />
           </PieChart>
@@ -167,11 +161,13 @@ const MarkdownChart: React.FC<MarkdownChartProps> = ({ config }) => {
   };
 
   return (
-    <div style={containerStyle}>
-      {title && <div style={titleStyle}>{title}</div>}
-      <ResponsiveContainer width="100%" height={height}>
-        {renderChart()}
-      </ResponsiveContainer>
+    <div className="markdown-chart">
+      {title && <div className="markdown-chart-title">{title}</div>}
+      <div className="markdown-chart-body" style={{ height }}>
+        <ResponsiveContainer width="100%" height="100%">
+          {renderChart()}
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };
