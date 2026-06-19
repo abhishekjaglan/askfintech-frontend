@@ -99,6 +99,9 @@ export const KEY_CALLOUT_BASELINES: KeyCalloutBaseline[] = [
   },
 ];
 
+const KEY_CALLOUT_TABLE_BASELINES = KEY_CALLOUT_BASELINES.filter((baseline) => baseline.period !== 202511);
+const HIDDEN_KEY_CALLOUT_TABLE_PERIODS = new Set([202511]);
+
 const KEY_CALLOUT_BASELINE_ANCHOR_PERIOD = 202512;
 
 export type KeyCalloutTableColumn =
@@ -119,9 +122,13 @@ export function buildKeyCalloutTableColumns(
 ): KeyCalloutTableColumn[] {
   const columns: KeyCalloutTableColumn[] = [];
   let insertedBaselines = false;
-  const baselinePeriods = new Set(KEY_CALLOUT_BASELINES.map((b) => b.period));
+  const baselinePeriods = new Set(KEY_CALLOUT_TABLE_BASELINES.map((b) => b.period));
 
   historical.forEach((row) => {
+    if (HIDDEN_KEY_CALLOUT_TABLE_PERIODS.has(row.period_year_month)) {
+      return;
+    }
+
     // Skip periods that are covered by baselines
     if (!baselinePeriods.has(row.period_year_month)) {
       columns.push({
@@ -132,7 +139,7 @@ export function buildKeyCalloutTableColumns(
     }
 
     if (!insertedBaselines && row.period_year_month === KEY_CALLOUT_BASELINE_ANCHOR_PERIOD) {
-      KEY_CALLOUT_BASELINES.forEach((baseline) => {
+      KEY_CALLOUT_TABLE_BASELINES.forEach((baseline) => {
         columns.push({
           kind: 'baseline',
           key: `baseline-${baseline.period}`,
@@ -145,7 +152,7 @@ export function buildKeyCalloutTableColumns(
   });
 
   if (!insertedBaselines) {
-    KEY_CALLOUT_BASELINES.forEach((baseline) => {
+    KEY_CALLOUT_TABLE_BASELINES.forEach((baseline) => {
       columns.push({
         kind: 'baseline',
         key: `baseline-${baseline.period}`,
