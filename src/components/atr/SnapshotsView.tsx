@@ -112,7 +112,7 @@ const SnapshotsView: React.FC = () => {
   }, []);
 
   const nextSnapshotLabel = useMemo(() => {
-    // Prefer business_date (the BD15 day) for display; fall back to next_run_at
+    // Prefer business_date (the BD16 run day) for display; fall back to next_run_at
     const displayDateStr = nextSnapshotBusinessDate || nextSnapshotDate;
     if (!displayDateStr) return null;
     // business_date is YYYY-MM-DD (no time), next_run_at is ISO with time
@@ -217,9 +217,9 @@ const SnapshotsView: React.FC = () => {
             <span className="text-[11px] text-emerald-800">
               Next automatic snapshot:{' '}
               <span className="font-semibold">
-                End of {nextSnapshotLabel}
+                {nextSnapshotLabel}
               </span>
-              {' '}(midnight {nextSnapshotTimezone.replace('America/', '').replace('_', ' ')} — end of BD15)
+              {' '}(BD-16 12:01 AM {nextSnapshotTimezone.replace('America/', '').replace('_', ' ')})
             </span>
           </div>
         )}
