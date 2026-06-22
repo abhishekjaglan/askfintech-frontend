@@ -36,6 +36,7 @@ import {
     // ThresholdRegionTableCard,
     TopAccountsCard,
     RegionDonutCard,
+    MJEReclassBucketDonutCard,
     EntryTypeTrendsCard,
     UserActivityCard,
     HFMProductCard,
@@ -245,6 +246,9 @@ const MJEDashboard: React.FC = () => {
             if (additionalFilters.dateTo)                               f.dateTo = additionalFilters.dateTo;
         }
 
+        // Default drilldown granularity: Header for reclass drilldown, Batch for all other visuals.
+        params.set('granularity', field === 'mjeReclassBucket' ? 'header' : 'batch');
+
         // Encode all filters as URL params
         if (f.dateFrom)             params.set('dateFrom', f.dateFrom);
         if (f.dateTo)               params.set('dateTo', f.dateTo);
@@ -263,6 +267,8 @@ const MJEDashboard: React.FC = () => {
         if (f.year?.length)         params.set('year', f.year.join('|'));
         if (f.ledgerName?.length)   params.set('ledgerName', f.ledgerName.join('|'));
         if (f.ledgerType?.length)   params.set('ledgerType', f.ledgerType.join('|'));
+        if (f.includeReversals)     params.set('includeReversals', f.includeReversals);
+        if (f.regionSource)         params.set('regionSource', f.regionSource);
 
         navigate(`/dashboard/mje/drilldown?${params.toString()}`);
     }, [effectiveFilters, navigate]);
@@ -766,6 +772,9 @@ const MJEDashboard: React.FC = () => {
                     <EntriesByRegionCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                     <RegionDonutCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                 </div>
+
+                {/* ---- MJE Reclass Bucket Classification (donut + drilldown) ---- */}
+                <MJEReclassBucketDonutCard filters={effectiveFilters} onDrilldown={handleDrilldown} />
 
                 {/* ---- Region Month-over-Month Comparison ---- */}
                 <RegionMonthComparisonCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />

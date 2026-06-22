@@ -5,6 +5,7 @@ export { default as ThresholdCompanyTableCard } from './ThresholdCompanyTableCar
 export { default as ThresholdRegionTableCard } from './ThresholdRegionTableCard';
 export { default as TopAccountsCard } from './TopAccountsCard';
 export { default as RegionDonutCard } from './RegionDonutCard';
+export { default as MJEReclassBucketDonutCard } from './MJEReclassBucketDonutCard';
 export { default as EntryTypeTrendsCard } from './EntryTypeTrendsCard';
 export { default as UserActivityCard } from './UserActivityCard';
 export { default as HFMProductCard } from './HFMProductCard';
