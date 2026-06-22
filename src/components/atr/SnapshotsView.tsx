@@ -536,7 +536,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
     { label: 'Reconciling Items Aged 60+ Days', key: 'items_aged_60_plus' as const },
   ] as const;
   const tableColumns = useMemo(() => buildKeyCalloutTableColumns(
-    historical.filter((h) => h.period_year_month >= 202511)
+    historical.filter((h) => h.period_year_month >= 202512)
   ), [historical]);
   const historicalByPeriod = useMemo(
     () => new Map(historical.map((entry) => [entry.period_year_month, entry])),
@@ -636,7 +636,7 @@ const KeyCalloutsSnapshotCard: React.FC<KeyCalloutsSnapshotCardProps> = ({
             Key Callouts{' '}
             {historical.length > 0 &&
               (() => {
-                const filtered = historical.filter((h) => h.period_year_month >= 202511);
+                const filtered = historical.filter((h) => h.period_year_month >= 202512);
                 if (!filtered.length) return '';
                 return `for ${formatPeriodFull(filtered[0].period_year_month)} to ${formatPeriodFull(filtered[filtered.length - 1].period_year_month)}`;
               })()}
