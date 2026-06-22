@@ -243,10 +243,14 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
     { label: 'Count of Reconciling Items', key: 'count_rec_items' as const },
     { label: 'Reconciling Items Aged 60+ Days', key: 'items_aged_60_plus' as const },
   ] as const;
-  const tableColumns = useMemo(() => buildKeyCalloutTableColumns(historical), [historical]);
-  const historicalByPeriod = useMemo(
-    () => new Map(historical.map((entry) => [entry.period_year_month, entry])),
+  const filteredHistorical = useMemo(
+    () => historical.filter((h) => h.period_year_month >= 202512),
     [historical]
+  );
+  const tableColumns = useMemo(() => buildKeyCalloutTableColumns(filteredHistorical), [filteredHistorical]);
+  const historicalByPeriod = useMemo(
+    () => new Map(filteredHistorical.map((entry) => [entry.period_year_month, entry])),
+    [filteredHistorical]
   );
 
   return (
@@ -318,9 +322,9 @@ const KeyCalloutsCard: React.FC<Props> = ({ filters, comparePeriod: externalComp
           <div className="overflow-x-auto">
             <h4 className="text-sm font-semibold text-gray-700 mb-2">
               Key Callouts{' '}
-              {historical.length > 0 &&
-                `for ${formatPeriodFull(historical[0].period_year_month)} to ${formatPeriodFull(
-                  historical[historical.length - 1].period_year_month
+              {filteredHistorical.length > 0 &&
+                `for ${formatPeriodFull(filteredHistorical[0].period_year_month)} to ${formatPeriodFull(
+                  filteredHistorical[filteredHistorical.length - 1].period_year_month
                 )}`}
             </h4>
             <table className="w-full text-xs border-collapse table-fixed">
