@@ -247,6 +247,23 @@ export interface ThresholdRegionSummaryRow {
     total_journals: number;
 }
 
+export interface MJEReclassBucketClassificationRow {
+    seq: number;
+    bucket: string;
+    header_count: number;
+}
+
+export interface MJEReclassBucketClassificationValidation {
+    total_headers: number;
+    sum_bucket_headers: number;
+    delta: number;
+}
+
+export interface MJEReclassBucketClassificationResult {
+    buckets: MJEReclassBucketClassificationRow[];
+    validation: MJEReclassBucketClassificationValidation;
+}
+
 export interface HRDepartmentBreakdownRow {
     department: string;
     user_count: number;
@@ -355,6 +372,15 @@ export async function fetchRegionBreakdown(
 ): Promise<{ breakdown: RegionRow[]; byEntryType: RegionByEntryTypeRow[]; byPeriod: RegionByPeriodComparison }> {
     const res = await apiClient.get('/mje/region-breakdown', { 
         params: buildParams(filters, { comparisonPeriods }, granularity) 
+    });
+    return res.data.data;
+}
+
+export async function fetchMJEReclassBucketClassification(
+    filters: MJEFilters
+): Promise<MJEReclassBucketClassificationResult> {
+    const res = await apiClient.get('/mje/reclass-bucket-classification', {
+        params: buildParams(filters),
     });
     return res.data.data;
 }
@@ -496,6 +522,15 @@ export interface DrilldownRow {
     account: string;
     ledger_name: string;
     company: string;
+    company_code: string;
+    department_code: string;
+    natural_account_code: string;
+    analysis_code: string;
+    industry_code: string;
+    geography_code: string;
+    intercompany_code: string;
+    business_segment_code: string;
+    future2_code: string;
     currency: string;
     debit_usd: number;
     credit_usd: number;
