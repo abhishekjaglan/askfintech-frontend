@@ -135,7 +135,7 @@ const CATMKPISummaryCard: React.FC<Props> = ({ filters, granularity }) => {
                     }}>
                         By Period:
                     </span>
-                    {byPeriod.map(p => (
+                    {[...byPeriod].sort((a, b) => a.period - b.period).map(p => (
                         <span
                             key={p.period}
                             style={{
