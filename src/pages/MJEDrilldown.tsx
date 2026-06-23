@@ -25,6 +25,7 @@ import {
 import {
     fetchDrilldownData,
     fetchFilterOptions,
+    type Granularity,
     type MJEFilters,
     type DrilldownRow,
     type FilterOptions,
@@ -108,6 +109,16 @@ function parseFiltersFromParams(params: URLSearchParams): MJEFilters {
     if (dollarBucketColumn === 'net' || dollarBucketColumn === 'debit' || dollarBucketColumn === 'credit' || dollarBucketColumn === 'smart') {
         filters.dollarBucketColumn = dollarBucketColumn;
     }
+
+    const includeReversals = params.get('includeReversals');
+    if (includeReversals === 'include' || includeReversals === 'exclude' || includeReversals === 'only') {
+        filters.includeReversals = includeReversals;
+    }
+
+    const regionSource = params.get('regionSource');
+    if (regionSource === 'company' || regionSource === 'ledger') {
+        filters.regionSource = regionSource;
+    }
     
     return filters;
 }
@@ -124,6 +135,30 @@ const MJEDrilldown: React.FC = () => {
     const initialFilters = useMemo(() => parseFiltersFromParams(searchParams), [searchParams]);
     const drilldownField = searchParams.get('drilldownField') || undefined;
     const drilldownValue = searchParams.get('drilldownValue') || undefined;
+    const granularityParam = searchParams.get('granularity');
+
+    const DRILLDOWN_FIELD_LABELS: Record<string, string> = {
+        mjeReclassBucket: 'Reclass Bucket',
+        region: 'Region',
+        entryType: 'Entry Type',
+        userId: 'User',
+        posterId: 'Poster',
+        currency: 'Currency',
+        account: 'Account',
+        hfmProduct: 'Category Type',
+        department: 'Department',
+        hrDepartment: 'HR Department',
+        ledgerName: 'Ledger',
+        period: 'Period',
+        companyName: 'Company',
+        manager: 'Manager',
+        dollarBucket: 'Dollar Bucket',
+    };
+    const drilldownFieldLabel = drilldownField
+        ? (DRILLDOWN_FIELD_LABELS[drilldownField] ??
+           (drilldownField.charAt(0).toUpperCase() + drilldownField.slice(1).replace(/([A-Z])/g, ' $1').trim()))
+        : undefined;
+    const isReclassDrilldown = drilldownField === 'mjeReclassBucket';
     
     // --- Zustand store (shared with main dashboard) ---
     const granularity = useMJEFilterStore(s => s.granularity);
@@ -134,6 +169,23 @@ const MJEDrilldown: React.FC = () => {
     const setReversalMode = useMJEFilterStore(s => s.setReversalMode);
     const regionSource = useMJEFilterStore(s => s.regionSource);
     const setRegionSource = useMJEFilterStore(s => s.setRegionSource);
+
+    const granularityInitRef = useRef(false);
+    useEffect(() => {
+        if (granularityInitRef.current) return;
+        granularityInitRef.current = true;
+
+        const parsedGranularity: Granularity | null =
+            granularityParam === 'header' || granularityParam === 'line' || granularityParam === 'batch'
+                ? granularityParam
+                : null;
+
+        if (parsedGranularity) {
+            setGranularity(parsedGranularity);
+        } else {
+            setGranularity(isReclassDrilldown ? 'header' : 'batch');
+        }
+    }, [granularityParam, isReclassDrilldown, setGranularity]);
     
     // Local filters state — seed from URL params so MultiSelects show pre-applied filters
     const [localFilters, setLocalFilters] = useState<MJEFilters>(() => {
@@ -382,6 +434,53 @@ const MJEDrilldown: React.FC = () => {
             cell: info => info.getValue() || '—',
             filterFn: 'includesString',
         }),
+        ...(isReclassDrilldown ? [
+            columnHelper.accessor('company_code', {
+                header: 'Company Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('department_code', {
+                header: 'Department Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('natural_account_code', {
+                header: 'Natural Account Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('analysis_code', {
+                header: 'Analysis Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('industry_code', {
+                header: 'Industry Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('geography_code', {
+                header: 'Geography Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('intercompany_code', {
+                header: 'Intercompany Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('business_segment_code', {
+                header: 'Business Segment Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('future2_code', {
+                header: 'Future2 Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+        ] : []),
         columnHelper.accessor('currency', {
             header: 'Currency',
             cell: info => info.getValue() || '—',
@@ -428,7 +527,7 @@ const MJEDrilldown: React.FC = () => {
             },
             minSize: 250,
         }),
-    ], []);
+    ], [isReclassDrilldown]);
 
     // Line-level columns (raw rows)
     const lineColumns = useMemo(() => [
@@ -489,6 +588,53 @@ const MJEDrilldown: React.FC = () => {
             cell: info => info.getValue() || '—',
             filterFn: 'includesString',
         }),
+        ...(isReclassDrilldown ? [
+            columnHelper.accessor('company_code', {
+                header: 'Company Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('department_code', {
+                header: 'Department Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('natural_account_code', {
+                header: 'Natural Account Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('analysis_code', {
+                header: 'Analysis Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('industry_code', {
+                header: 'Industry Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('geography_code', {
+                header: 'Geography Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('intercompany_code', {
+                header: 'Intercompany Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('business_segment_code', {
+                header: 'Business Segment Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('future2_code', {
+                header: 'Future2 Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+        ] : []),
         columnHelper.accessor('currency', {
             header: 'Currency',
             cell: info => info.getValue() || '—',
@@ -539,7 +685,7 @@ const MJEDrilldown: React.FC = () => {
             },
             minSize: 250,
         }),
-    ], []);
+    ], [isReclassDrilldown]);
 
     // Batch-level columns (grouped by batch name)
     const batchColumns = useMemo(() => [
@@ -588,6 +734,53 @@ const MJEDrilldown: React.FC = () => {
             cell: info => info.getValue() || '—',
             filterFn: 'includesString',
         }),
+        ...(isReclassDrilldown ? [
+            columnHelper.accessor('company_code', {
+                header: 'Company Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('department_code', {
+                header: 'Department Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('natural_account_code', {
+                header: 'Natural Account Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('analysis_code', {
+                header: 'Analysis Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('industry_code', {
+                header: 'Industry Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('geography_code', {
+                header: 'Geography Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('intercompany_code', {
+                header: 'Intercompany Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('business_segment_code', {
+                header: 'Business Segment Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+            columnHelper.accessor('future2_code', {
+                header: 'Future2 Code',
+                cell: info => info.getValue() || '—',
+                filterFn: 'includesString',
+            }),
+        ] : []),
         columnHelper.accessor('currency', {
             header: 'Currency',
             cell: info => info.getValue() || '—',
@@ -634,7 +827,7 @@ const MJEDrilldown: React.FC = () => {
             },
             minSize: 250,
         }),
-    ], []);
+    ], [isReclassDrilldown]);
 
     const columns = granularity === 'batch' ? batchColumns : granularity === 'header' ? headerColumns : lineColumns;
 
@@ -664,6 +857,17 @@ const MJEDrilldown: React.FC = () => {
                 { key: 'account', header: 'Account' },
                 { key: 'ledger_name', header: 'Ledger' },
                 { key: 'company', header: 'Company' },
+                ...(isReclassDrilldown ? [
+                    { key: 'company_code', header: 'Company Code' },
+                    { key: 'department_code', header: 'Department Code' },
+                    { key: 'natural_account_code', header: 'Natural Account Code' },
+                    { key: 'analysis_code', header: 'Analysis Code' },
+                    { key: 'industry_code', header: 'Industry Code' },
+                    { key: 'geography_code', header: 'Geography Code' },
+                    { key: 'intercompany_code', header: 'Intercompany Code' },
+                    { key: 'business_segment_code', header: 'Business Segment Code' },
+                    { key: 'future2_code', header: 'Future2 Code' },
+                ] : []),
                 { key: 'currency', header: 'Currency' },
                 { key: 'debit_usd', header: 'Debit (USD)' },
                 { key: 'credit_usd', header: 'Credit (USD)' },
@@ -682,6 +886,17 @@ const MJEDrilldown: React.FC = () => {
                 { key: 'region', header: 'Region' },
                 { key: 'ledger_name', header: 'Ledger' },
                 { key: 'company', header: 'Company' },
+                ...(isReclassDrilldown ? [
+                    { key: 'company_code', header: 'Company Code' },
+                    { key: 'department_code', header: 'Department Code' },
+                    { key: 'natural_account_code', header: 'Natural Account Code' },
+                    { key: 'analysis_code', header: 'Analysis Code' },
+                    { key: 'industry_code', header: 'Industry Code' },
+                    { key: 'geography_code', header: 'Geography Code' },
+                    { key: 'intercompany_code', header: 'Intercompany Code' },
+                    { key: 'business_segment_code', header: 'Business Segment Code' },
+                    { key: 'future2_code', header: 'Future2 Code' },
+                ] : []),
                 { key: 'currency', header: 'Currency' },
                 { key: 'debit_usd', header: 'Debit (USD)' },
                 { key: 'credit_usd', header: 'Credit (USD)' },
@@ -699,6 +914,17 @@ const MJEDrilldown: React.FC = () => {
                 { key: 'region', header: 'Region' },
                 { key: 'ledger_name', header: 'Ledger' },
                 { key: 'company', header: 'Company' },
+                ...(isReclassDrilldown ? [
+                    { key: 'company_code', header: 'Company Code' },
+                    { key: 'department_code', header: 'Department Code' },
+                    { key: 'natural_account_code', header: 'Natural Account Code' },
+                    { key: 'analysis_code', header: 'Analysis Code' },
+                    { key: 'industry_code', header: 'Industry Code' },
+                    { key: 'geography_code', header: 'Geography Code' },
+                    { key: 'intercompany_code', header: 'Intercompany Code' },
+                    { key: 'business_segment_code', header: 'Business Segment Code' },
+                    { key: 'future2_code', header: 'Future2 Code' },
+                ] : []),
                 { key: 'currency', header: 'Currency' },
                 { key: 'debit_usd', header: 'Debit (USD)' },
                 { key: 'credit_usd', header: 'Credit (USD)' },
@@ -707,15 +933,15 @@ const MJEDrilldown: React.FC = () => {
                 { key: 'approver_count', header: 'Approvers' },
                 { key: 'approver_names', header: 'Approver Names (in order)' },
             ];
-        exportToCSV(dataToExport, `mje-drilldown-${drilldownField || 'all'}-${new Date().toISOString().slice(0, 10)}`, csvColumns);
-    }, [table, drilldownField, granularity]);
+        exportToCSV(dataToExport, `mje-drilldown-${(drilldownFieldLabel || 'all').toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}`, csvColumns);
+    }, [table, drilldownFieldLabel, granularity, isReclassDrilldown]);
 
     const handleExportPDF = useCallback(async () => {
         if (!tableRef.current || exporting) return;
         setExporting(true);
         try {
-            await exportToPDF(tableRef.current, `mje-drilldown-${drilldownField || 'all'}-${new Date().toISOString().slice(0, 10)}`, {
-                title: `MJE Drilldown: ${drilldownField ? `${drilldownField} = ${drilldownValue}` : 'All Data'}`,
+            await exportToPDF(tableRef.current, `mje-drilldown-${(drilldownFieldLabel || 'all').toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}`, {
+                title: `MJE Drilldown: ${drilldownFieldLabel ? `${drilldownFieldLabel} = ${drilldownValue}` : 'All Data'}`,
                 orientation: 'landscape',
                 format: 'a3',
             });
@@ -724,7 +950,7 @@ const MJEDrilldown: React.FC = () => {
         } finally {
             setExporting(false);
         }
-    }, [drilldownField, drilldownValue, exporting]);
+    }, [drilldownFieldLabel, drilldownValue, exporting]);
 
     // Active filter count
     const activeFilterCount = Object.values(localFilters).filter(v =>
@@ -751,8 +977,16 @@ const MJEDrilldown: React.FC = () => {
                 : '';
             tags.push({ label: `Dollar Bucket${colLabel}`, value: initialFilters.dollarBucket });
         }
+        if (drilldownField && drilldownValue) {
+            const label = drilldownField === 'mjeReclassBucket'
+                ? 'Reclass Bucket'
+                : drilldownField === 'manager'
+                    ? 'Manager'
+                    : drilldownField.charAt(0).toUpperCase() + drilldownField.slice(1).replace(/([A-Z])/g, ' $1').trim();
+            tags.push({ label, value: drilldownValue });
+        }
         return tags;
-    }, [initialFilters]);
+    }, [initialFilters, drilldownField, drilldownValue]);
 
     return (
         <div className="min-h-screen bg-gray-100">
