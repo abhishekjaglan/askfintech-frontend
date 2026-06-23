@@ -584,12 +584,12 @@ const S: Record<string, React.CSSProperties> = {
     cardWrap: {
         maxWidth: 640,
         margin: '32px auto 48px',
-        padding: '0 20px',
+        padding: '0 16px',
     },
     card: {
         background: '#fff',
         borderRadius: 8,
-        padding: '36px 40px 32px',
+        padding: '28px 24px 24px',
         boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
     },
     title: {

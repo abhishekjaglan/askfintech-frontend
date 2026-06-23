@@ -1,7 +1,10 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { Components } from 'react-markdown';
 import DataVisualization from './DataVisualization';
+import MarkdownChart from './MarkdownChart';
+import type { ChartConfig } from './MarkdownChart';
 import type { VisualizationConfig } from '../types';
 
 interface FormattedChatMessageProps {
@@ -53,6 +56,15 @@ const UniqueFormattedChatMessage: React.FC<FormattedChatMessageProps> = ({ conte
                if (isInline) {
                     return <code className="formatted-inline-code">{children}</code>;
                }
+               if (className === 'language-chart') {
+                    const raw = String(children).replace(/\n$/, '');
+                    try {
+                         const parsed = JSON.parse(raw) as ChartConfig;
+                         return <MarkdownChart config={parsed} />;
+                    } catch {
+                         // fall through to default code block
+                    }
+               }
                return (
                     <pre className="formatted-code-block">
                          <code className={`language-${match ? match[1] : 'text'} formatted-code-content`}>{children}</code>
@@ -77,7 +89,7 @@ const UniqueFormattedChatMessage: React.FC<FormattedChatMessageProps> = ({ conte
 
      return (
           <div className="formatted-chat-message-wrapper">
-               <ReactMarkdown components={customRenderers}>{content}</ReactMarkdown>
+               <ReactMarkdown remarkPlugins={[remarkGfm]} components={customRenderers}>{content}</ReactMarkdown>
                {visualization && <DataVisualization config={visualization} />}
           </div>
      );

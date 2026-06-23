@@ -1,6 +1,5 @@
 import axios from 'axios';
 import type { BackendChatResponse, DisplayMessage, User, AuthResponse } from '../types';
-import type { AgentType } from '../types/agent.types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
@@ -109,7 +108,6 @@ export const getCurrentUser = async (token: string): Promise<User> => {
 
 export const sendMessageToBackend = async (
     newMessageText: string,
-    agentType: AgentType,
     conversationId?: string,
     temperature: number = 0.7,
     maxTokens?: number
@@ -122,7 +120,6 @@ export const sendMessageToBackend = async (
         },
         body: JSON.stringify({
             prompt: newMessageText,
-            agentType,
             conversationId,
             temperature,
             maxTokens
@@ -161,32 +158,6 @@ export const sendMessageToBackend = async (
     return transformedResponse;
 };
 
-export const fetchAvailableAgents = async (): Promise<any[]> => {
-    const response = await fetch(`${API_BASE_URL}/api/chat/agents`, {
-        method: 'GET',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-    });
-
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ 
-            message: 'Failed to fetch agents.' 
-        }));
-        console.error('Error fetching agents from backend:', errorData);
-        throw new Error(errorData.message || 'Failed to fetch agents');
-    }
-
-    const responseData = await response.json();
-    
-    if (!responseData.success || !responseData.data) {
-        console.error("Invalid agents response from backend:", responseData);
-        throw new Error("Invalid agents response structure");
-    }
-    
-    return responseData.data.agents;
-};
-
 async function fetchChatHistory(threadId: string): Promise<DisplayMessage[]> {
     const response = await fetch(`${API_BASE_URL}/api/chat/history/${threadId}`);
     if (!response.ok) {
@@ -205,7 +176,12 @@ async function fetchChatHistory(threadId: string): Promise<DisplayMessage[]> {
     }
     
     // Transform ThreadMessage[] to DisplayMessage[]
-    const messages: DisplayMessage[] = responseData.data.map((msg: any) => ({
+    const messages: DisplayMessage[] = responseData.data.map((msg: {
+        id: string;
+        role: DisplayMessage['role'];
+        content?: Array<{ text?: { value?: string } }>;
+        created_at: number;
+    }) => ({
         id: msg.id,
         role: msg.role,
         content: msg.content?.[0]?.text?.value || '',
