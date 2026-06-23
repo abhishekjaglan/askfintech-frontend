@@ -3,7 +3,7 @@
  * Toggleable between Segment1 (Company Code) and Segment3 (Natural Account).
  * Self-contained: fetches its own data.
  */
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
     PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend,
 } from 'recharts';
@@ -14,6 +14,8 @@ import {
     type Granularity,
 } from '../../services/catmAnalyticsApi';
 import { CATMSection, Spinner, NoData, fmtNum, fmtUSD, CATM_PALETTE, pillStyle, pillActive } from './shared';
+import CardExportMenu from '../mje/CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props {
     filters: CATMFilters;
@@ -32,6 +34,7 @@ const CATMSegmentAnalysisCard: React.FC<Props> = ({ filters, granularity, onDril
     const [segmentType, setSegmentType] = useState<SegmentType>(1);
     const [data, setData] = useState<CATMSegmentRow[]>([]);
     const [loading, setLoading] = useState(true);
+    const cardRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -74,13 +77,33 @@ const CATMSegmentAnalysisCard: React.FC<Props> = ({ filters, granularity, onDril
     }
 
     const total = chartData.reduce((s, d) => s + d.value, 0);
+    const filePrefix = segmentType === 1 ? 'catm_segment1_analysis' : 'catm_segment3_analysis';
+
+    const handleExportCSV = () => {
+        exportToCSV(data, filePrefix, [
+            { key: 'segment', header: 'Segment' },
+            { key: 'segment_value', header: 'Segment Value' },
+            { key: 'journal_count', header: 'Journal Count' },
+            { key: 'accounted_dr', header: 'Accounted Debits' },
+            { key: 'accounted_cr', header: 'Accounted Credits' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (cardRef.current) {
+            await exportToPDF(cardRef.current, filePrefix, {
+                title: `CATM ${SEGMENT_LABELS[segmentType]}`,
+                orientation: 'landscape',
+            });
+        }
+    };
 
     const renderContent = () => {
         if (loading) return <Spinner />;
         if (!data.length) return <NoData />;
 
         return (
-            <div style={{ display: 'flex', gap: 24 }}>
+            <div ref={cardRef} style={{ display: 'flex', gap: 24 }}>
                 {/* Donut Chart */}
                 <div style={{ flex: 1, height: 350 }}>
                     <ResponsiveContainer width="100%" height="100%">
@@ -210,19 +233,26 @@ const CATMSegmentAnalysisCard: React.FC<Props> = ({ filters, granularity, onDril
             title="Segment Analysis"
             subtitle={SEGMENT_LABELS[segmentType]}
             headerRight={
-                <div style={{ display: 'flex', gap: 4 }}>
-                    <button
-                        onClick={() => setSegmentType(1)}
-                        style={{ ...pillStyle, ...(segmentType === 1 ? { ...pillActive, background: '#059669', borderColor: '#059669' } : {}) }}
-                    >
-                        Company (S1)
-                    </button>
-                    <button
-                        onClick={() => setSegmentType(3)}
-                        style={{ ...pillStyle, ...(segmentType === 3 ? { ...pillActive, background: '#0891b2', borderColor: '#0891b2' } : {}) }}
-                    >
-                        Account (S3)
-                    </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                        <button
+                            onClick={() => setSegmentType(1)}
+                            style={{ ...pillStyle, ...(segmentType === 1 ? { ...pillActive, background: '#059669', borderColor: '#059669' } : {}) }}
+                        >
+                            Company (S1)
+                        </button>
+                        <button
+                            onClick={() => setSegmentType(3)}
+                            style={{ ...pillStyle, ...(segmentType === 3 ? { ...pillActive, background: '#0891b2', borderColor: '#0891b2' } : {}) }}
+                        >
+                            Account (S3)
+                        </button>
+                    </div>
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
                 </div>
             }
         >

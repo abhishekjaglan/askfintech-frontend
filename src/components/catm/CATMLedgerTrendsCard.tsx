@@ -11,6 +11,8 @@ import {
     type Granularity,
 } from '../../services/catmAnalyticsApi';
 import { CATMSection, Spinner, NoData, CATM_PALETTE, fmtPeriod, GranularityToggle } from './shared';
+import CardExportMenu from '../mje/CardExportMenu';
+import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
 
 interface Props {
     filters: CATMFilters;
@@ -88,6 +90,25 @@ const CATMLedgerTrendsCard: React.FC<Props> = ({ filters, granularity: defaultGr
         };
     }, [data]);
 
+    const handleExportCSV = () => {
+        exportToCSV(data, 'catm_ledger_trends', [
+            { key: 'period', header: 'Period' },
+            { key: 'ledger_name', header: 'Ledger Name' },
+            { key: 'journal_count', header: 'Journal Count' },
+            { key: 'accounted_dr', header: 'Accounted Debits' },
+            { key: 'accounted_cr', header: 'Accounted Credits' },
+        ]);
+    };
+
+    const handleExportPDF = async () => {
+        if (chartRef.current) {
+            await exportToPDF(chartRef.current, 'catm_ledger_trends', {
+                title: 'CATM Ledger Trends',
+                orientation: 'landscape',
+            });
+        }
+    };
+
     const renderContent = () => {
         if (loading) return <Spinner />;
         if (!data.length || !option) return <NoData />;
@@ -108,7 +129,14 @@ const CATMLedgerTrendsCard: React.FC<Props> = ({ filters, granularity: defaultGr
             title="Ledger Trends"
             subtitle="Journal activity per ledger across periods"
             headerRight={
-                <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <GranularityToggle value={localGranularity} onChange={setLocalGranularity} />
+                    <CardExportMenu
+                        onExportCSV={handleExportCSV}
+                        onExportPDF={handleExportPDF}
+                        disabled={loading || !data.length}
+                    />
+                </div>
             }
         >
             {renderContent()}

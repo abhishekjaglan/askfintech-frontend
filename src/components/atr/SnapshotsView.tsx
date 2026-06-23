@@ -112,7 +112,7 @@ const SnapshotsView: React.FC = () => {
   }, []);
 
   const nextSnapshotLabel = useMemo(() => {
-    // Prefer business_date (the BD16 day) for display; fall back to next_run_at
+    // Prefer business_date (the BD16 run day) for display; fall back to next_run_at
     const displayDateStr = nextSnapshotBusinessDate || nextSnapshotDate;
     if (!displayDateStr) return null;
     // business_date is YYYY-MM-DD (no time), next_run_at is ISO with time
@@ -217,9 +217,9 @@ const SnapshotsView: React.FC = () => {
             <span className="text-[11px] text-emerald-800">
               Next automatic snapshot:{' '}
               <span className="font-semibold">
-                End of {nextSnapshotLabel}
+                {nextSnapshotLabel}
               </span>
-              {' '}(midnight {nextSnapshotTimezone.replace('America/', '').replace('_', ' ')} — end of BD16)
+              {' '}(BD-16 12:01 AM {nextSnapshotTimezone.replace('America/', '').replace('_', ' ')})
             </span>
           </div>
         )}
@@ -1071,14 +1071,14 @@ const AgingRegionSummarySnapshotCard: React.FC<AgingRegionSummarySnapshotCardPro
 
   const getChartOption = (region: string) => {
     const regionData = data.filter((r) => r.region === region);
-    const bucketLabels = ['0-30', '31-60', '61-90', '91+'];
+    const bucketLabels = ['0-30', '31-60', '61-90', '91-180', '180+'];
 
     const getValues = (period: number) => {
       const vals = AGING_BUCKET_ORDER.map((bucket) => {
         const row = regionData.find((r) => r.aging_bucket === bucket && r.period_year_month === period);
         return row?.item_count || 0;
       });
-      return [vals[0], vals[1], vals[2], vals[3] + vals[4]];
+      return vals;
     };
 
     return {
