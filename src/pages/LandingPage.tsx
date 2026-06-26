@@ -46,7 +46,7 @@ const ANNOUNCEMENTS = [
 const GUIDE_FEATURES: GuideFeature[] = [
     {
         id: 'copilot',
-        title: 'AI Copilot',
+        title: 'AFT CoPilot',
         teaser: 'Text2SQL + Confluence + repository context in one guided workspace',
         outcome: 'From business question to data-backed answer in one thread',
         whatItDoes:
@@ -81,7 +81,7 @@ const GUIDE_FEATURES: GuideFeature[] = [
             'Map which repository modules handle planner, execution, and SQL validation.'
         ],
         route: '/chat',
-        ctaLabel: 'Launch AI Copilot'
+        ctaLabel: 'Launch AFT CoPilot'
     },
     {
         id: 'insights',
@@ -408,7 +408,7 @@ const LandingPage: React.FC = () => {
                                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                             </svg>
                         </div>
-                        <h3>AI Copilot Workspace</h3>
+                        <h3>AFT CoPilot Workspace</h3>
                         <p>Ask finance questions in natural language and combine Text2SQL, Confluence knowledge, and repository-level context in one guided flow.</p>
                     </div>
 

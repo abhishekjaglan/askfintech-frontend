@@ -25,3 +25,14 @@ export function useAnyPermission(requiredPermissions: string[]): boolean {
         return requiredPermissions.some(p => permissions.includes(p));
     });
 }
+
+/**
+ * Agent-to-permission mapping (must match backend AGENT_PERMISSION_MAP)
+ */
+export const AGENT_PERMISSION_MAP: Record<string, string> = {
+    confluence: 'rag:confluence',
+    month_end_close: 'text_to_sql:close_tasks',
+    manual_journal_entries: 'text_to_sql:manual_journal_entries',
+    catm_manual_journal_entries: 'text_to_sql:catm_manual_journal_entries',
+    misc_mcp: 'mcp:tools',
+};

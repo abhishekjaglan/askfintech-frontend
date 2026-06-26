@@ -79,7 +79,7 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, onCloseMobile, s
                                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                                     </svg>
                                     <span className="sidebar-nav-content">
-                                        <span className="sidebar-nav-title">AI Copilot</span>
+                                        <span className="sidebar-nav-title">AFT CoPilot</span>
                                         <span className="sidebar-nav-subtitle">Ask data, docs, and repository context questions</span>
                                     </span>
                                 </button>
