@@ -583,14 +583,14 @@ const ATRDrilldown: React.FC = () => {
               <button
                 onClick={() => navigate('/reconciliation/atr')}
                 className="text-white/70 hover:text-white p-2 rounded-md hover:bg-white/10 transition-colors"
-                title="Back to ARCS Dashboard"
+                title="Back to ARCS Post Close KPIs"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
               </button>
               <div>
-                <h1 className="text-lg font-bold text-white">Reconciliation Details</h1>
+                <h1 className="text-lg font-bold text-white">ARCS Post Close KPIs</h1>
                 <p className="text-xs text-white/60">{data ? `${formatNumber(data.total)} records` : 'Loading...'}</p>
               </div>
             </div>
@@ -609,7 +609,7 @@ const ATRDrilldown: React.FC = () => {
       <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-4">
 
         {/* Filter Panel - same pattern as live dashboard */}
-        <div className="sticky top-16 z-30 rounded-xl border border-gray-200/70 bg-white/95 backdrop-blur-sm shadow-sm mb-4 overflow-hidden">
+        <div className="sticky top-16 z-30 rounded-xl border border-gray-200/70 bg-white/95 backdrop-blur-sm shadow-sm mb-4 overflow-visible">
           <div className="flex items-center gap-2 px-3.5 py-2 bg-gradient-to-r from-slate-50/80 to-white border-b border-gray-100/80">
             <button
               type="button"

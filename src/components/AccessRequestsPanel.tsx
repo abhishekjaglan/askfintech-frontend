@@ -17,7 +17,7 @@ import {
 /** Module display config */
 const MODULE_META: Record<string, { label: string; color: string; bg: string }> = {
     rag:         { label: 'RAG',         color: '#1d4ed8', bg: '#dbeafe' },
-    dashboard:   { label: 'Dashboard',   color: '#7c3aed', bg: '#ede9fe' },
+    dashboard:   { label: 'Analytics',   color: '#7c3aed', bg: '#ede9fe' },
     text_to_sql: { label: 'Text-to-SQL', color: '#0d9488', bg: '#ccfbf1' },
     mcp:         { label: 'MCP',         color: '#c2410c', bg: '#ffedd5' },
     admin:       { label: 'Admin',       color: '#be123c', bg: '#ffe4e6' },

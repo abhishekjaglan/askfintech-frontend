@@ -113,6 +113,14 @@ function App() {
               }
             />
             <Route
+              path="/reconciliation/mje/drilldown"
+              element={
+                <ProtectedRoute requiredPermission="dashboard:mje">
+                  <MJEDrilldown />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/reconciliation/atr"
               element={
                 <ProtectedRoute requiredPermission="dashboard:atr">

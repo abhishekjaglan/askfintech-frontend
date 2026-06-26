@@ -191,7 +191,7 @@ const MJEDashboard: React.FC = () => {
         setExporting(true);
         try {
             await exportDashboardToPDF(dashboardContentRef.current, `mje-dashboard-${new Date().toISOString().slice(0, 10)}`, {
-                title: 'MJE Analytics Dashboard',
+                title: `${datasetType === 'catm' ? 'CATM' : 'NCR'} MJE`,
                 filterSummary,
                 format: 'a3',
             });
@@ -246,8 +246,8 @@ const MJEDashboard: React.FC = () => {
             if (additionalFilters.dateTo)                               f.dateTo = additionalFilters.dateTo;
         }
 
-        // Default drilldown granularity: Header for reclass drilldown, Batch for all other visuals.
-        params.set('granularity', field === 'mjeReclassBucket' ? 'header' : 'batch');
+        // Default drilldown granularity: Line for reclass drilldown, Batch for all other visuals.
+        params.set('granularity', field === 'mjeReclassBucket' ? 'line' : 'batch');
 
         // Encode all filters as URL params
         if (f.dateFrom)             params.set('dateFrom', f.dateFrom);
@@ -270,7 +270,7 @@ const MJEDashboard: React.FC = () => {
         if (f.includeReversals)     params.set('includeReversals', f.includeReversals);
         if (f.regionSource)         params.set('regionSource', f.regionSource);
 
-        navigate(`/dashboard/mje/drilldown?${params.toString()}`);
+        navigate(`/reconciliation/mje/drilldown?${params.toString()}`);
     }, [effectiveFilters, navigate]);
 
     // Load filter options once
@@ -458,7 +458,7 @@ const MJEDashboard: React.FC = () => {
                             </button>
                             <div>
                                 <h1 className="text-lg font-bold text-white">
-                                    {datasetType === 'catm' ? 'CATM' : 'NCR'} MJE Analytics Dashboard
+                                    {datasetType === 'catm' ? 'CATM' : 'NCR'} MJE
                                     {datasetType === 'catm' && (
                                         <span className="ml-2 text-xs font-normal bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded">
                                             Oracle ERP
@@ -496,7 +496,7 @@ const MJEDashboard: React.FC = () => {
                                 onClick={handleExportDashboard}
                                 disabled={exporting}
                                 className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-white/10 hover:bg-white/20 border border-white/20 transition-colors disabled:opacity-70 disabled:cursor-wait"
-                                title="Export entire dashboard as PDF"
+                                title="Export entire view as PDF"
                             >
                                 {exporting ? (
                                     <>

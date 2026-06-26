@@ -178,7 +178,7 @@ const SnapshotsView: React.FC = () => {
               <button
                 onClick={() => navigate('/reconciliation/atr')}
                 className="text-white/70 hover:text-white p-2 rounded-md hover:bg-white/10 transition-colors"
-                title="Back to ARCS Dashboard"
+                title="Back to ARCS Post Close KPIs"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -200,7 +200,7 @@ const SnapshotsView: React.FC = () => {
               <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
-              Live Dashboard
+              Live View
             </Link>
           </div>
         </div>
@@ -382,7 +382,7 @@ const SnapshotsView: React.FC = () => {
               to="/reconciliation/atr"
               className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-teal-600 hover:bg-teal-700 transition-colors"
             >
-              Go to Dashboard to Create Snapshot
+              Go to Live View to Create Snapshot
             </Link>
           </div>
         )}

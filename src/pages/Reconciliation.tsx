@@ -35,7 +35,7 @@ const RECON_SOURCES: ReconSource[] = [
         id: 'mje',
         name: 'Manual Journal Entries',
         description:
-            'Analyse MJE data across regions, departments, accounts and users. Includes KPI summaries, trend analysis, and an integrated AI chat for natural-language queries.',
+            'Analyse MJE data across regions, departments, accounts and users. Includes KPI summaries, trend analysis, and an integrated AI chat for natural-language queries. Switch between NCR and CATM using the dataset toggle inside this view.',
         icon: '🏦',
         route: '/reconciliation/mje',
         active: true,
@@ -136,7 +136,7 @@ const Reconciliation: React.FC = () => {
                     AskFinanceTech
                 </h2>
                 <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>
-                    Select a dashboard experience
+                    Select an analytics experience
                 </div>
             </div>
 
@@ -313,7 +313,7 @@ const SourceCard: React.FC<{ source: ReconSource; onClick: () => void; locked?: 
                             color: source.accentColor,
                         }}
                     >
-                        Open Dashboard
+                        Open Analysis
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M5 12h14" />
                             <path d="M12 5l7 7-7 7" />
