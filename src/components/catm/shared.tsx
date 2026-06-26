@@ -1,3 +1,5 @@
+/* eslint-disable react-refresh/only-export-components */
+
 /**
  * Shared constants, helpers, and UI primitives for CATM dashboard cards.
  * Re-exports common utilities from MJE shared for consistency.
@@ -6,7 +8,6 @@ import React from 'react';
 
 // Re-export common utilities from MJE shared
 export {
-    PALETTE_VIVID,
     PALETTE_GRADIENT,
     fmtUSD,
     fmtNum,
@@ -72,8 +73,10 @@ export const fmtSegment = (segment: string | null): string => {
 /**
  * Format accounting period (YYYYMM) to readable format
  */
-export const fmtPeriod = (period: number | string): string => {
+export const fmtPeriod = (period: number | string | null | undefined): string => {
+    if (period === null || period === undefined) return 'Unknown';
     const p = String(period);
+    if (p === '' || p.toLowerCase() === 'null' || p.toLowerCase() === 'undefined') return 'Unknown';
     if (p.length !== 6) return p;
     const year = p.slice(0, 4);
     const month = p.slice(4, 6);

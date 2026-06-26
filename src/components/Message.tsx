@@ -1,7 +1,8 @@
 import React from 'react';
-import FormattedChatMessage from './FormattedChatMessage';
-import { getAgentByType } from '../types/agent.types';
 import type { DisplayMessage } from '../types';
+import { useAuthStore } from '../stores/authStore';
+import ChatAvatar from './chat/ChatAvatar';
+import ChatMessageBubble from './chat/ChatMessageBubble';
 
 interface MessageProps {
     message: DisplayMessage;
@@ -9,32 +10,25 @@ interface MessageProps {
 
 const Message: React.FC<MessageProps> = ({ message }) => {
     const isUser = message.role === 'user';
-    const agent = message.agentType ? getAgentByType(message.agentType as any) : null;
+    const { user } = useAuthStore();
+
+    const userInitials = user?.firstName && user?.lastName
+        ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
+        : (user?.username || 'U').substring(0, 2).toUpperCase();
 
     return (
-        <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-            <div
-                className={`max-w-[70%] rounded-lg pl-3 py-1 text-gray-900 dark:text-gray-100`}
-                style={{
-                    backgroundColor: isUser 
-                        ? 'rgba(243, 244, 246, 0.3)' // Light mode user - 70% opacity
-                        : 'rgba(243, 244, 246, 0.3)'  // Light mode system - 20% opacity
-                }}
-            >
-                {/* Agent badge for assistant messages */}
-                {!isUser && agent && (
-                    <div className="flex items-center gap-1 text-xs opacity-60">
-                        <span>{agent.icon}</span>
-                        <span className="font-medium">{agent.name}</span>
-                    </div>
-                )}
-                
-                <FormattedChatMessage content={message.content} visualization={message.visualization} />
-                
-                <div className="text-xs opacity-70 flex items-center justify-between">
-                    <span>{new Date(message.timestamp).toLocaleTimeString()}</span>
-                </div>
+        <div className={`chat-message ${isUser ? 'chat-message-user' : 'chat-message-assistant'}`}>
+            {!isUser && (
+                <ChatAvatar isUser={false} userInitials={userInitials} />
+            )}
+
+            <div className="chat-message-body">
+                <ChatMessageBubble message={message} isUser={isUser} />
             </div>
+
+            {isUser && (
+                <ChatAvatar isUser={true} userInitials={userInitials} />
+            )}
         </div>
     );
 };

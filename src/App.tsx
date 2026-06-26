@@ -88,6 +88,14 @@ function App() {
                 </ProtectedRoute>
               } 
             />
+            <Route 
+              path="/chat" 
+              element={
+                <ProtectedRoute>
+                  <Home />
+                </ProtectedRoute>
+              } 
+            />
             <Route
               path="/reconciliation"
               element={

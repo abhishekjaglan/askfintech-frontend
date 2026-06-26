@@ -13,7 +13,6 @@ export interface Message {
     fileName?: string;
     quote?: string;
   }>;
-  agentType?: string;
   timestamp: Date;
   metadata?: {
     processingTimeMs?: number;

@@ -450,7 +450,7 @@ const MJEDashboard: React.FC = () => {
                             <button
                                 onClick={() => navigate('/reconciliation')}
                                 className="text-white/70 hover:text-white p-2 rounded-md hover:bg-white/10 transition-colors"
-                                title="Back to Reconciliation Hub"
+                                title="Back to Finance Insights & Analytics"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -717,18 +717,18 @@ const MJEDashboard: React.FC = () => {
 
             {/* CATM Dashboard */}
             {datasetType === 'catm' ? (
-                <div ref={dashboardContentRef} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22 }}>
+                <div ref={dashboardContentRef} className="dashboard-content">
                     {/* CATM KPI Summary */}
                     <CATMKPISummaryCard filters={catmEffectiveFilters} granularity={catmGranularity} />
 
                     {/* Row: Period Trends + Segment Analysis */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
+                    <div className="dashboard-row-2col">
                         <CATMPeriodTrendsCard filters={catmEffectiveFilters} granularity={catmGranularity} />
                         <CATMSegmentAnalysisCard filters={catmEffectiveFilters} granularity={catmGranularity} />
                     </div>
 
                     {/* Row: Entry Type Trends + Ledger Trends */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
+                    <div className="dashboard-row-2col">
                         <CATMEntryTypeTrendsCard filters={catmEffectiveFilters} granularity={catmGranularity} />
                         <CATMLedgerTrendsCard filters={catmEffectiveFilters} granularity={catmGranularity} />
                     </div>
@@ -746,7 +746,7 @@ const MJEDashboard: React.FC = () => {
                     <div style={{ height: 40 }} />
                 </div>
             ) : (
-            <div ref={dashboardContentRef} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22 }}>
+            <div ref={dashboardContentRef} className="dashboard-content">
 
                 {/* Wait for filter options when 6m is selected, to avoid fetching all data first */}
                 {dataRange === '6m' && !filterOptions ? (
@@ -768,7 +768,7 @@ const MJEDashboard: React.FC = () => {
                 />
 
                 {/* ---- Row: Entries by Region (2/3) + Region Donut (1/3) ---- */}
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 22 }}>
+                <div className="dashboard-row-2-1">
                     <EntriesByRegionCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                     <RegionDonutCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                 </div>
@@ -802,7 +802,7 @@ const MJEDashboard: React.FC = () => {
                 {/* <RegionTrendsCard filters={effectiveFilters} groupBy={groupBy} granularity={granularity} onDrilldown={handleDrilldown} /> */}
 
                 {/* ---- User Activity + Manager Breakdown (side-by-side) ---- */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+                <div className="dashboard-row-2col">
                     <UserActivityCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                     <ManagerBreakdownCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                 </div>

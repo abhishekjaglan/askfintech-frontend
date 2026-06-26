@@ -2,15 +2,14 @@
  * MJEChatPanel — Inline chat for the MJE Dashboard
  *
  * A collapsible, right-anchored chat panel that sends natural-language
- * questions to the MJE text-to-SQL agent and renders formatted markdown
+ * questions to the MJE chat backend and renders formatted markdown
  * responses with optional chart visualisations.
  *
- * Uses the same /api/chat backend endpoint with agentType = 'manual_journal_entries'.
+ * Uses the shared /api/chat backend endpoint.
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { sendMessageToBackend } from '../../services/api';
-import { AgentType } from '../../types/agent.types';
 import FormattedChatMessage from '../FormattedChatMessage';
 
 /**
@@ -83,7 +82,6 @@ const MJEChatPanel: React.FC = () => {
         try {
             const res = await sendMessageToBackend(
                 text,
-                AgentType.MANUAL_JOURNAL_ENTRIES,
                 conversationId,
                 0.3, // lower temperature for SQL accuracy
             );
@@ -97,11 +95,12 @@ const MJEChatPanel: React.FC = () => {
                 timestamp: new Date(),
             };
             setMessages((prev) => [...prev, assistantMsg]);
-        } catch (err: any) {
+        } catch (err: unknown) {
+            const errorText = err instanceof Error ? err.message : 'Something went wrong. Please try again.';
             const errorMsg: ChatMessage = {
                 id: generateId(),
                 role: 'assistant',
-                content: `⚠️ ${err.message || 'Something went wrong. Please try again.'}`,  
+                content: `⚠️ ${errorText}`,
                 timestamp: new Date(),
             };
             setMessages((prev) => [...prev, errorMsg]);
