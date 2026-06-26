@@ -172,7 +172,7 @@ const ATRFilterPanel: React.FC<Props> = ({ filters, onChange }) => {
   }
 
   return (
-    <div className="sticky top-16 z-30 rounded-xl border border-gray-200/70 bg-white/95 backdrop-blur-sm shadow-sm mb-4 overflow-hidden">
+    <div className="sticky top-16 z-30 rounded-xl border border-gray-200/70 bg-white/95 backdrop-blur-sm shadow-sm mb-4 overflow-visible">
       <div className="flex items-center gap-2 px-3.5 py-2 bg-gradient-to-r from-slate-50/80 to-white border-b border-gray-100/80">
         <button
           type="button"

@@ -96,7 +96,7 @@ const ATRDashboard: React.FC = () => {
               </button>
               <div>
                 <h1 className="text-lg font-bold text-white">
-                  ARCS Reconciliation
+                  ARCS Post Close KPIs
                 </h1>
                 <p className="text-xs text-white/60">
                   Account Reconciliation Status & Analysis

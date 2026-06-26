@@ -95,7 +95,7 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ isCollapsed, onCloseMobile, s
                                     </svg>
                                     <span className="sidebar-nav-content">
                                         <span className="sidebar-nav-title">Finance Insights & Analytics</span>
-                                        <span className="sidebar-nav-subtitle">MJE and ARCS dashboards with drilldowns</span>
+                                        <span className="sidebar-nav-subtitle">MJE and ARCS analytics with drilldowns</span>
                                     </span>
                                 </button>
 

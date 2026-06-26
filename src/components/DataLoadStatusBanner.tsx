@@ -187,7 +187,7 @@ const DataLoadStatusBanner: React.FC<DataLoadStatusBannerProps> = ({
       )}
 
       <div style={{ fontSize: '12px', color: '#6b7280' }}>
-        Dashboard data may be stale. Please contact the FinanceTech team if this persists.
+        Analytics data may be stale. Please contact the FinanceTech team if this persists.
       </div>
     </div>
   );

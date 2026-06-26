@@ -33,8 +33,8 @@ const ANNOUNCEMENTS = [
     },
     {
         date: 'May 28, 2026',
-        title: 'ARCS Post Close KPI Dashboard',
-        description: 'ARCS post-close KPI dashboard with key callouts, snapshot comparisons, and drilldown views is now available.',
+        title: 'ARCS Post Close KPI View',
+        description: 'ARCS post-close KPI view with key callouts, snapshot comparisons, and drilldown views is now available.',
     },
     {
         date: 'May 15, 2026',
@@ -86,10 +86,10 @@ const GUIDE_FEATURES: GuideFeature[] = [
     {
         id: 'insights',
         title: 'Finance Insights & Analytics',
-        teaser: 'Purpose-built MJE and ARCS Post Close KPI dashboards',
+        teaser: 'Purpose-built MJE and ARCS Post Close KPI views',
         outcome: 'Fast KPI visibility with drilldown-ready variance analysis',
         whatItDoes:
-            'Provides curated KPI dashboards, period comparisons, and drill-down analysis for manual journals and ARCS post-close performance.',
+            'Provides curated KPI views, period comparisons, and drill-down analysis for manual journals and ARCS post-close performance.',
         bestFor: [
             'Daily and month-end KPI monitoring by finance operations teams.',
             'Investigating exceptions and threshold breaches before governance calls.',
@@ -107,7 +107,7 @@ const GUIDE_FEATURES: GuideFeature[] = [
             },
             {
                 title: 'Investigate outliers',
-                detail: 'Use dashboard filters to isolate impacted entities and drivers.'
+                detail: 'Use view filters to isolate impacted entities and drivers.'
             },
             {
                 title: 'Share insights',
@@ -117,7 +117,7 @@ const GUIDE_FEATURES: GuideFeature[] = [
         starterActions: [
             'Open ARCS Post Close KPIs and review Key Callouts vs previous period.',
             'Check MJE trends by account and region before submitting leadership updates.',
-            'Use dashboard filters to align views with period, org unit, and region.'
+            'Use view filters to align analysis with period, org unit, and region.'
         ],
         route: '/reconciliation',
         ctaLabel: 'Open Finance Insights'
@@ -137,7 +137,7 @@ const GUIDE_FEATURES: GuideFeature[] = [
         howToLeverage: [
             'Use when you identify recurring manual effort or control gaps during close.',
             'Include business impact, urgency, and affected workflows to speed prioritization.',
-            'Attach data/links from dashboard or copilot findings for faster triage.'
+            'Attach data/links from analysis views or copilot findings for faster triage.'
         ],
         workflow: [
             {
@@ -150,7 +150,7 @@ const GUIDE_FEATURES: GuideFeature[] = [
             },
             {
                 title: 'Submit with evidence',
-                detail: 'Attach dashboard/copilot findings so engineering can prioritize faster.'
+                detail: 'Attach analysis/copilot findings so engineering can prioritize faster.'
             }
         ],
         starterActions: [
@@ -421,7 +421,7 @@ const LandingPage: React.FC = () => {
                             </svg>
                         </div>
                         <h3>Finance Insights & Analytics</h3>
-                        <p>MJE and ARCS Post Close KPI dashboards with drilldowns, threshold alerts, key callouts, and region-level visibility.</p>
+                        <p>MJE and ARCS Post Close KPI views with drilldowns, threshold alerts, key callouts, and region-level visibility.</p>
                     </div>
 
                     <div
