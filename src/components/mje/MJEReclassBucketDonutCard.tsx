@@ -1,5 +1,5 @@
 /**
- * MJE Reclass bucket distribution — donut chart with drilldown.
+ * MJE categorizations distribution — donut chart with drilldown.
  */
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
@@ -106,7 +106,7 @@ const MJEReclassBucketDonutCard: React.FC<Props> = ({ filters, onDrilldown }) =>
     }, [chartData]);
 
     const handleExportCSV = () => {
-        exportToCSV(buckets, 'mje_reclass_bucket_classification', [
+        exportToCSV(buckets, 'mje_categorizations', [
             { key: 'seq', header: 'Sequence' },
             { key: 'bucket', header: 'Bucket' },
             { key: 'header_count', header: 'Header Count' },
@@ -115,8 +115,8 @@ const MJEReclassBucketDonutCard: React.FC<Props> = ({ filters, onDrilldown }) =>
 
     const handleExportPDF = async () => {
         if (chartRef.current) {
-            await exportToPDF(chartRef.current, 'mje_reclass_bucket_classification', {
-                title: 'MJE Reclass Bucket Classification',
+            await exportToPDF(chartRef.current, 'mje_categorizations', {
+                title: 'MJE Categorizations',
                 orientation: 'portrait',
             });
         }
@@ -124,7 +124,7 @@ const MJEReclassBucketDonutCard: React.FC<Props> = ({ filters, onDrilldown }) =>
 
     return (
         <Section
-            title="MJE Reclass Bucket Classification"
+            title="MJE Categorizations"
             subtitle={subtitle}
             headerRight={
                 <CardExportMenu
