@@ -773,7 +773,7 @@ const MJEDashboard: React.FC = () => {
                     <RegionDonutCard filters={effectiveFilters} granularity={granularity} onDrilldown={handleDrilldown} />
                 </div>
 
-                {/* ---- MJE Reclass Bucket Classification (donut + drilldown) ---- */}
+                {/* ---- MJE Categorizations (donut + drilldown) ---- */}
                 <MJEReclassBucketDonutCard filters={effectiveFilters} onDrilldown={handleDrilldown} />
 
                 {/* ---- Region Month-over-Month Comparison ---- */}
