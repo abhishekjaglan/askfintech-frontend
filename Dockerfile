@@ -63,12 +63,12 @@ RUN chown -R nodejs:nodejs /app
 USER nodejs
 
 # Azure Container Apps ingress expects port 80
-EXPOSE 5173
+EXPOSE 4173
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD node -e "fetch('http://localhost:5173').then(r=>{process.exit(r.ok?0:1)}).catch(()=>process.exit(1))"
+    CMD node -e "fetch('http://localhost:4173').then(r=>{process.exit(r.ok?0:1)}).catch(()=>process.exit(1))"
 
 # serve -s = SPA mode (serves index.html for all routes, like React Router)
-# -l 5173 = listen on port 5173
-CMD ["serve", "-s", "dist", "-l", "5173"]
+# -l 4173 = listen on port 4173
+CMD ["serve", "-s", "dist", "-l", "4173"]
