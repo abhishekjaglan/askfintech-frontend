@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+// `??` (not `||`) so an explicit empty string — same-origin/relative-path mode behind
+// the nginx gateway — is respected instead of falling back to the local-dev default.
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
 
 const Login = () => {
     const [error, setError] = useState('');
