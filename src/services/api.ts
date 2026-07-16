@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { BackendChatResponse, DisplayMessage, User, AuthResponse } from '../types';
+import type { BackendChatResponse, DisplayMessage, User, AuthResponse, DatasetOption } from '../types';
 
 // `??` (not `||`) so an explicit empty string — same-origin/relative-path mode behind
 // the nginx gateway — is respected instead of falling back to the local-dev default.
@@ -107,6 +107,11 @@ export const getCurrentUser = async (token: string): Promise<User> => {
 };
 
 // Chat API Functions
+
+export const getDatasets = async (): Promise<DatasetOption[]> => {
+    const response = await apiClient.get<{ datasets: DatasetOption[] }>('/datasets');
+    return response.data.datasets;
+};
 
 export const sendMessageToBackend = async (
     newMessageText: string,

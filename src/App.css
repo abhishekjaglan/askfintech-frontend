@@ -5631,6 +5631,116 @@ button {
      font-family: inherit;
 }
 
+/* ============================================================================
+   DATASET PICKER — text-to-SQL DAG engine dataset selection
+   ============================================================================ */
+
+.dataset-picker {
+     position: relative;
+}
+
+.dataset-picker-trigger {
+     display: flex;
+     align-items: center;
+     gap: 6px;
+     padding: 5px 10px;
+     background: #fff;
+     border: 1.5px solid #e5e7eb;
+     border-radius: 8px;
+     color: #374151;
+     font-size: 12px;
+     cursor: pointer;
+     transition: border-color 0.2s, color 0.2s;
+}
+
+.dataset-picker-trigger:hover:not(:disabled) {
+     border-color: #16a34a;
+}
+
+.dataset-picker-trigger:disabled {
+     opacity: 0.5;
+     cursor: not-allowed;
+}
+
+.dataset-picker-trigger.has-selection {
+     border-color: #16a34a;
+     color: #16a34a;
+     background: rgba(22, 163, 106, 0.06);
+}
+
+.dataset-picker-panel {
+     position: absolute;
+     bottom: calc(100% + 6px);
+     left: 0;
+     min-width: 260px;
+     max-width: 320px;
+     max-height: 280px;
+     overflow-y: auto;
+     background: #fff;
+     border: 1.5px solid #e5e7eb;
+     border-radius: 12px;
+     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+     padding: 8px;
+     z-index: 20;
+}
+
+.dataset-picker-empty {
+     margin: 0;
+     padding: 8px;
+     font-size: 12px;
+     color: #9ca3af;
+}
+
+.dataset-picker-option {
+     display: flex;
+     align-items: flex-start;
+     gap: 8px;
+     padding: 8px;
+     border-radius: 8px;
+     cursor: pointer;
+}
+
+.dataset-picker-option:hover {
+     background: #f9fafb;
+}
+
+.dataset-picker-option input[type='checkbox'] {
+     margin-top: 2px;
+}
+
+.dataset-picker-option-text {
+     display: flex;
+     flex-direction: column;
+     gap: 2px;
+}
+
+.dataset-picker-option-name {
+     font-size: 13px;
+     font-weight: 600;
+     color: #111827;
+}
+
+.dataset-picker-option-desc {
+     font-size: 11px;
+     color: #6b7280;
+}
+
+.dataset-picker-clear {
+     width: 100%;
+     margin-top: 4px;
+     padding: 6px;
+     background: transparent;
+     border: none;
+     border-top: 1px solid #f0f0f0;
+     color: #ef4444;
+     font-size: 12px;
+     cursor: pointer;
+}
+
+.dataset-picker-clear:hover {
+     text-decoration: underline;
+}
+
 /* Chat responsive adjustments */
 @media (max-width: 767px) {
      .chat-messages-list {

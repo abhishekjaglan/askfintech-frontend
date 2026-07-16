@@ -5,11 +5,21 @@
  */
 
 import { useState, useCallback, useRef } from 'react';
-import type { AnalysisMode, PlanStep, StreamingState, SSEEvent, StepProgressEntry } from '../types';
+import type { AnalysisMode, PlanStep, StreamingState, SSEEvent, StepProgressEntry, DagNodeView } from '../types';
 
 // `??` (not `||`) so an explicit empty string — same-origin/relative-path mode behind
 // the nginx gateway — is respected instead of falling back to the local-dev default.
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+
+/** Immutably updates one node (by id) in a DAG node list; no-op if the list is null or the id isn't found. */
+function updateDagNode(
+    nodes: DagNodeView[] | null,
+    nodeId: string,
+    update: (node: DagNodeView) => DagNodeView
+): DagNodeView[] | null {
+    if (!nodes) return nodes;
+    return nodes.map(node => (node.id === nodeId ? update(node) : node));
+}
 
 interface UseSSEChatOptions {
     onComplete?: (answer: string, metadata?: Record<string, unknown>) => void;
@@ -21,7 +31,7 @@ interface UseSSEChatReturn {
     sendStreamingMessage: (
         prompt: string,
         conversationId?: string,
-        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean }
+        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[] }
     ) => Promise<void>;
     cancelStream: () => void;
     isStreaming: boolean;
@@ -35,7 +45,8 @@ const initialStreamingState: StreamingState = {
     replans: 0,
     finalAnswer: null,
     error: null,
-    pausedReason: null
+    pausedReason: null,
+    dagNodes: null
 };
 
 export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
@@ -53,7 +64,7 @@ export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
     const sendStreamingMessage = useCallback(async (
         prompt: string,
         conversationId?: string,
-        requestOptions?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean }
+        requestOptions?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[] }
     ) => {
         // Cancel any existing stream
         if (abortControllerRef.current) {
@@ -75,7 +86,8 @@ export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
             triage: undefined,
             clarification: undefined,
             approval: undefined,
-            pausedReason: null
+            pausedReason: null,
+            dagNodes: null
         });
 
         try {
@@ -91,7 +103,8 @@ export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
                     conversationId,
                     temperature: 0.2,
                     analysisMode: requestOptions?.analysisMode ?? 'auto',
-                    allowWriteTools: requestOptions?.allowWriteTools ?? false
+                    allowWriteTools: requestOptions?.allowWriteTools ?? false,
+                    ...(requestOptions?.selectedDatasets?.length ? { selectedDatasets: requestOptions.selectedDatasets } : {})
                 }),
                 signal: controller.signal
             });
@@ -296,6 +309,95 @@ function handleSSEEvent(
         case 'synthesizing':
             setState(prev => ({ ...prev, currentStepIndex: null }));
             break;
+
+        // --------------------------------------------------------------
+        // DAG text-to-SQL engine events (see backend shared/types/dag.types.ts).
+        // Nodes are keyed by id (not index like PlanStep) since the DAG isn't
+        // a strict linear sequence — independent nodes can run concurrently.
+        // --------------------------------------------------------------
+
+        case 'dag_created': {
+            const dagEvent = event as unknown as Record<string, unknown>;
+            setState(prev => ({
+                ...prev,
+                dagNodes: (dagEvent.nodes as Array<Record<string, unknown>>).map(node => ({
+                    id: String(node.id),
+                    type: node.type as DagNodeView['type'],
+                    description: String(node.description ?? ''),
+                    dependsOn: Array.isArray(node.dependsOn) ? (node.dependsOn as string[]) : [],
+                    status: (node.status as DagNodeView['status']) ?? 'pending'
+                })),
+                dagReasoning: dagEvent.reasoning as string | undefined,
+                plan: null
+            }));
+            break;
+        }
+
+        case 'node_started': {
+            const nodeId = String((event as unknown as Record<string, unknown>).nodeId);
+            setState(prev => ({
+                ...prev,
+                dagNodes: updateDagNode(prev.dagNodes, nodeId, node => ({
+                    ...node,
+                    status: 'running'
+                }))
+            }));
+            break;
+        }
+
+        case 'node_progress': {
+            const progressEvent = event as unknown as Record<string, unknown>;
+            setState(prev => ({
+                ...prev,
+                dagNodes: updateDagNode(prev.dagNodes, String(progressEvent.nodeId), node => ({
+                    ...node,
+                    latestProgress: String(progressEvent.detail ?? '')
+                }))
+            }));
+            break;
+        }
+
+        case 'node_completed': {
+            const completedEvent = event as unknown as Record<string, unknown>;
+            setState(prev => ({
+                ...prev,
+                dagNodes: updateDagNode(prev.dagNodes, String(completedEvent.nodeId), node => ({
+                    ...node,
+                    status: 'completed',
+                    latestProgress: String(completedEvent.summary ?? '')
+                }))
+            }));
+            break;
+        }
+
+        case 'node_failed': {
+            const failedEvent = event as unknown as Record<string, unknown>;
+            const willRetry = Boolean(failedEvent.willRetry);
+            setState(prev => ({
+                ...prev,
+                dagNodes: updateDagNode(prev.dagNodes, String(failedEvent.nodeId), node => ({
+                    ...node,
+                    status: willRetry ? 'running' : 'failed',
+                    attempt: failedEvent.attempt as number | undefined,
+                    error: String(failedEvent.error ?? '')
+                }))
+            }));
+            break;
+        }
+
+
+        case 'node_skipped': {
+            const skippedEvent = event as unknown as Record<string, unknown>;
+            setState(prev => ({
+                ...prev,
+                dagNodes: updateDagNode(prev.dagNodes, String(skippedEvent.nodeId), node => ({
+                    ...node,
+                    status: 'skipped',
+                    skippedReason: String(skippedEvent.reason ?? '')
+                }))
+            }));
+            break;
+        }
 
         case 'clarification_required':
             setState(prev => ({

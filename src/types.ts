@@ -57,12 +57,22 @@ export interface AuthResponse {
 export interface InputAreaProps {
     onSendMessage: (
         message: string,
-        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean }
+        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[] }
     ) => void;
     disabled?: boolean;
 }
 
 export type AnalysisMode = 'auto' | 'fast' | 'deep';
+
+// ============================================================================
+// DATASET PICKER — text-to-SQL DAG engine dataset selection
+// ============================================================================
+
+export interface DatasetOption {
+    key: string;
+    displayName: string;
+    description: string;
+}
 
 // ============================================================================
 // SSE STREAMING TYPES — for ReAct Planner-Executor
@@ -124,7 +134,13 @@ export type SSEEventType =
     | 'synthesizing'
     | 'complete'
     | 'error'
-    | 'heartbeat';
+    | 'heartbeat'
+    | 'dag_created'
+    | 'node_started'
+    | 'node_progress'
+    | 'node_completed'
+    | 'node_failed'
+    | 'node_skipped';
 
 export interface SSEEvent {
     type: SSEEventType;
@@ -151,6 +167,25 @@ export interface StreamingApproval {
     prompt: string;
 }
 
+// ============================================================================
+// DAG STREAMING — text-to-SQL DAG engine (see backend shared/types/dag.types.ts)
+// ============================================================================
+
+export type DagNodeStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped';
+export type DagNodeType = 'fetch_related_schema' | 'sql_query' | 'synthesize';
+
+export interface DagNodeView {
+    id: string;
+    type: DagNodeType;
+    description: string;
+    dependsOn: string[];
+    status: DagNodeStatus;
+    attempt?: number;
+    latestProgress?: string;
+    error?: string;
+    skippedReason?: string;
+}
+
 export interface StreamingState {
     isStreaming: boolean;
     plan: PlanStep[] | null;
@@ -164,6 +199,9 @@ export interface StreamingState {
     clarification?: StreamingClarification;
     approval?: StreamingApproval;
     pausedReason?: 'clarification_required' | 'approval_required' | null;
+    /** Present only for text-to-SQL DAG-engine requests (selectedDatasets was sent); null otherwise. */
+    dagNodes: DagNodeView[] | null;
+    dagReasoning?: string;
     metadata?: {
         totalSteps: number;
         completedSteps: number;

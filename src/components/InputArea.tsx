@@ -1,15 +1,17 @@
 import { useRef, useState } from 'react';
 import type { InputAreaProps } from '../types';
+import DatasetPicker from './DatasetPicker';
 
 const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }) => {
      const [input, setInput] = useState('');
      const [analysisMode, setAnalysisMode] = useState<'auto' | 'fast' | 'deep'>('auto');
      const [allowWriteTools, setAllowWriteTools] = useState(false);
+     const [selectedDatasets, setSelectedDatasets] = useState<string[]>([]);
      const textareaRef = useRef<HTMLTextAreaElement>(null);
 
      const handleSend = () => {
           if (input.trim()) {
-               onSendMessage(input, { analysisMode, allowWriteTools });
+               onSendMessage(input, { analysisMode, allowWriteTools, selectedDatasets });
                setInput('');
                if (textareaRef.current) {
                     textareaRef.current.style.height = 'auto';
@@ -56,6 +58,7 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
                          />
                          <span>Allow Confluence write actions</span>
                     </label>
+                    <DatasetPicker selected={selectedDatasets} onChange={setSelectedDatasets} disabled={disabled} />
                </div>
                <div className="chat-input-wrapper">
                     <textarea

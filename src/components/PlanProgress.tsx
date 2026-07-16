@@ -9,13 +9,44 @@ import React from 'react';
 import type { StreamingState } from '../types';
 import PlanProgressHeader from './planner/PlanProgressHeader';
 import PlanStepItem from './planner/PlanStepItem';
+import DagNodeItem from './planner/DagNodeItem';
 
 interface PlanProgressProps {
     streamingState: StreamingState;
 }
 
 const PlanProgress: React.FC<PlanProgressProps> = ({ streamingState }) => {
-    const { plan, reasoning, currentStepIndex, isStreaming, triage, clarification, approval, pausedReason } = streamingState;
+    const { plan, dagNodes, reasoning, dagReasoning, currentStepIndex, isStreaming, triage, clarification, approval, pausedReason } = streamingState;
+
+    // Text-to-SQL DAG engine (selectedDatasets was sent) takes priority when present —
+    // it's a mutually exclusive alternative to the linear `plan`, never both at once.
+    if (dagNodes && dagNodes.length > 0) {
+        const completedNodes = dagNodes.filter(n => n.status === 'completed').length;
+        const stillWorking = dagNodes.some(n => n.status === 'pending' || n.status === 'running');
+
+        return (
+            <div className="plan-progress-container">
+                <PlanProgressHeader
+                    completedSteps={completedNodes}
+                    totalSteps={dagNodes.length}
+                    reasoning={dagReasoning}
+                />
+
+                <div className="plan-steps">
+                    {dagNodes.map(node => (
+                        <DagNodeItem key={node.id} node={node} />
+                    ))}
+                </div>
+
+                {isStreaming && !stillWorking && (
+                    <div className="plan-synthesizing">
+                        <LoadingDots />
+                        <span>Finalizing answer...</span>
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     if (!plan || plan.length === 0) {
         if (pausedReason === 'clarification_required' && clarification) {

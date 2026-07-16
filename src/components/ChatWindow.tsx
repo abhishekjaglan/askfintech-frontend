@@ -194,7 +194,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
 
     const handleSendMessage = async (
         text: string,
-        requestOptions?: { analysisMode?: 'auto' | 'fast' | 'deep'; allowWriteTools?: boolean }
+        requestOptions?: { analysisMode?: 'auto' | 'fast' | 'deep'; allowWriteTools?: boolean; selectedDatasets?: string[] }
     ) => {
         if (!text.trim()) return;
 
@@ -241,7 +241,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
         }
     };
 
-    const showPlanProgress = isStreaming || (streamingState.plan && !streamingState.finalAnswer);
+    const showPlanProgress = isStreaming || ((streamingState.plan || streamingState.dagNodes) && !streamingState.finalAnswer);
     const isEmpty = messages.length === 0 && !isStreaming;
     const firstName = user?.firstName || user?.username || 'there';
 
