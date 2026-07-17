@@ -1,0 +1,58 @@
+import './App.css'
+import { useEffect } from 'react'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import Home from './pages/Home'
+import ProtectedRoute from './components/ProtectedRoute'
+import { ThemeProvider } from './contexts/ThemeContext'
+import { useAuthStore } from './stores/authStore'
+import { getCurrentUser } from './services/api'
+import Login from './pages/Login'
+import Signup from './pages/Signup'
+
+function App() {
+  const { token, setUser, setLoading, logout, isAuthenticated } = useAuthStore();
+
+  useEffect(() => {
+    const initAuth = async () => {
+      if (token && !isAuthenticated) {
+        setLoading(true);
+        try {
+          const user = await getCurrentUser(token);
+          setUser(user);
+        } catch (error) {
+          console.error('Failed to fetch user:', error);
+          logout(); // Clear invalid token
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+
+    initAuth();
+  }, [token, isAuthenticated, setUser, setLoading, logout]);
+
+  return (
+    <ThemeProvider>
+      <Router>
+        <div className="App min-h-screen">
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route 
+              path="/" 
+              element={
+                <ProtectedRoute>
+                  <Home />
+                </ProtectedRoute>
+              } 
+            />
+            {/* <Route path="/" element={<Home />}/> */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </Router>
+    </ThemeProvider>
+  )
+}
+
+export default App
