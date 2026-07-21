@@ -1,17 +1,31 @@
 import { useRef, useState } from 'react';
-import type { InputAreaProps } from '../types';
+import type { AppMode, InputAreaProps } from '../types';
 import DatasetPicker from './DatasetPicker';
+
+const MODE_STORAGE_KEY = 'copilot-mode';
 
 const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }) => {
      const [input, setInput] = useState('');
      const [analysisMode, setAnalysisMode] = useState<'auto' | 'fast' | 'deep'>('auto');
      const [allowWriteTools, setAllowWriteTools] = useState(false);
      const [selectedDatasets, setSelectedDatasets] = useState<string[]>([]);
+     const [appMode, setAppMode] = useState<AppMode>(
+          () => ((localStorage.getItem(MODE_STORAGE_KEY) as AppMode | null) === 'developer' ? 'developer' : 'business')
+     );
      const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+     const handleModeChange = (nextMode: AppMode) => {
+          setAppMode(nextMode);
+          localStorage.setItem(MODE_STORAGE_KEY, nextMode);
+     };
+
+     // Business mode always requires >=1 dataset — mirrors the backend's hard 400 pre-stream
+     // validation exactly (one rule, enforced twice, not two different rules).
+     const requiresDataset = appMode === 'business' && selectedDatasets.length === 0;
+
      const handleSend = () => {
-          if (input.trim()) {
-               onSendMessage(input, { analysisMode, allowWriteTools, selectedDatasets });
+          if (input.trim() && !requiresDataset) {
+               onSendMessage(input, { analysisMode, allowWriteTools, selectedDatasets, mode: appMode });
                setInput('');
                if (textareaRef.current) {
                     textareaRef.current.style.height = 'auto';
@@ -40,6 +54,17 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
                     <label className="chat-input-control-item">
                          <span>Mode</span>
                          <select
+                              value={appMode}
+                              onChange={(e) => handleModeChange(e.target.value as AppMode)}
+                              disabled={disabled}
+                         >
+                              <option value="business">Business</option>
+                              <option value="developer">Developer</option>
+                         </select>
+                    </label>
+                    <label className="chat-input-control-item">
+                         <span>Depth</span>
+                         <select
                               value={analysisMode}
                               onChange={(e) => setAnalysisMode(e.target.value as 'auto' | 'fast' | 'deep')}
                               disabled={disabled}
@@ -58,7 +83,9 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
                          />
                          <span>Allow Confluence write actions</span>
                     </label>
-                    <DatasetPicker selected={selectedDatasets} onChange={setSelectedDatasets} disabled={disabled} />
+                    {appMode === 'business' && (
+                         <DatasetPicker selected={selectedDatasets} onChange={setSelectedDatasets} disabled={disabled} />
+                    )}
                </div>
                <div className="chat-input-wrapper">
                     <textarea
@@ -67,16 +94,18 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
                          onInput={handleInput}
                          onKeyDown={handleKeyPress}
                          className="chat-input-field"
-                         placeholder="Ask across finance data, Confluence docs, and repository context..."
+                         placeholder={appMode === 'business'
+                              ? 'Ask a financial data question across the selected dataset(s)...'
+                              : 'Ask about a GitHub repo, Confluence docs, or request analysis + publish...'}
                          ref={textareaRef}
                          rows={1}
                          disabled={disabled}
                     />
                     <button
                          onClick={handleSend}
-                         disabled={!input.trim() || disabled}
+                         disabled={!input.trim() || disabled || requiresDataset}
                          className="chat-send-btn"
-                         title="Send message"
+                         title={requiresDataset ? 'Select at least one dataset to send a Business mode question' : 'Send message'}
                          type="button"
                     >
                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -86,10 +115,13 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
                     </button>
                </div>
                <p className="chat-input-hint">
-                    Press <kbd>Enter</kbd> to send, <kbd>Shift+Enter</kbd> for new line
+                    {requiresDataset
+                         ? 'Select at least one dataset above to ask a financial data question.'
+                         : (<>Press <kbd>Enter</kbd> to send, <kbd>Shift+Enter</kbd> for new line</>)}
                </p>
           </div>
      );
 };
 
 export default InputArea;
+

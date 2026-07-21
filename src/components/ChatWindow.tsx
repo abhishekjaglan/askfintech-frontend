@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import type { DisplayMessage } from '../types';
+import type { AppMode, DisplayMessage } from '../types';
 import Message from './Message';
 import PlanProgress from './PlanProgress';
 import InputArea from './InputArea';
@@ -194,7 +194,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
 
     const handleSendMessage = async (
         text: string,
-        requestOptions?: { analysisMode?: 'auto' | 'fast' | 'deep'; allowWriteTools?: boolean; selectedDatasets?: string[] }
+        requestOptions?: { analysisMode?: 'auto' | 'fast' | 'deep'; allowWriteTools?: boolean; selectedDatasets?: string[]; mode?: AppMode }
     ) => {
         if (!text.trim()) return;
 

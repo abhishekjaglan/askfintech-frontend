@@ -5,7 +5,7 @@
  */
 
 import { useState, useCallback, useRef } from 'react';
-import type { AnalysisMode, PlanStep, StreamingState, SSEEvent, StepProgressEntry, DagNodeView } from '../types';
+import type { AnalysisMode, AppMode, PlanStep, StreamingState, SSEEvent, StepProgressEntry, DagNodeView } from '../types';
 
 // `??` (not `||`) so an explicit empty string — same-origin/relative-path mode behind
 // the nginx gateway — is respected instead of falling back to the local-dev default.
@@ -31,7 +31,7 @@ interface UseSSEChatReturn {
     sendStreamingMessage: (
         prompt: string,
         conversationId?: string,
-        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[] }
+        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[]; mode?: AppMode }
     ) => Promise<void>;
     cancelStream: () => void;
     isStreaming: boolean;
@@ -64,7 +64,7 @@ export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
     const sendStreamingMessage = useCallback(async (
         prompt: string,
         conversationId?: string,
-        requestOptions?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[] }
+        requestOptions?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[]; mode?: AppMode }
     ) => {
         // Cancel any existing stream
         if (abortControllerRef.current) {
@@ -104,6 +104,7 @@ export function useSSEChat(options?: UseSSEChatOptions): UseSSEChatReturn {
                     temperature: 0.2,
                     analysisMode: requestOptions?.analysisMode ?? 'auto',
                     allowWriteTools: requestOptions?.allowWriteTools ?? false,
+                    mode: requestOptions?.mode ?? 'business',
                     ...(requestOptions?.selectedDatasets?.length ? { selectedDatasets: requestOptions.selectedDatasets } : {})
                 }),
                 signal: controller.signal

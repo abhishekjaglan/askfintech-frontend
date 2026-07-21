@@ -57,12 +57,20 @@ export interface AuthResponse {
 export interface InputAreaProps {
     onSendMessage: (
         message: string,
-        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[] }
+        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[]; mode?: AppMode }
     ) => void;
     disabled?: boolean;
 }
 
 export type AnalysisMode = 'auto' | 'fast' | 'deep';
+
+/**
+ * Mode-scoped orchestrator. 'business' -> constrained text-to-SQL DAG engine (requires >=1
+ * selectedDatasets). 'developer' -> GitHub analysis / Confluence read+write / Confluence
+ * knowledge-base search via a single bounded LLM tool-selection loop. Orthogonal to AnalysisMode
+ * (which only controls ReAct-style effort/depth and is unrelated to which tool family is used).
+ */
+export type AppMode = 'business' | 'developer';
 
 // ============================================================================
 // DATASET PICKER — text-to-SQL DAG engine dataset selection
