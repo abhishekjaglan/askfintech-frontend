@@ -5534,12 +5534,200 @@ button {
 }
 
 /* ============================================================================
+   CHAT MODE BAR — top-of-page Business/Developer toggle + dataset + write gate
+   ============================================================================ */
+
+.chat-mode-bar {
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     gap: 12px;
+     padding: 10px 24px;
+     background: #ffffff;
+     border-bottom: 1px solid #eef1f4;
+     flex-shrink: 0;
+     flex-wrap: wrap;
+}
+
+.dark .chat-mode-bar {
+     background: #111827;
+     border-bottom: 1px solid #1f2937;
+}
+
+.chat-mode-bar-left,
+.chat-mode-bar-right {
+     display: flex;
+     align-items: center;
+     gap: 10px;
+}
+
+.chat-mode-bar-required-tag {
+     font-size: 11px;
+     font-weight: 600;
+     color: #b45309;
+     background: rgba(245, 158, 11, 0.12);
+     border: 1px solid rgba(245, 158, 11, 0.35);
+     padding: 3px 10px;
+     border-radius: 999px;
+     letter-spacing: 0.01em;
+     white-space: nowrap;
+}
+
+/* Segmented pill toggle */
+.mode-toggle {
+     position: relative;
+     display: inline-flex;
+     background: #f1f3f5;
+     border-radius: 999px;
+     padding: 3px;
+     gap: 2px;
+}
+
+.dark .mode-toggle {
+     background: #1f2937;
+}
+
+.mode-toggle-indicator {
+     position: absolute;
+     top: 3px;
+     left: 3px;
+     width: calc(50% - 3px);
+     height: calc(100% - 6px);
+     background: linear-gradient(135deg, #16a34a 0%, #059669 100%);
+     border-radius: 999px;
+     box-shadow: 0 2px 6px rgba(22, 163, 106, 0.35);
+     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+     z-index: 0;
+     pointer-events: none;
+}
+
+.mode-toggle-option {
+     position: relative;
+     z-index: 1;
+     border: none;
+     background: transparent;
+     padding: 6px 18px;
+     font-size: 13px;
+     font-weight: 600;
+     color: #6b7280;
+     cursor: pointer;
+     border-radius: 999px;
+     transition: color 0.2s;
+     white-space: nowrap;
+}
+
+.dark .mode-toggle-option {
+     color: #9ca3af;
+}
+
+.mode-toggle-option.is-active {
+     color: #fff;
+}
+
+.mode-toggle-option:disabled {
+     cursor: not-allowed;
+     opacity: 0.6;
+}
+
+/* Write-approval switch */
+.write-toggle {
+     display: flex;
+     align-items: center;
+     gap: 8px;
+     cursor: pointer;
+     user-select: none;
+}
+
+.write-toggle input {
+     display: none;
+}
+
+.write-toggle-track {
+     position: relative;
+     width: 34px;
+     height: 19px;
+     background: #d1d5db;
+     border-radius: 999px;
+     transition: background 0.2s;
+     flex-shrink: 0;
+}
+
+.dark .write-toggle-track {
+     background: #374151;
+}
+
+.write-toggle input:checked + .write-toggle-track {
+     background: #16a34a;
+}
+
+.write-toggle-thumb {
+     position: absolute;
+     top: 2px;
+     left: 2px;
+     width: 15px;
+     height: 15px;
+     background: #fff;
+     border-radius: 50%;
+     transition: transform 0.2s;
+     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.write-toggle input:checked + .write-toggle-track .write-toggle-thumb {
+     transform: translateX(15px);
+}
+
+.write-toggle-label {
+     font-size: 12px;
+     font-weight: 500;
+     color: #4b5563;
+     white-space: nowrap;
+}
+
+.dark .write-toggle-label {
+     color: #9ca3af;
+}
+
+.write-toggle input:disabled ~ .write-toggle-label,
+.write-toggle:has(input:disabled) {
+     opacity: 0.6;
+     cursor: not-allowed;
+}
+
+/* DatasetPicker now lives in the top mode bar instead of above the input area — its popover
+   panel must open downward here instead of the upward anchoring used at the bottom of the page. */
+.chat-mode-bar .dataset-picker-panel {
+     bottom: auto;
+     top: calc(100% + 8px);
+     left: auto;
+     right: 0;
+}
+
+@media (max-width: 767px) {
+     .chat-mode-bar {
+          flex-direction: column;
+          align-items: stretch;
+          padding: 8px 12px;
+          gap: 8px;
+     }
+
+     .chat-mode-bar-left,
+     .chat-mode-bar-right {
+          justify-content: space-between;
+          width: 100%;
+     }
+
+     .write-toggle-label {
+          display: none;
+     }
+}
+
+/* ============================================================================
    MODERN INPUT AREA
    ============================================================================ */
 
 .chat-input-container {
-     padding: 16px 24px 12px;
-     background: #fafbfc;
+     padding: 16px 24px 14px;
+     background: linear-gradient(180deg, rgba(250, 251, 252, 0) 0%, #fafbfc 40%);
      border-top: 1px solid #f0f0f0;
      flex-shrink: 0;
 }
@@ -5550,16 +5738,26 @@ button {
      gap: 10px;
      background: #fff;
      border: 1.5px solid #e5e7eb;
-     border-radius: 14px;
-     padding: 8px 12px 8px 16px;
-     transition: border-color 0.2s, box-shadow 0.2s;
+     border-radius: 18px;
+     padding: 10px 12px 10px 18px;
+     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+     transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
      max-width: 900px;
      margin: 0 auto;
 }
 
 .chat-input-wrapper:focus-within {
      border-color: #16a34a;
-     box-shadow: 0 0 0 3px rgba(22, 163, 106, 0.08);
+     box-shadow: 0 4px 20px rgba(22, 163, 106, 0.14), 0 0 0 3px rgba(22, 163, 106, 0.08);
+}
+
+.chat-input-wrapper.is-blocked {
+     border-color: #fbbf24;
+     background: #fffbeb;
+}
+
+.chat-input-wrapper.is-blocked:focus-within {
+     box-shadow: 0 4px 20px rgba(217, 119, 6, 0.12), 0 0 0 3px rgba(245, 158, 11, 0.12);
 }
 
 .chat-input-field {
@@ -5582,9 +5780,9 @@ button {
 }
 
 .chat-send-btn {
-     width: 36px;
-     height: 36px;
-     border-radius: 10px;
+     width: 38px;
+     height: 38px;
+     border-radius: 12px;
      border: none;
      background: linear-gradient(135deg, #16a34a 0%, #059669 100%);
      color: #fff;
@@ -5597,8 +5795,8 @@ button {
 }
 
 .chat-send-btn:hover:not(:disabled) {
-     transform: scale(1.05);
-     box-shadow: 0 4px 12px rgba(22, 163, 106, 0.3);
+     transform: scale(1.06);
+     box-shadow: 0 6px 16px rgba(22, 163, 106, 0.35);
 }
 
 .chat-send-btn:active:not(:disabled) {
@@ -5612,13 +5810,17 @@ button {
 }
 
 .chat-input-hint {
+     display: flex;
+     align-items: center;
+     justify-content: center;
      text-align: center;
      font-size: 11px;
      color: #9ca3af;
-     margin-top: 8px;
+     margin-top: 9px;
      max-width: 900px;
      margin-left: auto;
      margin-right: auto;
+     min-height: 16px;
 }
 
 .chat-input-hint kbd {
@@ -5629,6 +5831,15 @@ button {
      border-radius: 3px;
      font-size: 10px;
      font-family: inherit;
+}
+
+.chat-input-warning {
+     display: inline-flex;
+     align-items: center;
+     gap: 5px;
+     color: #b45309;
+     font-weight: 600;
+     font-size: 11.5px;
 }
 
 /* ============================================================================

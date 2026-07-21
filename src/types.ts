@@ -55,10 +55,7 @@ export interface AuthResponse {
 }
 
 export interface InputAreaProps {
-    onSendMessage: (
-        message: string,
-        options?: { analysisMode?: AnalysisMode; allowWriteTools?: boolean; selectedDatasets?: string[]; mode?: AppMode }
-    ) => void;
+    onSendMessage: (message: string) => void;
     disabled?: boolean;
 }
 

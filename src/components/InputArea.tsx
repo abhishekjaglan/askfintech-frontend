@@ -1,31 +1,22 @@
 import { useRef, useState } from 'react';
-import type { AppMode, InputAreaProps } from '../types';
-import DatasetPicker from './DatasetPicker';
-
-const MODE_STORAGE_KEY = 'copilot-mode';
+import type { InputAreaProps } from '../types';
+import { useChatModeStore } from '../stores/chatModeStore';
 
 const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }) => {
      const [input, setInput] = useState('');
-     const [analysisMode, setAnalysisMode] = useState<'auto' | 'fast' | 'deep'>('auto');
-     const [allowWriteTools, setAllowWriteTools] = useState(false);
-     const [selectedDatasets, setSelectedDatasets] = useState<string[]>([]);
-     const [appMode, setAppMode] = useState<AppMode>(
-          () => ((localStorage.getItem(MODE_STORAGE_KEY) as AppMode | null) === 'developer' ? 'developer' : 'business')
-     );
+     const appMode = useChatModeStore((s) => s.appMode);
+     const selectedDatasets = useChatModeStore((s) => s.selectedDatasets);
      const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-     const handleModeChange = (nextMode: AppMode) => {
-          setAppMode(nextMode);
-          localStorage.setItem(MODE_STORAGE_KEY, nextMode);
-     };
-
      // Business mode always requires >=1 dataset — mirrors the backend's hard 400 pre-stream
-     // validation exactly (one rule, enforced twice, not two different rules).
+     // validation exactly (one rule, enforced twice, not two different rules). Mode/dataset/write
+     // controls now live in ChatModeBar at the top of the page; this panel only composes/sends.
      const requiresDataset = appMode === 'business' && selectedDatasets.length === 0;
+     const sendBlocked = disabled || requiresDataset;
 
      const handleSend = () => {
-          if (input.trim() && !requiresDataset) {
-               onSendMessage(input, { analysisMode, allowWriteTools, selectedDatasets, mode: appMode });
+          if (input.trim() && !sendBlocked) {
+               onSendMessage(input);
                setInput('');
                if (textareaRef.current) {
                     textareaRef.current.style.height = 'auto';
@@ -50,44 +41,7 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
 
      return (
           <div className="chat-input-container">
-               <div className="chat-input-controls">
-                    <label className="chat-input-control-item">
-                         <span>Mode</span>
-                         <select
-                              value={appMode}
-                              onChange={(e) => handleModeChange(e.target.value as AppMode)}
-                              disabled={disabled}
-                         >
-                              <option value="business">Business</option>
-                              <option value="developer">Developer</option>
-                         </select>
-                    </label>
-                    <label className="chat-input-control-item">
-                         <span>Depth</span>
-                         <select
-                              value={analysisMode}
-                              onChange={(e) => setAnalysisMode(e.target.value as 'auto' | 'fast' | 'deep')}
-                              disabled={disabled}
-                         >
-                              <option value="auto">Auto</option>
-                              <option value="fast">Fast</option>
-                              <option value="deep">Deep</option>
-                         </select>
-                    </label>
-                    <label className="chat-input-control-item">
-                         <input
-                              type="checkbox"
-                              checked={allowWriteTools}
-                              onChange={(e) => setAllowWriteTools(e.target.checked)}
-                              disabled={disabled}
-                         />
-                         <span>Allow Confluence write actions</span>
-                    </label>
-                    {appMode === 'business' && (
-                         <DatasetPicker selected={selectedDatasets} onChange={setSelectedDatasets} disabled={disabled} />
-                    )}
-               </div>
-               <div className="chat-input-wrapper">
+               <div className={`chat-input-wrapper ${sendBlocked ? 'is-blocked' : ''}`}>
                     <textarea
                          value={input}
                          onChange={(e) => setInput(e.target.value)}
@@ -103,9 +57,9 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
                     />
                     <button
                          onClick={handleSend}
-                         disabled={!input.trim() || disabled || requiresDataset}
+                         disabled={!input.trim() || sendBlocked}
                          className="chat-send-btn"
-                         title={requiresDataset ? 'Select at least one dataset to send a Business mode question' : 'Send message'}
+                         title={requiresDataset ? 'Select at least one dataset above to send' : 'Send message'}
                          type="button"
                     >
                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -115,9 +69,18 @@ const InputArea: React.FC<InputAreaProps> = ({ onSendMessage, disabled = false }
                     </button>
                </div>
                <p className="chat-input-hint">
-                    {requiresDataset
-                         ? 'Select at least one dataset above to ask a financial data question.'
-                         : (<>Press <kbd>Enter</kbd> to send, <kbd>Shift+Enter</kbd> for new line</>)}
+                    {requiresDataset ? (
+                         <span className="chat-input-warning">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                   <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                                   <line x1="12" y1="9" x2="12" y2="13" />
+                                   <line x1="12" y1="17" x2="12.01" y2="17" />
+                              </svg>
+                              Select at least one dataset above to ask a financial data question.
+                         </span>
+                    ) : (
+                         <>Press <kbd>Enter</kbd> to send, <kbd>Shift+Enter</kbd> for new line</>
+                    )}
                </p>
           </div>
      );

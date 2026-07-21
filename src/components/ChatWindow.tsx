@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import type { AppMode, DisplayMessage } from '../types';
+import type { DisplayMessage } from '../types';
 import Message from './Message';
 import PlanProgress from './PlanProgress';
 import InputArea from './InputArea';
+import ChatModeBar from './ChatModeBar';
 import { useConversationStore } from '../stores/conversationStore';
+import { useChatModeStore } from '../stores/chatModeStore';
 import { useSSEChat } from '../hooks/useSSEChat';
 import { useAuthStore } from '../stores/authStore';
 
@@ -135,6 +137,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
     const [isLoading, setIsLoading] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const { user } = useAuthStore();
+    const appMode = useChatModeStore((s) => s.appMode);
+    const selectedDatasets = useChatModeStore((s) => s.selectedDatasets);
+    const allowWriteTools = useChatModeStore((s) => s.allowWriteTools);
     
     // Get conversation state from store
     const {
@@ -192,10 +197,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
         scrollToBottom();
     }, [messages, streamingState.plan]);
 
-    const handleSendMessage = async (
-        text: string,
-        requestOptions?: { analysisMode?: 'auto' | 'fast' | 'deep'; allowWriteTools?: boolean; selectedDatasets?: string[]; mode?: AppMode }
-    ) => {
+    const handleSendMessage = async (text: string) => {
         if (!text.trim()) return;
 
         setIsLoading(true);
@@ -217,7 +219,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
             };
 
             addMessage(userMessage);
-            await sendStreamingMessage(text, conversationId, requestOptions);
+            await sendStreamingMessage(text, conversationId, {
+                allowWriteTools,
+                selectedDatasets,
+                mode: appMode
+            });
 
         } catch (error) {
             console.error('Failed to send message:', error);
@@ -247,6 +253,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ isLeftSidebarCollapsed }) => {
 
     return (
         <div className={`chat-window-modern ${isLeftSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+            <ChatModeBar disabled={isLoading || isStreaming} />
+
             {/* Messages area */}
             <div className="chat-messages-area">
                 {isEmpty ? (
